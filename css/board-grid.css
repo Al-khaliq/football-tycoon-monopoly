@@ -1,0 +1,419 @@
+/* ==========================================================================
+   Football Tycoon Monopoly — 11x11 CSS Grid Board & Turf Pitch Center
+   ========================================================================== */
+
+.board-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.monopoly-board {
+  --board-size: min(84vh, 100%, 790px);
+  width: var(--board-size);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: 1.38fr repeat(9, 1fr) 1.38fr;
+  grid-template-rows: 1.38fr repeat(9, 1fr) 1.38fr;
+  gap: 2px;
+  padding: 6px;
+  background: #0a1421;
+  border: 2px solid rgba(16, 185, 129, 0.45);
+  border-radius: 16px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  position: relative;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Center Turf Pitch (Cols 2..11, Rows 2..11)
+   ========================================================================== */
+.board-center {
+  grid-column: 2 / 11;
+  grid-row: 2 / 11;
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(16, 185, 129, 0.06) 0px,
+      rgba(16, 185, 129, 0.06) 36px,
+      rgba(5, 150, 105, 0.02) 36px,
+      rgba(5, 150, 105, 0.02) 72px
+    ),
+    radial-gradient(circle at center, #115e37 0%, #0a3c23 68%, #072918 100%);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+}
+
+.pitch-markings {
+  position: absolute;
+  inset: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.pitch-halfway-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateX(-50%);
+}
+
+.pitch-center-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 140px;
+  height: 140px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.center-top-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jackpot-box {
+  background: rgba(7, 13, 22, 0.78);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 10px;
+  padding: 6px 11px;
+}
+
+.jackpot-label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fcd34d;
+}
+
+.jackpot-value {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: #fff;
+}
+
+.center-title-crest {
+  text-align: right;
+}
+
+.center-kicker {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.center-title-crest h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.2vw, 1.65rem);
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.center-decks-dice {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-deck {
+  padding: 12px 8px;
+  border-radius: 10px;
+  text-align: center;
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(7, 13, 22, 0.55);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-deck--chance {
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.card-deck--community {
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+.deck-icon {
+  font-size: 1.35rem;
+}
+
+.deck-name {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+
+.dice-arena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.dice-pair {
+  display: flex;
+  gap: 14px;
+}
+
+.dice-result-badge {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(7, 13, 22, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.center-action-banner {
+  position: relative;
+  z-index: 2;
+  background: rgba(7, 13, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.center-action-banner p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #e2e8f0;
+}
+
+.center-decision-buttons {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Individual Board Tiles (40 Squares)
+   ========================================================================== */
+.board-tile {
+  position: relative;
+  background: #101b2c;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  padding: 2px;
+}
+
+.board-tile:hover {
+  z-index: 8;
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px #fbbf24, 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+.board-tile.tile-selected {
+  z-index: 9;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+
+.board-tile.tile-mortgaged {
+  opacity: 0.56;
+  background: #18181b;
+}
+
+.board-tile.tile-mortgaged::after {
+  content: 'MORTGAGED';
+  position: absolute;
+  inset: auto 2px 16px 2px;
+  background: rgba(220, 38, 38, 0.85);
+  color: #fff;
+  font-size: 0.44rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.05em;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Edge color bands oriented inward toward center pitch */
+.tile-band {
+  width: 100%;
+  height: 11px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.board-tile.edge-top {
+  flex-direction: column-reverse;
+}
+
+.board-tile.edge-left {
+  flex-direction: row-reverse;
+}
+
+.board-tile.edge-right {
+  flex-direction: row;
+}
+
+.board-tile.edge-left .tile-band,
+.board-tile.edge-right .tile-band {
+  width: 10px;
+  height: 100%;
+  flex-direction: column;
+}
+
+.tile-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px;
+  text-align: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tile-name {
+  font-family: var(--font-display);
+  font-size: clamp(0.5rem, 0.85vw, 0.68rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #f1f5f9;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tile-icon {
+  font-size: clamp(0.7rem, 1.15vw, 0.96rem);
+  line-height: 1;
+}
+
+.tile-price {
+  font-family: var(--font-mono);
+  font-size: clamp(0.45rem, 0.72vw, 0.58rem);
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.board-tile.corner-tile {
+  background: linear-gradient(145deg, #16263d, #0d1626);
+  justify-content: center;
+  align-items: center;
+  padding: 4px;
+}
+
+.board-tile.corner-tile .tile-name {
+  font-size: clamp(0.56rem, 0.95vw, 0.74rem);
+}
+
+/* Ownership marker dot */
+.tile-owner-bar {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  z-index: 4;
+}
+
+/* Upgrade pips (Tier 1..4 = green bars, Tier 5 = gold Mega Stadium star) */
+.upgrade-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: #22c55e;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+
+.upgrade-pip--mega {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 6px #fbbf24;
+}
+
+/* Tokens Layer inside each tile */
+.tile-tokens-tray {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.board-token {
+  width: clamp(18px, 2.2vw, 24px);
+  height: clamp(18px, 2.2vw, 24px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+  transition: transform 0.18s ease;
+}
+
+@media (max-width: 720px) {
+  .monopoly-board {
+    --board-size: min(96vw, 560px);
+    padding: 3px;
+    gap: 1px;
+  }
+  .board-center {
+    padding: 8px;
+  }
+  .center-decks-dice {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .card-deck {
+    display: none;
+  }
+}

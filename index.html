@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Tycoon Monopoly — Stadium Empire Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/board-grid.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: LOCKER ROOM LOBBY                                           -->
+    <!-- =================================================================== -->
+    <section id="lobbyView" class="lobby-view">
+      <header class="lobby-hero">
+        <div class="lobby-badge-pill">
+          <span class="pulse-dot"></span>
+          <span>STADIUM EMPIRE EDITION &bull; PASS-AND-PLAY + AI</span>
+        </div>
+        <h1 class="lobby-title">FOOTBALL TYCOON <span class="text-gold">MONOPOLY</span></h1>
+        <p class="lobby-subtitle">
+          Acquire iconic European clubs, build training complexes &amp; Mega Stadiums, outbid rival directors in live auctions, and survive VAR rulings.
+        </p>
+        <div class="lobby-hero-actions">
+          <button id="btnOpenLeaderboardLobby" class="btn btn-outline" type="button">
+            <span>&#127942; Hall of Fame</span>
+          </button>
+          <span id="dataSourcePill" class="status-pill status-pill--checking">Connecting API...</span>
+        </div>
+      </header>
+
+      <div class="lobby-grid">
+        <!-- Left: Squad / Manager Lineup -->
+        <div class="panel-card lobby-lineup-card">
+          <div class="panel-header">
+            <div>
+              <h2>Locker Room Lineup</h2>
+              <p class="panel-sub">Select 2 to 4 club owners (Local Humans or AI Bots)</p>
+            </div>
+            <div class="player-count-tabs" id="playerCountSelector" role="group" aria-label="Number of managers">
+              <button type="button" class="count-tab" data-count="2">2 Managers</button>
+              <button type="button" class="count-tab" data-count="3">3 Managers</button>
+              <button type="button" class="count-tab active" data-count="4">4 Managers</button>
+            </div>
+          </div>
+
+          <div id="lobbyPlayerSlots" class="lobby-player-slots">
+            <!-- Populated dynamically by uiRenderer.js -->
+          </div>
+        </div>
+
+        <!-- Right: Match Settings & Saved Matches -->
+        <div class="lobby-side-column">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Competition Rules</h2>
+                <p class="panel-sub">Tune your matchday economy &amp; features</p>
+              </div>
+            </div>
+
+            <div class="settings-form">
+              <label class="field-group">
+                <span class="field-label">Competition Title</span>
+                <input id="inputMatchName" type="text" class="text-input" maxlength="60" value="Champions Tycoon Cup" />
+              </label>
+
+              <label class="field-group">
+                <span class="field-label">Starting Transfer Budget</span>
+                <select id="selectStartingCash" class="select-input">
+                  <option value="1200">€1,200M (Tight FFP Budget)</option>
+                  <option value="1500" selected>€1,500M (Official Classic)</option>
+                  <option value="2000">€2,000M (Oil Tycoon Boost)</option>
+                </select>
+              </label>
+
+              <label class="toggle-row">
+                <span>
+                  <strong>Pre-Season Jackpot Pot</strong>
+                  <small>Taxes &amp; fines accumulate on tile 20 (Pre-Season Tour)</small>
+                </span>
+                <input id="toggleJackpotPot" type="checkbox" checked />
+              </label>
+
+              <label class="toggle-row">
+                <span>
+                  <strong>Penalty Shootout Mini-Game</strong>
+                  <small>Interactive spot-kick shootout on Tour &amp; Shootout cards</small>
+                </span>
+                <input id="togglePenaltyGame" type="checkbox" checked />
+              </label>
+
+              <label class="toggle-row">
+                <span>
+                  <strong>Pass-Device Privacy Curtain</strong>
+                  <small>Show handoff screen between local human turns</small>
+                </span>
+                <input id="togglePassCurtain" type="checkbox" checked />
+              </label>
+
+              <label class="toggle-row">
+                <span>
+                  <strong>Stadium Audio FX</strong>
+                  <small>Synthesized referee whistle, VAR beep &amp; dice rattle</small>
+                </span>
+                <input id="toggleLobbySound" type="checkbox" checked />
+              </label>
+
+              <button id="btnStartMatch" type="button" class="btn btn-primary btn-xl btn-block">
+                &#9917; KICK OFF MATCH
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Resume Saved Fixture</h2>
+                <p class="panel-sub">Synced with MySQL &amp; Local Backup</p>
+              </div>
+              <button id="btnRefreshMatches" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+            </div>
+            <div id="savedMatchesList" class="saved-matches-list">
+              <p class="muted-empty">No saved matches found yet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: MAIN STADIUM BOARD ARENA                                    -->
+    <!-- =================================================================== -->
+    <section id="gameView" class="game-view hidden">
+      <!-- Top Broadcast Header + Live News Ticker -->
+      <header class="broadcast-bar">
+        <div class="broadcast-brand">
+          <span class="brand-crest">&#9917;</span>
+          <div class="brand-meta">
+            <strong id="hudMatchTitle">Champions Tycoon Cup</strong>
+            <span class="hud-subline">
+              Code: <code id="hudMatchCode">LOCAL</code> &bull; Turn <span id="hudTurnNumber">1</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="news-ticker" aria-live="polite">
+          <span class="ticker-tag">LIVE SKY-TYCOON</span>
+          <div class="ticker-viewport">
+            <div id="newsTickerTrack" class="ticker-track">
+              Welcome to Football Tycoon Monopoly! Roll the dice to kick off your European empire.
+            </div>
+          </div>
+        </div>
+
+        <div class="broadcast-controls">
+          <button id="btnToggleSound" type="button" class="btn btn-ghost btn-sm" title="Toggle Audio FX">&#128266; SFX On</button>
+          <button id="btnOpenLeaderboardGame" type="button" class="btn btn-ghost btn-sm">&#127942; HoF</button>
+          <button id="btnSaveMatch" type="button" class="btn btn-ghost btn-sm">&#128190; Save</button>
+          <button id="btnBackToLobby" type="button" class="btn btn-outline btn-sm">Lobby</button>
+        </div>
+      </header>
+
+      <!-- Main 3-Zone Game Arena -->
+      <main class="arena-layout">
+        <!-- Left Sidebar: Manager Cards & Turn Controls -->
+        <aside class="arena-sidebar arena-sidebar--left">
+          <div class="panel-card compact-card">
+            <div class="panel-header-sm">
+              <h3>Club Directors</h3>
+              <span id="activeTurnPill" class="turn-pill">Turn 1</span>
+            </div>
+            <div id="playersPanel" class="players-panel">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <div class="panel-card compact-card action-dock">
+            <div class="panel-header-sm">
+              <h3>Touchline Controls</h3>
+              <span id="phaseBadge" class="phase-badge">Awaiting Kick-Off</span>
+            </div>
+            <div id="turnControlsPanel" class="turn-controls">
+              <button id="btnRollDice" type="button" class="btn btn-primary btn-lg btn-block">
+                &#127922; Roll Match Dice
+              </button>
+              <div id="jailActionsRow" class="jail-actions hidden">
+                <button id="btnPayBail" type="button" class="btn btn-warning btn-sm">Pay €50M Fine</button>
+                <button id="btnUseAppeal" type="button" class="btn btn-accent btn-sm hidden">Use FIFA Appeal</button>
+              </div>
+              <div class="action-grid-2">
+                <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm">&#127967; Portfolio</button>
+                <button id="btnProposeTrade" type="button" class="btn btn-outline btn-sm">&#129309; Transfer Trade</button>
+              </div>
+              <button id="btnEndTurn" type="button" class="btn btn-success btn-block" disabled>
+                End Turn &#10145;
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center: 11x11 CSS Grid Monopoly Board -->
+        <section class="board-stage" aria-label="Football Monopoly Board">
+          <div id="monopolyBoard" class="monopoly-board">
+            <!-- 40 .board-tile elements injected here + center pitch -->
+            <div class="board-center">
+              <div class="pitch-markings">
+                <div class="pitch-center-circle"></div>
+                <div class="pitch-halfway-line"></div>
+              </div>
+
+              <div class="center-top-strip">
+                <div class="jackpot-box">
+                  <span class="jackpot-label">PRE-SEASON POT</span>
+                  <strong id="jackpotAmount" class="jackpot-value">€100M</strong>
+                </div>
+                <div class="center-title-crest">
+                  <span class="center-kicker">EUROPEAN EMPIRE</span>
+                  <h2>FOOTBALL TYCOON</h2>
+                </div>
+              </div>
+
+              <div class="center-decks-dice">
+                <div id="deckCommunity" class="card-deck card-deck--community" title="Dressing Room & Sponsors">
+                  <span class="deck-icon">&#128188;</span>
+                  <span class="deck-name">DRESSING ROOM</span>
+                </div>
+
+                <div class="dice-arena">
+                  <div class="dice-pair">
+                    <div class="dice-scene">
+                      <div id="dice1" class="dice-cube" data-face="1">
+                        <div class="cube-face face-1"><span class="pip"></span></div>
+                        <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                      </div>
+                    </div>
+                    <div class="dice-scene">
+                      <div id="dice2" class="dice-cube" data-face="1">
+                        <div class="cube-face face-1"><span class="pip"></span></div>
+                        <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="diceResultBadge" class="dice-result-badge">Ready for Kick-Off</div>
+                </div>
+
+                <div id="deckChance" class="card-deck card-deck--chance" title="VAR & FIFA Bulletin">
+                  <span class="deck-icon">&#128250;</span>
+                  <span class="deck-name">VAR BULLETIN</span>
+                </div>
+              </div>
+
+              <div id="centerActionBanner" class="center-action-banner">
+                <p id="centerPromptText">Click any club tile to inspect its Ownership Certificate, or roll the dice!</p>
+                <div id="centerDecisionButtons" class="center-decision-buttons hidden"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Sidebar: Tile Inspector & Match Commentary -->
+        <aside class="arena-sidebar arena-sidebar--right">
+          <div class="panel-card compact-card">
+            <div class="panel-header-sm">
+              <h3>Club Scout &amp; Deed</h3>
+              <span class="muted-hint">Click any tile</span>
+            </div>
+            <div id="tileInspector" class="tile-inspector">
+              <p class="muted-empty">Select a club, transit hub, or stadium asset on the board to inspect its rent table and upgrades.</p>
+            </div>
+          </div>
+
+          <div class="panel-card compact-card commentary-card">
+            <div class="panel-header-sm">
+              <h3>Match Commentary</h3>
+              <span class="live-badge">LIVE</span>
+            </div>
+            <div id="matchLogFeed" class="match-log-feed">
+              <!-- Commentary items injected dynamically -->
+            </div>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PASS-AND-PLAY DEVICE HANDOFF CURTAIN                                -->
+    <!-- =================================================================== -->
+    <div id="passDeviceCurtain" class="pass-curtain hidden" role="dialog" aria-modal="true">
+      <div class="curtain-card">
+        <span class="curtain-kicker">PASS-AND-PLAY HANDOFF</span>
+        <div id="curtainTokenBadge" class="curtain-token-badge"></div>
+        <h2 id="curtainManagerName">Manager Turn</h2>
+        <p id="curtainSubtitle">Pass the device to the next club director before kick-off.</p>
+        <button id="btnCurtainReady" type="button" class="btn btn-primary btn-xl">
+          I'm Ready &mdash; Start Turn
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: CLUB OWNERSHIP CERTIFICATE / PORTFOLIO                       -->
+    <!-- =================================================================== -->
+    <div id="certificateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-lg">
+        <button type="button" class="modal-close" data-close-modal="certificateModal" aria-label="Close">&times;</button>
+        <div id="certificateModalBody"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: LIVE TRANSFER AUCTION                                        -->
+    <!-- =================================================================== -->
+    <div id="auctionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-md">
+        <div id="auctionModalBody"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: TRANSFER TRADE NEGOTIATION                                   -->
+    <!-- =================================================================== -->
+    <div id="tradeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-lg">
+        <button type="button" class="modal-close" data-close-modal="tradeModal" aria-label="Close">&times;</button>
+        <div id="tradeModalBody"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: EVENT CARD REVEAL (VAR / DRESSING ROOM)                      -->
+    <!-- =================================================================== -->
+    <div id="eventCardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-sm">
+        <div id="eventCardModalBody"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: PENALTY SHOOTOUT MINI-GAME                                   -->
+    <!-- =================================================================== -->
+    <div id="penaltyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-md">
+        <div id="penaltyModalBody"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: HALL OF FAME LEADERBOARD                                     -->
+    <!-- =================================================================== -->
+    <div id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-lg">
+        <button type="button" class="modal-close" data-close-modal="leaderboardModal" aria-label="Close">&times;</button>
+        <div class="modal-header-bar">
+          <h2>&#127942; Managers Hall of Fame</h2>
+          <span id="hofSourceBadge" class="status-pill">Top Empires</span>
+        </div>
+        <div id="leaderboardModalBody" class="leaderboard-body"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: VICTORY TROPHY CEREMONY                                      -->
+    <!-- =================================================================== -->
+    <div id="victoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-md">
+        <div id="victoryModalBody"></div>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
