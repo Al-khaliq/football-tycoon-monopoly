@@ -268,12 +268,70 @@ html, body {
 .lobby-view {
   max-width: 1260px;
   margin: 0 auto;
-  padding: 28px 20px 48px;
+  padding: 20px 20px 48px;
+}
+
+.lobby-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.lobby-brand-logo {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 8px;
+}
+
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(7, 13, 22, 0.9);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.lang-pill-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.lang-pill-btn.active {
+  background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+  color: #032516;
+}
+
+.hud-brand-logo,
+.center-brand-logo {
+  display: flex;
+  align-items: center;
+}
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 95;
 }
 
 .lobby-hero {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .lobby-badge-pill {
@@ -681,6 +739,32 @@ html, body {
 .player-card.bankrupt {
   opacity: 0.45;
   filter: grayscale(0.75);
+}
+
+.cash-delta-float {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 12;
+  animation: cashFloatUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cash-delta-float--pos {
+  background: rgba(16, 185, 129, 0.94);
+  color: #022c22;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.55);
+}
+
+.cash-delta-float--neg {
+  background: rgba(239, 68, 68, 0.94);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.55);
 }
 
 .player-card-top {

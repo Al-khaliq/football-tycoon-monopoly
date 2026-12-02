@@ -4,6 +4,7 @@
  */
 
 import { LEAGUE_GROUPS } from './boardData.js';
+import { t } from './i18n.js';
 
 function getGroupProgress(state, tile, playerId) {
   if (!tile.league_group || !LEAGUE_GROUPS[tile.league_group]) {
@@ -227,7 +228,7 @@ export function evaluateBotTradeOffer(state, botPlayer, offer) {
   let outgoingValue = offer.requestCash || 0;
 
   if (botPlayer.cash < outgoingValue + 60) {
-    return { accept: false, reason: `${botPlayer.name} needs more transfer liquidity.` };
+    return { accept: false, reason: t('msg.tradeLowCash', { name: botPlayer.name }) };
   }
 
   for (const pos of offer.offerPositions) {
@@ -256,12 +257,12 @@ export function evaluateBotTradeOffer(state, botPlayer, offer) {
 
   const requiredRatio = isSmart ? 1.15 : 1.02;
   if (incomingValue >= outgoingValue * requiredRatio && (offer.offerPositions.length > 0 || offer.offerCash > 0)) {
-    return { accept: true, reason: `${botPlayer.name} signs off on the transfer agreement!` };
+    return { accept: true, reason: t('msg.tradeAccepted', { name: botPlayer.name }) };
   }
 
   return {
     accept: false,
-    reason: `${botPlayer.name} rejected the deal (valued outgoing assets at €${outgoingValue}M vs €${incomingValue}M offered).`,
+    reason: t('msg.tradeRejected', { name: botPlayer.name, out: outgoingValue, in: incomingValue }),
   };
 }
 

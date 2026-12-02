@@ -139,25 +139,25 @@ INSERT INTO `board_tiles` (
  'UEFA', '#10B981', '#ECFDF5', 0, 0, 0, 0, 0, 0, 0, 0, 0,
  'Collect €200M TV & Matchday Gate Revenue every time you pass or land here.'),
 
-(1,  'Wrexham AFC', 'Wrexham', 'club', 'challenger', 'Challenger Tier',
- 'WAL', '#78350F', '#DC2626', 60, 30, 50, 2, 10, 30, 90, 160, 250,
- 'Historic Welsh club fueled by documentary fame and fierce Racecourse support.'),
+(1,  'Persija Jakarta', 'Persija', 'club', 'challenger', 'Nusantara Derby',
+ 'IDN', '#78350F', '#DC2626', 60, 30, 50, 2, 10, 30, 90, 160, 250,
+ 'Kemayoran Tigers roaring in crimson & orange with passionate Jakmania backing.'),
 
 (2,  'Dressing Room Briefing', 'Dressing Room', 'community', NULL, 'Club Operations',
  'BOX', '#0EA5E9', '#E0F2FE', 0, 0, 0, 0, 0, 0, 0, 0, 0,
  'Draw a Dressing Room & Sponsors card for squad morale or commercial windfalls.'),
 
-(3,  'Como 1907', 'Como 1907', 'club', 'challenger', 'Challenger Tier',
- 'ITA', '#78350F', '#2563EB', 60, 30, 50, 4, 20, 60, 180, 320, 450,
- 'Lakeside Italian fairytale rising rapidly into top-flight European football.'),
+(3,  'Persib Bandung', 'Persib', 'club', 'challenger', 'Nusantara Derby',
+ 'IDN', '#78350F', '#1D4ED8', 60, 30, 50, 4, 20, 60, 180, 320, 450,
+ 'Maung Bandung pride draped in royal blue & white with massive Bobotoh support.'),
 
 (4,  'Financial Fair Play Tax', 'FFP Tax', 'tax', NULL, 'UEFA Compliance',
  'FFP', '#DC2626', '#FEF2F2', 0, 0, 0, 200, 0, 0, 0, 0, 0,
  'Pay €200M Financial Fair Play compliance levy into the League Jackpot Pot.'),
 
-(5,  'Wembley Express Terminal', 'Wembley Rail', 'transport', 'hub', 'Matchday Transit',
+(5,  'Wembley Stadium', 'Wembley', 'transport', 'hub', 'Iconic Stadiums',
  'ENG', '#334155', '#F8FAFC', 200, 100, 0, 25, 50, 100, 200, 0, 0,
- 'Own more Matchday Hubs to multiply charter & supporter transit fees.'),
+ 'Own more Iconic Stadiums to multiply cup final & international gate revenue.'),
 
 (6,  'Sporting CP', 'Sporting CP', 'club', 'iberian_dutch', 'Atlantic Talents',
  'POR', '#0284C7', '#16A34A', 100, 50, 50, 6, 30, 90, 270, 400, 550,
@@ -195,9 +195,9 @@ INSERT INTO `board_tiles` (
  'ITA', '#DB2777', '#1D4ED8', 160, 80, 100, 12, 60, 180, 500, 700, 900,
  'Nerazzurri tactical machine dominating San Siro nights with ruthless flair.'),
 
-(15, 'Allianz Charter Hub', 'Allianz Hub', 'transport', 'hub', 'Matchday Transit',
- 'GER', '#334155', '#F8FAFC', 200, 100, 0, 25, 50, 100, 200, 0, 0,
- 'High-capacity European matchday fleet connecting club directors & ultras.'),
+(15, 'Gelora Bung Karno', 'Stadion GBK', 'transport', 'hub', 'Iconic Stadiums',
+ 'IDN', '#334155', '#F59E0B', 200, 100, 0, 25, 50, 100, 200, 0, 0,
+ 'Jakarta\'s iconic ring-roofed cauldron hosting thunderous Garuda nights.'),
 
 (16, 'Bayer Leverkusen', 'Leverkusen', 'club', 'bundesliga', 'Bundesliga Elite',
  'GER', '#EA580C', '#DC2626', 180, 90, 100, 14, 70, 200, 550, 750, 950,
@@ -235,9 +235,9 @@ INSERT INTO `board_tiles` (
  'FRA', '#DC2626', '#1E3A8A', 240, 120, 150, 20, 100, 300, 750, 925, 1100,
  'Parc des Princes spectacle blending global superstardom and Parisian luxury.'),
 
-(25, 'Bernabéu High-Speed Rail', 'Bernabéu Rail', 'transport', 'hub', 'Matchday Transit',
- 'ESP', '#334155', '#F8FAFC', 200, 100, 0, 25, 50, 100, 200, 0, 0,
- 'VIP high-speed rail linking championship cities on European midweek nights.'),
+(25, 'Maracanã Stadium', 'Maracanã', 'transport', 'hub', 'Iconic Stadiums',
+ 'BRA', '#334155', '#FACC15', 200, 100, 0, 25, 50, 100, 200, 0, 0,
+ 'Rio\'s legendary cathedral of Samba football and World Cup finals.'),
 
 (26, 'Chelsea FC', 'Chelsea', 'club', 'premier_league', 'Premier League',
  'ENG', '#EAB308', '#1D4ED8', 260, 130, 150, 22, 110, 330, 800, 975, 1150,
@@ -275,9 +275,9 @@ INSERT INTO `board_tiles` (
  'ESP', '#16A34A', '#1D4ED8', 320, 160, 200, 28, 150, 450, 1000, 1200, 1400,
  'Camp Nou heritage powered by La Masia prodigies and tiki-taka artistry.'),
 
-(35, 'San Siro Private Jetport', 'San Siro Jet', 'transport', 'hub', 'Matchday Transit',
- 'ITA', '#334155', '#F8FAFC', 200, 100, 0, 25, 50, 100, 200, 0, 0,
- 'Executive aviation terminal reserved for Champions League knockout nights.'),
+(35, 'Estadio Azteca', 'Azteca', 'transport', 'hub', 'Iconic Stadiums',
+ 'MEX', '#334155', '#EA580C', 200, 100, 0, 25, 50, 100, 200, 0, 0,
+ 'High-altitude colossus etched in World Cup history and 87,000 roaring fans.'),
 
 (36, 'VAR & FIFA Bulletin', 'VAR Review', 'chance', NULL, 'Match Officials',
  'VAR', '#F59E0B', '#FFFBEB', 0, 0, 0, 0, 0, 0, 0, 0, 0,

@@ -61,6 +61,18 @@
   pointer-events: none;
 }
 
+.pitch-floodlights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(254, 249, 195, 0.22), transparent 36%),
+    radial-gradient(circle at 100% 0%, rgba(254, 249, 195, 0.22), transparent 36%),
+    radial-gradient(circle at 0% 100%, rgba(254, 249, 195, 0.16), transparent 34%),
+    radial-gradient(circle at 100% 100%, rgba(254, 249, 195, 0.16), transparent 34%);
+}
+
 .pitch-halfway-line {
   position: absolute;
   top: 0;
@@ -253,10 +265,10 @@
 }
 
 .board-tile.tile-mortgaged::after {
-  content: 'MORTGAGED';
+  content: attr(data-mortgaged-label);
   position: absolute;
-  inset: auto 2px 16px 2px;
-  background: rgba(220, 38, 38, 0.85);
+  inset: auto 2px 18px 2px;
+  background: rgba(220, 38, 38, 0.88);
   color: #fff;
   font-size: 0.44rem;
   font-weight: 800;
@@ -264,6 +276,7 @@
   letter-spacing: 0.05em;
   border-radius: 3px;
   pointer-events: none;
+  z-index: 6;
 }
 
 /* Edge color bands oriented inward toward center pitch */
@@ -327,6 +340,17 @@
   line-height: 1;
 }
 
+.tile-crest-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.club-crest-svg {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+
 .tile-price {
   font-family: var(--font-mono);
   font-size: clamp(0.45rem, 0.72vw, 0.58rem);
@@ -345,17 +369,56 @@
   font-size: clamp(0.56rem, 0.95vw, 0.74rem);
 }
 
-/* Ownership marker dot */
-.tile-owner-bar {
+/* Ownership jersey color bar + facility star badge + Derby +25% */
+.tile-owner-jersey-bar {
   position: absolute;
-  bottom: 2px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tile-star-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.46rem;
+  font-weight: 800;
+  background: rgba(16, 185, 129, 0.92);
+  color: #022c22;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.tile-star-badge--mega {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #451a03;
+}
+
+.tile-derby-badge {
+  position: absolute;
+  bottom: 5px;
+  left: 2px;
   right: 2px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
-  z-index: 4;
+  text-align: center;
+  padding: 1px 2px;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 0.44rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(245, 158, 11, 0.94);
+  color: #1c1917;
+  z-index: 5;
+  pointer-events: none;
+  animation: derbyGlow 2s ease-in-out infinite;
 }
 
 /* Upgrade pips (Tier 1..4 = green bars, Tier 5 = gold Mega Stadium star) */

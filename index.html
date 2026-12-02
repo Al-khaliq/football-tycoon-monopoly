@@ -6,7 +6,7 @@
   <title>Football Tycoon Monopoly — Stadium Empire Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/board-grid.css" />
   <link rel="stylesheet" href="css/animations.css" />
@@ -18,20 +18,24 @@
     <!-- VIEW 1: LOCKER ROOM LOBBY                                           -->
     <!-- =================================================================== -->
     <section id="lobbyView" class="lobby-view">
-      <header class="lobby-hero">
+      <div class="lobby-topbar">
         <div class="lobby-badge-pill">
           <span class="pulse-dot"></span>
-          <span>STADIUM EMPIRE EDITION &bull; PASS-AND-PLAY + AI</span>
+          <span data-i18n="lobby.badge">EDISI IMPERIUM STADION &bull; PASS-AND-PLAY + AI</span>
         </div>
-        <h1 class="lobby-title">FOOTBALL TYCOON <span class="text-gold">MONOPOLY</span></h1>
-        <p class="lobby-subtitle">
-          Acquire iconic European clubs, build training complexes &amp; Mega Stadiums, outbid rival directors in live auctions, and survive VAR rulings.
+        <div id="lobbyLangToggle" class="lang-toggle-mount"></div>
+      </div>
+
+      <header class="lobby-hero">
+        <div id="lobbyBrandLogo" class="lobby-brand-logo"></div>
+        <p class="lobby-subtitle" data-i18n="lobby.subtitle">
+          Akuisisi klub top Indonesia &amp; Eropa, bangun fasilitas hingga Mega Stadion, menangkan lelang transfer, dan hadapi keputusan VAR.
         </p>
         <div class="lobby-hero-actions">
           <button id="btnOpenLeaderboardLobby" class="btn btn-outline" type="button">
-            <span>&#127942; Hall of Fame</span>
+            <span data-i18n="lobby.hof">&#127942; Papan Juara</span>
           </button>
-          <span id="dataSourcePill" class="status-pill status-pill--checking">Connecting API...</span>
+          <span id="dataSourcePill" class="status-pill status-pill--checking" data-i18n="lobby.apiChecking">Memeriksa API...</span>
         </div>
       </header>
 
@@ -40,13 +44,13 @@
         <div class="panel-card lobby-lineup-card">
           <div class="panel-header">
             <div>
-              <h2>Locker Room Lineup</h2>
-              <p class="panel-sub">Select 2 to 4 club owners (Local Humans or AI Bots)</p>
+              <h2 data-i18n="lobby.lineupTitle">Ruang Ganti Manajer</h2>
+              <p class="panel-sub" data-i18n="lobby.lineupSub">Pilih 2 hingga 4 pemilik klub (Manusia Lokal atau AI Bot)</p>
             </div>
             <div class="player-count-tabs" id="playerCountSelector" role="group" aria-label="Number of managers">
-              <button type="button" class="count-tab" data-count="2">2 Managers</button>
-              <button type="button" class="count-tab" data-count="3">3 Managers</button>
-              <button type="button" class="count-tab active" data-count="4">4 Managers</button>
+              <button type="button" class="count-tab" data-count="2">2</button>
+              <button type="button" class="count-tab" data-count="3">3</button>
+              <button type="button" class="count-tab active" data-count="4">4</button>
             </div>
           </div>
 
@@ -60,60 +64,60 @@
           <div class="panel-card">
             <div class="panel-header">
               <div>
-                <h2>Competition Rules</h2>
-                <p class="panel-sub">Tune your matchday economy &amp; features</p>
+                <h2 data-i18n="lobby.rulesTitle">Aturan Kompetisi</h2>
+                <p class="panel-sub" data-i18n="lobby.rulesSub">Atur ekonomi pertandingan &amp; fitur mini-game</p>
               </div>
             </div>
 
             <div class="settings-form">
               <label class="field-group">
-                <span class="field-label">Competition Title</span>
-                <input id="inputMatchName" type="text" class="text-input" maxlength="60" value="Champions Tycoon Cup" />
+                <span class="field-label" data-i18n="lobby.matchTitleLabel">Nama Kompetisi</span>
+                <input id="inputMatchName" type="text" class="text-input" maxlength="60" value="Piala Tycoon Eropa & Nusantara" />
               </label>
 
               <label class="field-group">
-                <span class="field-label">Starting Transfer Budget</span>
+                <span class="field-label" data-i18n="lobby.budgetLabel">Modal Awal Transfer</span>
                 <select id="selectStartingCash" class="select-input">
-                  <option value="1200">€1,200M (Tight FFP Budget)</option>
-                  <option value="1500" selected>€1,500M (Official Classic)</option>
-                  <option value="2000">€2,000M (Oil Tycoon Boost)</option>
+                  <option value="1200" data-i18n="lobby.budget1200">€1,200M (Anggaran Ketat FFP)</option>
+                  <option value="1500" selected data-i18n="lobby.budget1500">€1,500M (Klasik Resmi)</option>
+                  <option value="2000" data-i18n="lobby.budget2000">€2,000M (Sultan Tycoon)</option>
                 </select>
               </label>
 
               <label class="toggle-row">
                 <span>
-                  <strong>Pre-Season Jackpot Pot</strong>
-                  <small>Taxes &amp; fines accumulate on tile 20 (Pre-Season Tour)</small>
+                  <strong data-i18n="lobby.jackpotTitle">Pot Jackpot Pra-Musim</strong>
+                  <small data-i18n="lobby.jackpotSub">Pajak &amp; denda terkumpul di petak 20 (Tur Pra-Musim)</small>
                 </span>
                 <input id="toggleJackpotPot" type="checkbox" checked />
               </label>
 
               <label class="toggle-row">
                 <span>
-                  <strong>Penalty Shootout Mini-Game</strong>
-                  <small>Interactive spot-kick shootout on Tour &amp; Shootout cards</small>
+                  <strong data-i18n="lobby.penaltyTitle">Mini-Game Adu Penalti</strong>
+                  <small data-i18n="lobby.penaltySub">Tantangan tendangan penalti interaktif di Tur &amp; Kartu Aksi</small>
                 </span>
                 <input id="togglePenaltyGame" type="checkbox" checked />
               </label>
 
               <label class="toggle-row">
                 <span>
-                  <strong>Pass-Device Privacy Curtain</strong>
-                  <small>Show handoff screen between local human turns</small>
+                  <strong data-i18n="lobby.curtainTitle">Tirai Privasi Pass-Device</strong>
+                  <small data-i18n="lobby.curtainSub">Tampilkan layar serah-terima antar giliran pemain lokal</small>
                 </span>
                 <input id="togglePassCurtain" type="checkbox" checked />
               </label>
 
               <label class="toggle-row">
                 <span>
-                  <strong>Stadium Audio FX</strong>
-                  <small>Synthesized referee whistle, VAR beep &amp; dice rattle</small>
+                  <strong data-i18n="lobby.soundTitle">Efek Audio Stadion</strong>
+                  <small data-i18n="lobby.soundSub">Sintesis peluit wasit, bunyi VAR &amp; kocokan dadu</small>
                 </span>
                 <input id="toggleLobbySound" type="checkbox" checked />
               </label>
 
-              <button id="btnStartMatch" type="button" class="btn btn-primary btn-xl btn-block">
-                &#9917; KICK OFF MATCH
+              <button id="btnStartMatch" type="button" class="btn btn-primary btn-xl btn-block" data-i18n="lobby.startBtn">
+                &#9917; MULAI PERTANDINGAN
               </button>
             </div>
           </div>
@@ -121,13 +125,13 @@
           <div class="panel-card">
             <div class="panel-header">
               <div>
-                <h2>Resume Saved Fixture</h2>
-                <p class="panel-sub">Synced with MySQL &amp; Local Backup</p>
+                <h2 data-i18n="lobby.resumeTitle">Lanjutkan Laga Tersimpan</h2>
+                <p class="panel-sub" data-i18n="lobby.resumeSub">Tersinkron ke MySQL &amp; Cadangan Browser</p>
               </div>
-              <button id="btnRefreshMatches" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+              <button id="btnRefreshMatches" type="button" class="btn btn-ghost btn-sm" data-i18n="lobby.refreshBtn">Segarkan</button>
             </div>
             <div id="savedMatchesList" class="saved-matches-list">
-              <p class="muted-empty">No saved matches found yet.</p>
+              <p class="muted-empty" data-i18n="lobby.noSaved">Belum ada laga tersimpan.</p>
             </div>
           </div>
         </div>
@@ -141,29 +145,30 @@
       <!-- Top Broadcast Header + Live News Ticker -->
       <header class="broadcast-bar">
         <div class="broadcast-brand">
-          <span class="brand-crest">&#9917;</span>
+          <div id="hudBrandLogo" class="hud-brand-logo"></div>
           <div class="brand-meta">
-            <strong id="hudMatchTitle">Champions Tycoon Cup</strong>
+            <strong id="hudMatchTitle">Piala Tycoon Eropa &amp; Nusantara</strong>
             <span class="hud-subline">
-              Code: <code id="hudMatchCode">LOCAL</code> &bull; Turn <span id="hudTurnNumber">1</span>
+              <span data-i18n="hud.code">Kode:</span> <code id="hudMatchCode">LOCAL</code> &bull; <span data-i18n="hud.turn">Giliran</span> <span id="hudTurnNumber">1</span>
             </span>
           </div>
         </div>
 
         <div class="news-ticker" aria-live="polite">
-          <span class="ticker-tag">LIVE SKY-TYCOON</span>
+          <span class="ticker-tag" data-i18n="hud.tickerTag">LIVE SKY-TYCOON</span>
           <div class="ticker-viewport">
             <div id="newsTickerTrack" class="ticker-track">
-              Welcome to Football Tycoon Monopoly! Roll the dice to kick off your European empire.
+              Selamat datang di Football Tycoon Monopoly!
             </div>
           </div>
         </div>
 
         <div class="broadcast-controls">
-          <button id="btnToggleSound" type="button" class="btn btn-ghost btn-sm" title="Toggle Audio FX">&#128266; SFX On</button>
-          <button id="btnOpenLeaderboardGame" type="button" class="btn btn-ghost btn-sm">&#127942; HoF</button>
-          <button id="btnSaveMatch" type="button" class="btn btn-ghost btn-sm">&#128190; Save</button>
-          <button id="btnBackToLobby" type="button" class="btn btn-outline btn-sm">Lobby</button>
+          <div id="hudLangToggle" class="lang-toggle-mount"></div>
+          <button id="btnToggleSound" type="button" class="btn btn-ghost btn-sm" title="Toggle Audio FX">&#128266; SFX</button>
+          <button id="btnOpenLeaderboardGame" type="button" class="btn btn-ghost btn-sm" data-i18n="hud.hofShort">&#127942; Juara</button>
+          <button id="btnSaveMatch" type="button" class="btn btn-ghost btn-sm" data-i18n="hud.save">&#128190; Simpan</button>
+          <button id="btnBackToLobby" type="button" class="btn btn-outline btn-sm" data-i18n="hud.lobby">Lobi</button>
         </div>
       </header>
 
@@ -173,8 +178,8 @@
         <aside class="arena-sidebar arena-sidebar--left">
           <div class="panel-card compact-card">
             <div class="panel-header-sm">
-              <h3>Club Directors</h3>
-              <span id="activeTurnPill" class="turn-pill">Turn 1</span>
+              <h3 data-i18n="hud.directors">Pemilik Klub</h3>
+              <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
             </div>
             <div id="playersPanel" class="players-panel">
               <!-- Rendered dynamically -->
@@ -183,23 +188,23 @@
 
           <div class="panel-card compact-card action-dock">
             <div class="panel-header-sm">
-              <h3>Touchline Controls</h3>
-              <span id="phaseBadge" class="phase-badge">Awaiting Kick-Off</span>
+              <h3 data-i18n="hud.controls">Kontrol Touchline</h3>
+              <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
             </div>
             <div id="turnControlsPanel" class="turn-controls">
-              <button id="btnRollDice" type="button" class="btn btn-primary btn-lg btn-block">
-                &#127922; Roll Match Dice
+              <button id="btnRollDice" type="button" class="btn btn-primary btn-lg btn-block" data-i18n="hud.rollDice">
+                &#127922; Lempar Dadu Laga
               </button>
               <div id="jailActionsRow" class="jail-actions hidden">
-                <button id="btnPayBail" type="button" class="btn btn-warning btn-sm">Pay €50M Fine</button>
-                <button id="btnUseAppeal" type="button" class="btn btn-accent btn-sm hidden">Use FIFA Appeal</button>
+                <button id="btnPayBail" type="button" class="btn btn-warning btn-sm" data-i18n="hud.payBail">Bayar Denda €50M</button>
+                <button id="btnUseAppeal" type="button" class="btn btn-accent btn-sm hidden" data-i18n="hud.useAppeal">Pakai Kartu Banding</button>
               </div>
               <div class="action-grid-2">
-                <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm">&#127967; Portfolio</button>
-                <button id="btnProposeTrade" type="button" class="btn btn-outline btn-sm">&#129309; Transfer Trade</button>
+                <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm" data-i18n="hud.portfolio">&#127967; Portofolio</button>
+                <button id="btnProposeTrade" type="button" class="btn btn-outline btn-sm" data-i18n="hud.trade">&#129309; Bursa Transfer</button>
               </div>
-              <button id="btnEndTurn" type="button" class="btn btn-success btn-block" disabled>
-                End Turn &#10145;
+              <button id="btnEndTurn" type="button" class="btn btn-success btn-block" disabled data-i18n="hud.endTurn">
+                Akhiri Giliran &#10145;
               </button>
             </div>
           </div>
@@ -210,6 +215,7 @@
           <div id="monopolyBoard" class="monopoly-board">
             <!-- 40 .board-tile elements injected here + center pitch -->
             <div class="board-center">
+              <div class="pitch-floodlights" aria-hidden="true"></div>
               <div class="pitch-markings">
                 <div class="pitch-center-circle"></div>
                 <div class="pitch-halfway-line"></div>
@@ -217,19 +223,16 @@
 
               <div class="center-top-strip">
                 <div class="jackpot-box">
-                  <span class="jackpot-label">PRE-SEASON POT</span>
+                  <span class="jackpot-label" data-i18n="center.potLabel">POT PRA-MUSIM</span>
                   <strong id="jackpotAmount" class="jackpot-value">€100M</strong>
                 </div>
-                <div class="center-title-crest">
-                  <span class="center-kicker">EUROPEAN EMPIRE</span>
-                  <h2>FOOTBALL TYCOON</h2>
-                </div>
+                <div id="centerBrandLogo" class="center-brand-logo"></div>
               </div>
 
               <div class="center-decks-dice">
                 <div id="deckCommunity" class="card-deck card-deck--community" title="Dressing Room & Sponsors">
                   <span class="deck-icon">&#128188;</span>
-                  <span class="deck-name">DRESSING ROOM</span>
+                  <span class="deck-name" data-i18n="center.deckCommunity">RUANG GANTI</span>
                 </div>
 
                 <div class="dice-arena">
@@ -255,17 +258,17 @@
                       </div>
                     </div>
                   </div>
-                  <div id="diceResultBadge" class="dice-result-badge">Ready for Kick-Off</div>
+                  <div id="diceResultBadge" class="dice-result-badge" data-i18n="center.readyDice">Siap Kick-Off</div>
                 </div>
 
                 <div id="deckChance" class="card-deck card-deck--chance" title="VAR & FIFA Bulletin">
                   <span class="deck-icon">&#128250;</span>
-                  <span class="deck-name">VAR BULLETIN</span>
+                  <span class="deck-name" data-i18n="center.deckChance">BULETIN VAR</span>
                 </div>
               </div>
 
               <div id="centerActionBanner" class="center-action-banner">
-                <p id="centerPromptText">Click any club tile to inspect its Ownership Certificate, or roll the dice!</p>
+                <p id="centerPromptText">Klik petak mana saja di papan untuk melihat Sertifikat Kepemilikan Klub.</p>
                 <div id="centerDecisionButtons" class="center-decision-buttons hidden"></div>
               </div>
             </div>
@@ -276,18 +279,18 @@
         <aside class="arena-sidebar arena-sidebar--right">
           <div class="panel-card compact-card">
             <div class="panel-header-sm">
-              <h3>Club Scout &amp; Deed</h3>
-              <span class="muted-hint">Click any tile</span>
+              <h3 data-i18n="hud.scoutTitle">Pemandu Bakat &amp; Akta</h3>
+              <span class="muted-hint" data-i18n="hud.clickAnyTile">Klik petak mana saja</span>
             </div>
             <div id="tileInspector" class="tile-inspector">
-              <p class="muted-empty">Select a club, transit hub, or stadium asset on the board to inspect its rent table and upgrades.</p>
+              <p class="muted-empty" data-i18n="hud.scoutEmpty">Klik klub, stadion ikonik, atau aset komersial di papan untuk melihat Sertifikat Kepemilikan.</p>
             </div>
           </div>
 
           <div class="panel-card compact-card commentary-card">
             <div class="panel-header-sm">
-              <h3>Match Commentary</h3>
-              <span class="live-badge">LIVE</span>
+              <h3 data-i18n="hud.commentaryTitle">Komentar Laga</h3>
+              <span class="live-badge" data-i18n="hud.liveBadge">LANGSUNG</span>
             </div>
             <div id="matchLogFeed" class="match-log-feed">
               <!-- Commentary items injected dynamically -->
@@ -383,6 +386,7 @@
     </div>
 
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+    <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
   <script type="module" src="js/app.js"></script>

@@ -1,9 +1,10 @@
 /**
- * Football Tycoon Monopoly — Application Bootstrap, API Loader & Persistence
+ * Football Tycoon Monopoly — Application Bootstrap, API Loader, i18n & Persistence
  */
 
 import { normalizeBoardDataset, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
 import { FootballMonopolyEngine } from './gameEngine.js';
+import { onLangChange, t } from './i18n.js';
 import { soundFX } from './soundFX.js';
 import { UIRenderer } from './uiRenderer.js';
 
@@ -19,10 +20,10 @@ let engine = null;
 // Default 4-manager lobby lineup
 let playerCount = 4;
 const lobbySlots = [
-  { name: 'Manager One', type: 'human', difficulty: 'Normal', token: TOKEN_CATALOG[0].id, color: TEAM_COLORS[0] },
+  { name: 'Manajer Utama', type: 'human', difficulty: 'Normal', token: TOKEN_CATALOG[0].id, color: TEAM_COLORS[0] },
   { name: 'Coach Sterling', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[1].id, color: TEAM_COLORS[1] },
-  { name: 'Manager Three', type: 'bot', difficulty: 'Normal', token: TOKEN_CATALOG[2].id, color: TEAM_COLORS[2] },
-  { name: 'Tactician AI', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[3].id, color: TEAM_COLORS[3] },
+  { name: 'Taktisi Nusantara', type: 'bot', difficulty: 'Normal', token: TOKEN_CATALOG[2].id, color: TEAM_COLORS[2] },
+  { name: 'Direktur AI', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[3].id, color: TEAM_COLORS[3] },
 ];
 
 function getLocalMatches() {
@@ -169,7 +170,7 @@ async function persistMatchState(action, state, showFeedback = false) {
         }),
       });
       if (showFeedback) {
-        ui.showToast(`Fixture ${state.matchCode} saved to MySQL.`);
+        ui.showToast(t('log.savedMysql', { code: state.matchCode }));
       }
       return;
     } catch {
@@ -178,7 +179,7 @@ async function persistMatchState(action, state, showFeedback = false) {
   }
 
   if (showFeedback) {
-    ui.showToast(`Fixture ${state.matchCode} saved locally.`);
+    ui.showToast(t('log.savedLocal', { code: state.matchCode }));
   }
 }
 
@@ -235,10 +236,20 @@ function getActionHandlers() {
   };
 }
 
+function handleBoardTileClick(pos) {
+  if (!engine) return;
+  engine.selectTile(pos);
+  const tile = engine.tiles[pos];
+  if (tile && ['club', 'transport', 'stadium_utility'].includes(tile.tile_type)) {
+    ui.openTileCertificateModal(engine, pos, getActionHandlers());
+  }
+}
+
 function createEngine() {
   if (engine) {
     engine.destroy();
   }
+  ui.resetCashTracker();
 
   const handlers = getActionHandlers();
   engine = new FootballMonopolyEngine({
@@ -265,7 +276,7 @@ function createEngine() {
     },
   });
 
-  ui.buildBoardTiles(boardDataset.tiles, (pos) => engine.selectTile(pos));
+  ui.buildBoardTiles(boardDataset.tiles, handleBoardTileClick);
 }
 
 async function resumeMatchByCode(matchCode) {
@@ -284,14 +295,14 @@ async function resumeMatchByCode(matchCode) {
   }
 
   if (!saved) {
-    ui.showToast('Could not locate saved fixture.', 'error');
+    ui.showToast(t('msg.notFoundMatch'), 'error');
     return;
   }
 
   createEngine();
   ui.showView('game');
   engine.loadSavedMatch(saved);
-  ui.showToast(`Resumed fixture ${saved.match_code}`);
+  ui.showToast(t('log.resumed', { code: saved.match_code }));
 }
 
 function renderLobbyLineup() {
@@ -305,10 +316,15 @@ function renderLobbyLineup() {
 }
 
 function bindGlobalEvents() {
+  const matchInput = document.getElementById('inputMatchName');
+  matchInput?.addEventListener('input', () => {
+    matchInput.dataset.userEdited = '1';
+  });
+
   // Player count tabs
   document.querySelectorAll('.count-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      document.querySelectorAll('.count-tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.count-tab').forEach((tEl) => tEl.classList.remove('active'));
       tab.classList.add('active');
       playerCount = Number(tab.dataset.count);
       renderLobbyLineup();
@@ -382,10 +398,26 @@ function bindGlobalEvents() {
       document.getElementById(btn.dataset.closeModal)?.classList.add('hidden');
     });
   });
+
+  // Live bilingual switch without resetting active match
+  onLangChange(() => {
+    ui.renderLangToggles();
+    ui.applyStaticTranslations();
+    ui.setDataSourceStatus(apiAvailable ? 'mysql' : 'local');
+    ui.updateSoundButton(soundFX.isEnabled());
+    renderLobbyLineup();
+    refreshSavedMatchesList();
+
+    if (engine?.state) {
+      ui.buildBoardTiles(engine.tiles, handleBoardTileClick);
+      ui.renderGameState(engine, getActionHandlers());
+    }
+  });
 }
 
 async function bootstrap() {
   bindGlobalEvents();
+  ui.applyStaticTranslations();
   renderLobbyLineup();
   ui.updateSoundButton(soundFX.isEnabled());
   await loadBoardFromApiOrFallback();

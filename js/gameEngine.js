@@ -1,10 +1,10 @@
 /**
  * Football Tycoon Monopoly — Core Game Engine
- * Handles Web Crypto RNG dice, movement, rent, upgrades, auctions, trades,
- * bankruptcy liquidation, event cards, and the Penalty Shootout mini-game.
+ * Handles Web Crypto RNG dice, movement, rent (+25% Derby bonus), upgrades,
+ * auctions, trades, bankruptcy liquidation, event cards, and Penalty Shootout.
  */
 
-import { LEAGUE_GROUPS, UPGRADE_TIER_LABELS } from './boardData.js';
+import { LEAGUE_GROUPS } from './boardData.js';
 import {
   decideBotAuctionBid,
   decideBotJailAction,
@@ -13,6 +13,7 @@ import {
   decideBotPurchase,
   evaluateBotTradeOffer,
 } from './botAI.js';
+import { getLocalizedCard, getLocalizedTile, getLocalizedUpgradeLabel, t } from './i18n.js';
 import { soundFX } from './soundFX.js';
 
 const PASS_GO_BONUS = 200;
@@ -61,7 +62,6 @@ export class FootballMonopolyEngine {
     this.callbacks = callbacks;
     this.state = null;
     this.activeAuction = null;
-    this.pendingPenalty = null;
     this._botTimer = null;
   }
 
@@ -81,15 +81,22 @@ export class FootballMonopolyEngine {
     return { ...this.state, tiles: this.tiles };
   }
 
-  _log(text, type = 'normal') {
+  _log(text, type = 'normal', i18nKey = null, i18nParams = null) {
     if (!this.state) return;
     const now = new Date();
     const stamp = now.toTimeString().slice(0, 5);
-    this.state.gameLog.unshift({ time: stamp, text, type });
+    const rendered = i18nKey ? t(i18nKey, i18nParams || {}) : text;
+    this.state.gameLog.unshift({
+      time: stamp,
+      text: rendered,
+      type,
+      i18nKey,
+      i18nParams,
+    });
     if (this.state.gameLog.length > 90) {
       this.state.gameLog.length = 90;
     }
-    this.state.latestTicker = text;
+    this.state.latestTicker = rendered;
   }
 
   _delay(ms) {
@@ -146,7 +153,7 @@ export class FootballMonopolyEngine {
 
     this.state = {
       matchCode: generateMatchCode(),
-      matchName: (matchName || 'Champions Tycoon Cup').trim(),
+      matchName: (matchName || t('lobby.defaultMatchName')).trim(),
       status: 'active',
       turnNumber: 1,
       currentTurn: 0,
@@ -167,11 +174,16 @@ export class FootballMonopolyEngine {
       lastDice: { d1: 1, d2: 1, total: 2, isDoubles: false },
       selectedTilePos: 39,
       winnerName: null,
-      latestTicker: 'Kick-off! Club directors enter the boardroom for the European Tycoon Cup.',
+      latestTicker: t('hud.tickerWelcome'),
       gameLog: [],
     };
 
-    this._log(`Match "${this.state.matchName}" kicked off with ${players.length} managers!`, 'deal');
+    this._log(
+      '',
+      'deal',
+      'log.matchKickoff',
+      { name: this.state.matchName, count: players.length }
+    );
     this._notifyUpdate();
     this._emit('onAutoSave', { action: 'create', state: this.state });
     this._prepareTurnStart(false);
@@ -221,7 +233,7 @@ export class FootballMonopolyEngine {
       lastDice: { d1: 1, d2: 1, total: 2, isDoubles: false },
       selectedTilePos: 39,
       winnerName: savedMatch.winner_name || null,
-      latestTicker: `Resumed fixture ${savedMatch.match_code} — Turn ${savedMatch.turn_number || 1}.`,
+      latestTicker: t('log.resumed', { code: savedMatch.match_code }),
       gameLog: Array.isArray(savedMatch.game_log) ? savedMatch.game_log : [],
     };
 
@@ -268,6 +280,21 @@ export class FootballMonopolyEngine {
     return positions.every((pos) => this.state.boardState[pos]?.ownerId === playerId);
   }
 
+  /**
+   * Derby +25% bonus activates when a manager owns at least 2 unmortgaged clubs
+   * in the same football league group.
+   */
+  isDerbyActive(ownerId, leagueGroup) {
+    if (ownerId === null || ownerId === undefined || !leagueGroup) return false;
+    if (leagueGroup === 'hub' || leagueGroup === 'media') return false;
+    const group = LEAGUE_GROUPS[leagueGroup];
+    if (!group) return false;
+    const count = group.positions.filter(
+      (pos) => this.state.boardState[pos]?.ownerId === ownerId && !this.state.boardState[pos]?.mortgaged
+    ).length;
+    return count >= 2;
+  }
+
   canUpgradeTile(playerId, pos, cashOverride = null) {
     const tile = this.tiles[pos];
     const asset = this.state.boardState[pos];
@@ -276,26 +303,25 @@ export class FootballMonopolyEngine {
 
     if (!tile || !asset || !player) return { ok: false, reason: 'Invalid asset.' };
     if (tile.tile_type !== 'club') return { ok: false, reason: 'Only football clubs can be upgraded.' };
-    if (asset.ownerId !== playerId) return { ok: false, reason: 'You do not own this club.' };
-    if (asset.mortgaged) return { ok: false, reason: 'Unmortgage this club before upgrading.' };
-    if ((asset.upgrades || 0) >= 5) return { ok: false, reason: 'Already at Mega Stadium (Max Tier).' };
+    if (asset.ownerId !== playerId) return { ok: false, reason: 'Not your club.' };
+    if (asset.mortgaged) return { ok: false, reason: 'Mortgaged.' };
+    if ((asset.upgrades || 0) >= 5) return { ok: false, reason: 'Max Tier (Mega Stadium).' };
     if (!this.hasFullGroup(playerId, tile.league_group)) {
-      return { ok: false, reason: `Own all ${tile.league_label} clubs first.` };
+      return { ok: false, reason: `Full ${getLocalizedTile(tile).league_label} group required.` };
     }
 
     const groupPositions = LEAGUE_GROUPS[tile.league_group].positions;
     if (groupPositions.some((p) => this.state.boardState[p]?.mortgaged)) {
-      return { ok: false, reason: 'No clubs in this league group can be mortgaged.' };
+      return { ok: false, reason: 'League group contains mortgaged club.' };
     }
 
-    // Even-building rule
     const minLevel = Math.min(...groupPositions.map((p) => this.state.boardState[p]?.upgrades || 0));
     if ((asset.upgrades || 0) > minLevel) {
-      return { ok: false, reason: 'Upgrade clubs in this league evenly.' };
+      return { ok: false, reason: 'Upgrade evenly across the league.' };
     }
 
     if (availableCash < tile.upgrade_cost) {
-      return { ok: false, reason: `Need €${tile.upgrade_cost}M to upgrade.` };
+      return { ok: false, reason: t('msg.needUpgradeCash', { cost: tile.upgrade_cost }) };
     }
 
     return { ok: true };
@@ -305,15 +331,15 @@ export class FootballMonopolyEngine {
     const tile = this.tiles[pos];
     const asset = this.state.boardState[pos];
     if (!tile || !asset || asset.ownerId !== playerId || tile.tile_type !== 'club') {
-      return { ok: false, reason: 'Not an upgradeable club you own.' };
+      return { ok: false, reason: 'Not an upgradeable club.' };
     }
     if ((asset.upgrades || 0) <= 0) {
-      return { ok: false, reason: 'No upgrades to sell.' };
+      return { ok: false, reason: 'No upgrades.' };
     }
     const groupPositions = LEAGUE_GROUPS[tile.league_group].positions;
     const maxLevel = Math.max(...groupPositions.map((p) => this.state.boardState[p]?.upgrades || 0));
     if ((asset.upgrades || 0) < maxLevel) {
-      return { ok: false, reason: 'Sell upgrades evenly across the league.' };
+      return { ok: false, reason: 'Sell upgrades evenly.' };
     }
     return { ok: true };
   }
@@ -322,7 +348,7 @@ export class FootballMonopolyEngine {
     const tile = this.tiles[pos];
     const asset = this.state.boardState[pos];
     if (!tile || !asset || asset.ownerId !== playerId) {
-      return { ok: false, reason: 'You do not own this asset.' };
+      return { ok: false, reason: 'Not owner.' };
     }
     if (asset.mortgaged) return { ok: false, reason: 'Already mortgaged.' };
 
@@ -331,7 +357,7 @@ export class FootballMonopolyEngine {
         (p) => (this.state.boardState[p]?.upgrades || 0) > 0
       );
       if (anyUpgrades) {
-        return { ok: false, reason: 'Sell all upgrades in this league group first.' };
+        return { ok: false, reason: 'Sell upgrades in this league first.' };
       }
     }
     return { ok: true };
@@ -342,12 +368,12 @@ export class FootballMonopolyEngine {
     const asset = this.state.boardState[pos];
     const player = this.state.players[playerId];
     if (!tile || !asset || !player || asset.ownerId !== playerId) {
-      return { ok: false, reason: 'You do not own this asset.' };
+      return { ok: false, reason: 'Not owner.' };
     }
-    if (!asset.mortgaged) return { ok: false, reason: 'Asset is not mortgaged.' };
+    if (!asset.mortgaged) return { ok: false, reason: 'Not mortgaged.' };
     const cost = Math.ceil(tile.mortgage_value * 1.1);
     if (player.cash < cost) {
-      return { ok: false, reason: `Need €${cost}M to unmortgage.` };
+      return { ok: false, reason: `Need €${cost}M.` };
     }
     return { ok: true, cost };
   }
@@ -371,12 +397,18 @@ export class FootballMonopolyEngine {
     player.cash -= tile.upgrade_cost;
     asset.upgrades = (asset.upgrades || 0) + 1;
 
-    const label = UPGRADE_TIER_LABELS[asset.upgrades];
     soundFX.playCashRegister();
     if (asset.upgrades === 5) {
       soundFX.playCrowdCheer();
     }
-    this._log(`${player.name} upgraded ${tile.name} to ${label} (-€${tile.upgrade_cost}M).`, 'deal');
+    this._log('', 'deal', 'log.upgraded', {
+      name: player.name,
+      tile: tile.name,
+      tilePos: tile.position,
+      tier: getLocalizedUpgradeLabel(asset.upgrades),
+      tierIdx: asset.upgrades,
+      cost: tile.upgrade_cost,
+    });
     this._notifyUpdate();
     return true;
   }
@@ -395,7 +427,12 @@ export class FootballMonopolyEngine {
     asset.upgrades -= 1;
     player.cash += refund;
     soundFX.playCashRegister();
-    this._log(`${player.name} sold an upgrade at ${tile.name} (+€${refund}M).`, 'normal');
+    this._log('', 'normal', 'log.downgraded', {
+      name: player.name,
+      tile: tile.name,
+      tilePos: tile.position,
+      refund,
+    });
     this._notifyUpdate();
     return true;
   }
@@ -412,7 +449,12 @@ export class FootballMonopolyEngine {
     this.state.boardState[pos].mortgaged = true;
     player.cash += tile.mortgage_value;
     soundFX.playCashRegister();
-    this._log(`${player.name} mortgaged ${tile.name} for €${tile.mortgage_value}M.`, 'alert');
+    this._log('', 'alert', 'log.mortgaged', {
+      name: player.name,
+      tile: tile.name,
+      tilePos: tile.position,
+      amt: tile.mortgage_value,
+    });
     this._notifyUpdate();
     return true;
   }
@@ -429,7 +471,12 @@ export class FootballMonopolyEngine {
     player.cash -= check.cost;
     this.state.boardState[pos].mortgaged = false;
     soundFX.playCashRegister();
-    this._log(`${player.name} unmortgaged ${tile.name} (-€${check.cost}M).`, 'deal');
+    this._log('', 'deal', 'log.unmortgaged', {
+      name: player.name,
+      tile: tile.name,
+      tilePos: tile.position,
+      cost: check.cost,
+    });
     this._notifyUpdate();
     return true;
   }
@@ -438,7 +485,7 @@ export class FootballMonopolyEngine {
     const player = this.getCurrentPlayer();
     if (!player || !player.jailed || this.state.phase !== 'awaiting_roll') return false;
     if (player.cash < JAIL_BAIL_COST) {
-      this._emit('onToast', { message: `Need €${JAIL_BAIL_COST}M to pay the touchline fine.`, kind: 'warn' });
+      this._emit('onToast', { message: t('msg.noCashBuy'), kind: 'warn' });
       return false;
     }
     player.cash -= JAIL_BAIL_COST;
@@ -448,7 +495,7 @@ export class FootballMonopolyEngine {
     player.jailed = false;
     player.jailTurns = 0;
     soundFX.playCashRegister();
-    this._log(`${player.name} paid the €${JAIL_BAIL_COST}M fine and cleared Red Card suspension.`, 'deal');
+    this._log('', 'deal', 'log.bailPaid', { name: player.name, amt: JAIL_BAIL_COST });
     this._notifyUpdate();
     return true;
   }
@@ -460,7 +507,7 @@ export class FootballMonopolyEngine {
     player.jailed = false;
     player.jailTurns = 0;
     soundFX.playVarBeep();
-    this._log(`${player.name} used a FIFA Arbitration Appeal card to lift the Red Card ban!`, 'var');
+    this._log('', 'var', 'log.appealUsed', { name: player.name });
     this._notifyUpdate();
     return true;
   }
@@ -527,19 +574,22 @@ export class FootballMonopolyEngine {
 
     if (!this.state || this.state.status === 'finished') return;
 
-    this._log(
-      `${player.name} rolled ${d1} + ${d2} = ${total}${isDoubles ? ' (DOUBLES!)' : ''}.`,
-      isDoubles ? 'deal' : 'normal'
-    );
+    this._log('', isDoubles ? 'deal' : 'normal', 'log.rolled', {
+      name: player.name,
+      d1,
+      d2,
+      total,
+      isDoubles,
+      doubles: isDoubles ? t('log.doublesTag') : '',
+    });
 
-    // Handle jailed player roll
     if (player.jailed) {
       if (isDoubles) {
         player.jailed = false;
         player.jailTurns = 0;
         player.doublesCount = 0;
         soundFX.playRefereeWhistle();
-        this._log(`${player.name} rolled DOUBLES to clear the Red Card ban!`, 'deal');
+        this._log('', 'deal', 'log.doublesEscape', { name: player.name });
         await this._movePlayerSteps(player, total);
         await this._resolveLanding(player, this.tiles[player.position], total, false);
         return;
@@ -547,7 +597,7 @@ export class FootballMonopolyEngine {
 
       player.jailTurns += 1;
       if (player.jailTurns >= 3) {
-        this._log(`${player.name}'s 3rd suspension turn expired — mandatory €${JAIL_BAIL_COST}M fine!`, 'alert');
+        this._log('', 'alert', 'log.jailExpired', { name: player.name, amt: JAIL_BAIL_COST });
         const survived = this._chargePlayer(player, JAIL_BAIL_COST, null, 'Red Card mandatory fine');
         if (!survived) return;
         player.jailed = false;
@@ -557,7 +607,7 @@ export class FootballMonopolyEngine {
         return;
       }
 
-      this._log(`${player.name} stays in the Red Card Box (${player.jailTurns}/3).`, 'var');
+      this._log('', 'var', 'log.jailStay', { name: player.name, turns: player.jailTurns });
       this.state.phase = 'awaiting_end_turn';
       this._notifyUpdate();
       if (player.type === 'bot') {
@@ -566,12 +616,11 @@ export class FootballMonopolyEngine {
       return;
     }
 
-    // Standard roll — check 3 consecutive doubles
     if (isDoubles) {
       player.doublesCount += 1;
       if (player.doublesCount >= 3) {
         soundFX.playRefereeWhistle();
-        this._sendPlayerToJail(player, `${player.name} rolled 3 consecutive doubles! Sent to the Red Card Box!`);
+        this._sendPlayerToJail(player, '', 'log.threeDoubles', { name: player.name });
         this.state.phase = 'awaiting_end_turn';
         this._notifyUpdate();
         if (player.type === 'bot') {
@@ -602,7 +651,7 @@ export class FootballMonopolyEngine {
       if (dir > 0 && next === 0) {
         player.cash += PASS_GO_BONUS;
         soundFX.playCashRegister();
-        this._log(`${player.name} passed KICK-OFF and collected €${PASS_GO_BONUS}M gate revenue!`, 'deal');
+        this._log('', 'deal', 'log.passGo', { name: player.name, amt: PASS_GO_BONUS });
       }
 
       soundFX.playTokenHop();
@@ -615,13 +664,13 @@ export class FootballMonopolyEngine {
     this._notifyUpdate();
   }
 
-  _sendPlayerToJail(player, reason) {
+  _sendPlayerToJail(player, fallbackText, i18nKey = null, i18nParams = null) {
     player.position = 10;
     player.jailed = true;
     player.jailTurns = 0;
     player.doublesCount = 0;
     this.state.selectedTilePos = 10;
-    this._log(reason, 'alert');
+    this._log(fallbackText, 'alert', i18nKey, i18nParams);
   }
 
   async _resolveLanding(player, tile, diceTotal, bonusTurnEligible) {
@@ -638,14 +687,19 @@ export class FootballMonopolyEngine {
           this.state.jackpotPot += taxAmt;
         }
         soundFX.playVarBeep();
-        this._log(`${player.name} paid €${taxAmt}M for ${tile.name}.`, 'alert');
+        this._log('', 'alert', 'log.paidTax', {
+          name: player.name,
+          amt: taxAmt,
+          tile: getLocalizedTile(tile).name,
+          tilePos: tile.position,
+        });
         if (!this._chargePlayer(player, taxAmt, null, tile.name)) return;
         break;
       }
 
       case 'go_to_jail': {
         soundFX.playRefereeWhistle();
-        this._sendPlayerToJail(player, `${player.name} received a straight VAR RED CARD! Suspended to tile 10.`);
+        this._sendPlayerToJail(player, '', 'log.varRedCard', { name: player.name });
         bonusTurnEligible = false;
         break;
       }
@@ -656,10 +710,10 @@ export class FootballMonopolyEngine {
           player.cash += pot;
           this.state.jackpotPot = JACKPOT_SEED;
           soundFX.playCrowdCheer();
-          this._log(`${player.name} claimed the €${pot}M Pre-Season Tour Jackpot Pot!`, 'deal');
+          this._log('', 'deal', 'log.claimedPot', { name: player.name, amt: pot });
         }
         if (this.state.settings.penaltyEnabled) {
-          await this._triggerPenaltyShootout(player, 120, 'Pre-Season Exhibition Shootout');
+          await this._triggerPenaltyShootout(player, 120, t('penalty.title'));
         }
         break;
       }
@@ -688,12 +742,15 @@ export class FootballMonopolyEngine {
             return;
           }
 
-          // Bot decision
           await this._delay(450);
           if (decideBotPurchase(this._aiState(), player, tile)) {
             this._completePurchase(player, tile);
           } else {
-            this._log(`${player.name} declined ${tile.name} — sending to live transfer auction!`, 'var');
+            this._log('', 'var', 'log.declinedAuction', {
+              name: player.name,
+              tile: getLocalizedTile(tile).name,
+              tilePos: tile.position,
+            });
             await this.startAuction(tile.position, bonusTurnEligible);
             return;
           }
@@ -701,14 +758,20 @@ export class FootballMonopolyEngine {
           const owner = this.state.players[asset.ownerId];
           if (owner && !owner.bankrupt && !asset.mortgaged) {
             const rent = this._calculateRent(tile, asset, owner.id, diceTotal);
-            this._log(
-              `${player.name} visited ${owner.name}'s ${tile.name} and owes €${rent}M matchday fee.`,
-              'alert'
-            );
+            this._log('', 'alert', 'log.paidRent', {
+              name: player.name,
+              owner: owner.name,
+              tile: getLocalizedTile(tile).name,
+              tilePos: tile.position,
+              amt: rent,
+            });
             const survived = this._chargePlayer(player, rent, owner.id, `${tile.name} rent`);
             if (!survived) return;
           } else if (asset.mortgaged) {
-            this._log(`${tile.name} is mortgaged — no matchday fee collected.`, 'normal');
+            this._log('', 'normal', 'log.mortgagedVisit', {
+              tile: getLocalizedTile(tile).name,
+              tilePos: tile.position,
+            });
           }
         }
         break;
@@ -726,7 +789,7 @@ export class FootballMonopolyEngine {
 
     if (bonusTurnEligible && !player.jailed) {
       this.state.phase = 'awaiting_roll';
-      this._log(`${player.name} rolled doubles and earns a bonus roll!`, 'deal');
+      this._log('', 'deal', 'log.bonusRoll', { name: player.name });
       this._notifyUpdate();
       if (player.type === 'bot') {
         await this._executeBotTurn(player);
@@ -763,17 +826,26 @@ export class FootballMonopolyEngine {
     }
   }
 
+  /**
+   * Calculate rent with Derby +25% bonus when owner controls 2+ unmortgaged clubs
+   * in the same football league group.
+   */
   _calculateRent(tile, asset, ownerId, diceTotal) {
     if (tile.tile_type === 'club') {
       const tier = asset.upgrades || 0;
-      const base = tile.rent_tiers[tier] || tile.rent_base;
+      let rent = tile.rent_tiers[tier] || tile.rent_base;
       if (tier === 0 && this.hasFullGroup(ownerId, tile.league_group)) {
         const groupHasMortgaged = LEAGUE_GROUPS[tile.league_group].positions.some(
           (p) => this.state.boardState[p]?.mortgaged
         );
-        return groupHasMortgaged ? base : base * 2;
+        if (!groupHasMortgaged) {
+          rent *= 2;
+        }
       }
-      return base;
+      if (this.isDerbyActive(ownerId, tile.league_group)) {
+        rent = Math.round(rent * 1.25);
+      }
+      return rent;
     }
 
     if (tile.tile_type === 'transport') {
@@ -794,6 +866,18 @@ export class FootballMonopolyEngine {
     return 0;
   }
 
+  getEffectiveClubTierRent(tile, asset, tierIdx) {
+    if (!tile || tile.tile_type !== 'club') return 0;
+    let rent = tile.rent_tiers[tierIdx] || tile.rent_base;
+    if (asset && asset.ownerId !== null && this.isDerbyActive(asset.ownerId, tile.league_group)) {
+      if (tierIdx === 0 && this.hasFullGroup(asset.ownerId, tile.league_group)) {
+        rent *= 2;
+      }
+      rent = Math.round(rent * 1.25);
+    }
+    return rent;
+  }
+
   _completePurchase(player, tile, customPrice = null) {
     const price = customPrice !== null ? customPrice : tile.purchase_price;
     if (player.cash < price) return false;
@@ -801,7 +885,12 @@ export class FootballMonopolyEngine {
     player.stats.clubsBought += 1;
     this.state.boardState[tile.position].ownerId = player.id;
     soundFX.playCashRegister();
-    this._log(`${player.name} acquired ${tile.name} for €${price}M!`, 'deal');
+    this._log('', 'deal', 'log.bought', {
+      name: player.name,
+      tile: getLocalizedTile(tile).name,
+      tilePos: tile.position,
+      amt: price,
+    });
     this._notifyUpdate();
     return true;
   }
@@ -811,7 +900,7 @@ export class FootballMonopolyEngine {
     const player = this.getCurrentPlayer();
     const tile = this.tiles[player.position];
     if (!this._completePurchase(player, tile)) {
-      this._emit('onToast', { message: 'Insufficient transfer budget!', kind: 'error' });
+      this._emit('onToast', { message: t('msg.noCashBuy'), kind: 'error' });
       return;
     }
     const bonus = Boolean(this._pendingBonusTurn);
@@ -825,7 +914,11 @@ export class FootballMonopolyEngine {
     const tile = this.tiles[player.position];
     const bonus = Boolean(this._pendingBonusTurn);
     this._pendingBonusTurn = false;
-    this._log(`${player.name} passed on ${tile.name} — opening transfer auction!`, 'var');
+    this._log('', 'var', 'log.declinedAuction', {
+      name: player.name,
+      tile: getLocalizedTile(tile).name,
+      tilePos: tile.position,
+    });
     await this.startAuction(tile.position, bonus);
   }
 
@@ -858,18 +951,24 @@ export class FootballMonopolyEngine {
     const player = this.state.players[participant.playerId];
 
     if (player.cash < amount) {
-      this._emit('onToast', { message: 'Not enough funds for that bid!', kind: 'warn' });
+      this._emit('onToast', { message: t('msg.noCashBid'), kind: 'warn' });
       return;
     }
     if (auction.highestBidderId !== null && amount <= auction.currentBid) {
-      this._emit('onToast', { message: 'Bid must exceed current highest bid.', kind: 'warn' });
+      this._emit('onToast', { message: t('msg.bidTooLow'), kind: 'warn' });
       return;
     }
 
     auction.currentBid = amount;
     auction.highestBidderId = player.id;
     soundFX.playCashRegister();
-    this._log(`Auction: ${player.name} bids €${amount}M for ${this.tiles[auction.tilePos].name}.`, 'var');
+    const tile = this.tiles[auction.tilePos];
+    this._log('', 'var', 'log.auctionBid', {
+      name: player.name,
+      amt: amount,
+      tile: getLocalizedTile(tile).name,
+      tilePos: tile.position,
+    });
     await this._stepAuctionTurn();
   }
 
@@ -894,7 +993,6 @@ export class FootballMonopolyEngine {
       return;
     }
 
-    // Move to next non-folded bidder
     let nextIdx = auction.turnIdx;
     for (let i = 0; i < auction.participants.length; i += 1) {
       nextIdx = (nextIdx + 1) % auction.participants.length;
@@ -921,8 +1019,7 @@ export class FootballMonopolyEngine {
 
     const tile = this.tiles[auction.tilePos];
     const isLeading = auction.highestBidderId === bidder.id;
-    const minNeeded = auction.highestBidderId === null ? auction.currentBid : auction.currentBid;
-    const decision = decideBotAuctionBid(this._aiState(), bidder, tile, minNeeded, isLeading);
+    const decision = decideBotAuctionBid(this._aiState(), bidder, tile, auction.currentBid, isLeading);
 
     if (decision.action === 'bid' && decision.amount <= bidder.cash) {
       await this.placeAuctionBid(decision.amount);
@@ -942,9 +1039,17 @@ export class FootballMonopolyEngine {
     if (auction.highestBidderId !== null) {
       const winner = this.state.players[auction.highestBidderId];
       this._completePurchase(winner, tile, auction.currentBid);
-      this._log(`SOLD! ${winner.name} wins ${tile.name} at auction for €${auction.currentBid}M!`, 'deal');
+      this._log('', 'deal', 'log.auctionSold', {
+        name: winner.name,
+        tile: getLocalizedTile(tile).name,
+        tilePos: tile.position,
+        amt: auction.currentBid,
+      });
     } else {
-      this._log(`Auction closed with no bids — ${tile.name} stays on the transfer list.`, 'normal');
+      this._log('', 'normal', 'log.auctionNoBids', {
+        tile: getLocalizedTile(tile).name,
+        tilePos: tile.position,
+      });
     }
 
     this.activeAuction = null;
@@ -967,7 +1072,8 @@ export class FootballMonopolyEngine {
   }
 
   async _applyEventCard(player, card, diceTotal, bonusTurnEligible = false) {
-    this._log(`${card.deck === 'chance' ? 'VAR' : 'DRESSING ROOM'}: ${card.title} — ${card.description}`, 'var');
+    const locCard = getLocalizedCard(card);
+    this._log(`${card.deck === 'chance' ? 'VAR' : 'DRESSING ROOM'}: ${locCard.title} — ${locCard.description}`, 'var');
     let delegatedLanding = false;
 
     switch (card.action_type) {
@@ -980,7 +1086,7 @@ export class FootballMonopolyEngine {
         if (this.state.settings.jackpotEnabled) {
           this.state.jackpotPot += card.action_value;
         }
-        this._chargePlayer(player, card.action_value, null, card.title);
+        this._chargePlayer(player, card.action_value, null, locCard.title);
         break;
 
       case 'get_out_of_jail':
@@ -989,7 +1095,7 @@ export class FootballMonopolyEngine {
 
       case 'go_to_jail':
         soundFX.playRefereeWhistle();
-        this._sendPlayerToJail(player, `${player.name} was sent off by VAR!`);
+        this._sendPlayerToJail(player, '', 'log.varRedCard', { name: player.name });
         break;
 
       case 'move_to': {
@@ -1018,7 +1124,7 @@ export class FootballMonopolyEngine {
       case 'collect_from_all': {
         for (const rival of this.getActivePlayers()) {
           if (rival.id === player.id) continue;
-          this._chargePlayer(rival, card.action_value, player.id, card.title);
+          this._chargePlayer(rival, card.action_value, player.id, locCard.title);
         }
         break;
       }
@@ -1026,7 +1132,7 @@ export class FootballMonopolyEngine {
       case 'pay_all': {
         for (const rival of this.getActivePlayers()) {
           if (rival.id === player.id) continue;
-          const ok = this._chargePlayer(player, card.action_value, rival.id, card.title);
+          const ok = this._chargePlayer(player, card.action_value, rival.id, locCard.title);
           if (!ok) break;
         }
         break;
@@ -1046,14 +1152,14 @@ export class FootballMonopolyEngine {
           if (this.state.settings.jackpotEnabled) {
             this.state.jackpotPot += totalFee;
           }
-          this._chargePlayer(player, totalFee, null, card.title);
+          this._chargePlayer(player, totalFee, null, locCard.title);
         }
         break;
       }
 
       case 'penalty_shootout': {
         if (this.state.settings.penaltyEnabled) {
-          await this._triggerPenaltyShootout(player, card.action_value || 150, card.title);
+          await this._triggerPenaltyShootout(player, card.action_value || 150, locCard.title);
         } else {
           player.cash += Math.round((card.action_value || 150) * 0.5);
           soundFX.playCashRegister();
@@ -1078,10 +1184,10 @@ export class FootballMonopolyEngine {
         player.cash += prizeAmount;
         player.stats.penaltiesWon += 1;
         soundFX.playPenaltyOutcome(true);
-        this._log(`GOAL! ${player.name} scored the Penalty Shootout (+€${prizeAmount}M)!`, 'deal');
+        this._log('', 'deal', 'log.penaltyGoal', { name: player.name, amt: prizeAmount });
       } else {
         soundFX.playPenaltyOutcome(false);
-        this._log(`SAVED! ${player.name}'s penalty was denied by the keeper.`, 'var');
+        this._log('', 'var', 'log.penaltySaved', { name: player.name });
       }
       this._notifyUpdate();
       return;
@@ -1093,9 +1199,9 @@ export class FootballMonopolyEngine {
     if (result?.scored) {
       player.cash += prizeAmount;
       player.stats.penaltiesWon += 1;
-      this._log(`GOAL! ${player.name} buried the penalty for +€${prizeAmount}M!`, 'deal');
+      this._log('', 'deal', 'log.penaltyGoal', { name: player.name, amt: prizeAmount });
     } else {
-      this._log(`SAVED! ${player.name}'s spot-kick missed the target.`, 'var');
+      this._log('', 'var', 'log.penaltySaved', { name: player.name });
     }
     this._notifyUpdate();
   }
@@ -1106,7 +1212,6 @@ export class FootballMonopolyEngine {
     payer.cash -= amount;
     payer.stats.rentPaid += amount;
 
-    // Auto-liquidate upgrades and mortgage assets if cash drops below 0
     if (payer.cash < 0) {
       this._autoLiquidate(payer);
     }
@@ -1121,7 +1226,6 @@ export class FootballMonopolyEngine {
       return true;
     }
 
-    // Bankruptcy!
     const availablePayout = Math.max(0, amount + payer.cash);
     if (creditorId !== null && this.state.players[creditorId] && availablePayout > 0) {
       this.state.players[creditorId].cash += availablePayout;
@@ -1135,7 +1239,6 @@ export class FootballMonopolyEngine {
   _autoLiquidate(player) {
     const owned = this.getOwnedPositions(player.id);
 
-    // First sell upgrades (50% value)
     let soldSomething = true;
     while (player.cash < 0 && soldSomething) {
       soldSomething = false;
@@ -1148,7 +1251,6 @@ export class FootballMonopolyEngine {
       }
     }
 
-    // Then mortgage remaining unmortgaged assets
     for (const pos of owned) {
       if (player.cash >= 0) break;
       if (this.canMortgageTile(player.id, pos).ok) {
@@ -1179,7 +1281,7 @@ export class FootballMonopolyEngine {
     }
     player.appealCards = 0;
 
-    this._log(`ADMINISTRATION! ${player.name} is BANKRUPT (${reason}) and exits the league!`, 'alert');
+    this._log('', 'alert', 'log.bankrupt', { name: player.name, reason });
 
     const remaining = this.getActivePlayers();
     if (remaining.length === 1) {
@@ -1198,7 +1300,11 @@ export class FootballMonopolyEngine {
     this.state.winnerName = winner.name;
 
     soundFX.playCrowdCheer();
-    this._log(`CHAMPION CROWNED! ${winner.name} wins ${this.state.matchName} (${winReason})!`, 'deal');
+    this._log('', 'deal', 'log.champion', {
+      name: winner.name,
+      match: this.state.matchName,
+      reason: winReason,
+    });
     this._notifyUpdate();
     this._emit('onAutoSave', { action: 'finish', state: this.state });
     this._emit('onMatchFinished', {
@@ -1215,19 +1321,18 @@ export class FootballMonopolyEngine {
     const from = this.state.players[offer.fromPlayerId];
     const to = this.state.players[offer.toPlayerId];
     if (!from || !to || from.bankrupt || to.bankrupt || from.id === to.id) {
-      return { ok: false, message: 'Invalid trade partners.' };
+      return { ok: false, message: t('msg.tradeInvalid') };
     }
     if (from.cash < offer.offerCash || to.cash < offer.requestCash) {
-      return { ok: false, message: 'Insufficient cash for transfer deal.' };
+      return { ok: false, message: t('msg.tradeNoCash') };
     }
 
-    // Ensure no mortgaged/upgraded clubs prevent transfer cleanly (require 0 upgrades on traded clubs)
     const allTraded = [...offer.offerPositions, ...offer.requestPositions];
     for (const pos of allTraded) {
       if ((this.state.boardState[pos]?.upgrades || 0) > 0) {
         return {
           ok: false,
-          message: `Sell upgrades on ${this.tiles[pos].short_name} before trading it.`,
+          message: t('msg.tradeSellUpgrades', { tile: getLocalizedTile(this.tiles[pos]).short_name }),
         };
       }
     }
@@ -1241,7 +1346,6 @@ export class FootballMonopolyEngine {
       }
     }
 
-    // Execute swap
     from.cash = from.cash - offer.offerCash + offer.requestCash;
     to.cash = to.cash + offer.offerCash - offer.requestCash;
 
@@ -1253,12 +1357,14 @@ export class FootballMonopolyEngine {
     }
 
     soundFX.playCashRegister();
-    this._log(
-      `TRANSFER COMPLETED: ${from.name} & ${to.name} swapped ${offer.offerPositions.length} vs ${offer.requestPositions.length} clubs!`,
-      'deal'
-    );
+    this._log('', 'deal', 'log.tradeDone', {
+      from: from.name,
+      to: to.name,
+      c1: offer.offerPositions.length,
+      c2: offer.requestPositions.length,
+    });
     this._notifyUpdate();
-    return { ok: true, message: 'Transfer deal signed!' };
+    return { ok: true, message: t('msg.tradeSigned') };
   }
 
   endTurn() {

@@ -1,16 +1,21 @@
 /**
  * Football Tycoon Monopoly — UI Renderer & Interactive Modals
- * Renders SVG tokens, 11x11 board tiles, Club Ownership Certificates,
- * live news ticker, 3D dice, Penalty Shootout mini-game, auctions, and trades.
+ * Renders Brand Logo, Stylized SVG Club Crests, Bilingual UI (ID/EN),
+ * On-Board Ownership & Derby +25% Badges, Floating Cash Deltas & Gold Confetti.
  */
 
+import { getTileGridPosition, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
+import { renderBrandLogoSvg, renderClubCrestSvg } from './clubCrests.js';
 import {
-  getTileGridPosition,
-  LEAGUE_GROUPS,
-  TEAM_COLORS,
-  TOKEN_CATALOG,
-  UPGRADE_TIER_LABELS,
-} from './boardData.js';
+  formatLogEntry,
+  getLang,
+  getLocalizedCard,
+  getLocalizedTile,
+  getLocalizedUpgradeLabel,
+  renderLangToggleHtml,
+  setLang,
+  t,
+} from './i18n.js';
 import { soundFX } from './soundFX.js';
 
 export function escapeHtml(str) {
@@ -36,17 +41,15 @@ export function renderTokenSvg(tokenId, size = 16) {
   return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 }
 
-function getTileIcon(tile) {
+function getSpecialTileIcon(tile) {
   switch (tile.tile_type) {
-    case 'start': return '&#9917;';
-    case 'transport': return '&#128646;';
-    case 'stadium_utility': return tile.position === 12 ? '&#128225;' : '&#128085;';
-    case 'chance': return '&#128250;';
-    case 'community': return '&#128188;';
-    case 'tax': return '&#128184;';
-    case 'jail': return '&#128997;';
-    case 'free_parking': return '&#9971;';
-    case 'go_to_jail': return '&#128680;';
+    case 'start': return '⚽';
+    case 'chance': return '📺';
+    case 'community': return '💼';
+    case 'tax': return '💸';
+    case 'jail': return '🟥';
+    case 'free_parking': return '⛳';
+    case 'go_to_jail': return '🚨';
     default: return '';
   }
 }
@@ -56,6 +59,11 @@ export class UIRenderer {
     this.el = {
       lobbyView: document.getElementById('lobbyView'),
       gameView: document.getElementById('gameView'),
+      lobbyBrandLogo: document.getElementById('lobbyBrandLogo'),
+      hudBrandLogo: document.getElementById('hudBrandLogo'),
+      centerBrandLogo: document.getElementById('centerBrandLogo'),
+      lobbyLangToggle: document.getElementById('lobbyLangToggle'),
+      hudLangToggle: document.getElementById('hudLangToggle'),
       dataSourcePill: document.getElementById('dataSourcePill'),
       lobbyPlayerSlots: document.getElementById('lobbyPlayerSlots'),
       savedMatchesList: document.getElementById('savedMatchesList'),
@@ -103,8 +111,57 @@ export class UIRenderer {
       victoryModalBody: document.getElementById('victoryModalBody'),
       toastContainer: document.getElementById('toastContainer'),
       btnToggleSound: document.getElementById('btnToggleSound'),
+      confettiCanvas: document.getElementById('confettiCanvas'),
     };
     this.tileElements = new Map();
+    this.lastPlayerCash = new Map();
+    this._activeCashDeltas = new Map();
+    this._confettiRaf = null;
+
+    this.renderBrandLogos();
+    this.renderLangToggles();
+  }
+
+  renderBrandLogos() {
+    if (this.el.lobbyBrandLogo) {
+      this.el.lobbyBrandLogo.innerHTML = renderBrandLogoSvg({ compact: false });
+    }
+    if (this.el.hudBrandLogo) {
+      this.el.hudBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
+    }
+    if (this.el.centerBrandLogo) {
+      this.el.centerBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
+    }
+  }
+
+  renderLangToggles() {
+    const html = renderLangToggleHtml();
+    [this.el.lobbyLangToggle, this.el.hudLangToggle].forEach((mount) => {
+      if (!mount) return;
+      mount.innerHTML = html;
+      mount.querySelectorAll('[data-set-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => setLang(btn.dataset.setLang));
+      });
+    });
+  }
+
+  applyStaticTranslations() {
+    document.documentElement.lang = getLang();
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('#playerCountSelector .count-tab').forEach((tab) => {
+      tab.textContent = t('lobby.managersCount', { n: tab.dataset.count });
+    });
+    const matchInput = document.getElementById('inputMatchName');
+    if (matchInput && !matchInput.dataset.userEdited) {
+      matchInput.value = t('lobby.defaultMatchName');
+    }
+  }
+
+  resetCashTracker() {
+    this.lastPlayerCash.clear();
+    this._activeCashDeltas.clear();
   }
 
   setDataSourceStatus(source) {
@@ -112,10 +169,10 @@ export class UIRenderer {
     if (!pill) return;
     if (source === 'mysql') {
       pill.className = 'status-pill status-pill--mysql';
-      pill.textContent = 'MySQL PDO Connected';
+      pill.textContent = t('lobby.apiMysql');
     } else {
       pill.className = 'status-pill status-pill--local';
-      pill.textContent = 'Offline Local Mode';
+      pill.textContent = t('lobby.apiLocal');
     }
   }
 
@@ -126,7 +183,7 @@ export class UIRenderer {
 
   updateSoundButton(enabled) {
     if (!this.el.btnToggleSound) return;
-    this.el.btnToggleSound.innerHTML = enabled ? '&#128266; SFX On' : '&#128263; SFX Off';
+    this.el.btnToggleSound.textContent = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
   }
 
   showToast(message, kind = 'info') {
@@ -137,11 +194,67 @@ export class UIRenderer {
     setTimeout(() => toast.remove(), 3600);
   }
 
+  launchGoldConfetti(durationMs = 2700) {
+    const canvas = this.el.confettiCanvas;
+    if (!canvas) return;
+    if (this._confettiRaf) {
+      cancelAnimationFrame(this._confettiRaf);
+    }
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    canvas.classList.remove('hidden');
+
+    const ctx = canvas.getContext('2d');
+    const palette = ['#fbbf24', '#f59e0b', '#fef08a', '#10b981', '#ffffff'];
+    const particles = Array.from({ length: 95 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 140,
+      w: 6 + Math.random() * 6,
+      h: 9 + Math.random() * 7,
+      vx: (Math.random() - 0.5) * 4.5,
+      vy: 3.2 + Math.random() * 4.5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.2,
+      color: palette[Math.floor(Math.random() * palette.length)],
+    }));
+
+    const start = performance.now();
+    const tick = (now) => {
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.rot += p.vr;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+
+      if (elapsed < durationMs) {
+        this._confettiRaf = requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.classList.add('hidden');
+        this._confettiRaf = null;
+      }
+    };
+
+    this._confettiRaf = requestAnimationFrame(tick);
+  }
+
   renderLobbySlots(slots, onChange) {
     this.el.lobbyPlayerSlots.innerHTML = slots
       .map((slot, idx) => {
         const tokenOptions = TOKEN_CATALOG.map(
-          (tok) => `<option value="${tok.id}" ${slot.token === tok.id ? 'selected' : ''}>${tok.label}</option>`
+          (tok) => `<option value="${tok.id}" ${slot.token === tok.id ? 'selected' : ''}>${escapeHtml(t(`token.${tok.id}`))}</option>`
         ).join('');
 
         const swatches = TEAM_COLORS.map(
@@ -160,7 +273,7 @@ export class UIRenderer {
         return `
           <div class="player-slot-card">
             <div class="slot-top-row">
-              <span class="slot-badge-label">Manager #${idx + 1}</span>
+              <span class="slot-badge-label">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
               <span class="slot-token-preview" style="background:${slot.color}; color:#ffffff;">
                 ${renderTokenSvg(slot.token, 18)}
               </span>
@@ -172,18 +285,18 @@ export class UIRenderer {
               maxlength="24"
               data-slot="${idx}"
               value="${escapeHtml(slot.name)}"
-              placeholder="Manager Name"
+              placeholder="${escapeHtml(t('lobby.managerPlaceholder'))}"
             />
 
             <div class="slot-controls-grid">
               <select class="select-input slot-type-select" data-slot="${idx}">
-                <option value="human" ${slot.type === 'human' ? 'selected' : ''}>Human (Local)</option>
-                <option value="bot" ${slot.type === 'bot' ? 'selected' : ''}>AI Bot</option>
+                <option value="human" ${slot.type === 'human' ? 'selected' : ''}>${escapeHtml(t('lobby.typeHuman'))}</option>
+                <option value="bot" ${slot.type === 'bot' ? 'selected' : ''}>${escapeHtml(t('lobby.typeBot'))}</option>
               </select>
 
               <select class="select-input slot-diff-select" data-slot="${idx}" ${slot.type !== 'bot' ? 'disabled' : ''}>
-                <option value="Normal" ${slot.difficulty === 'Normal' ? 'selected' : ''}>Normal AI</option>
-                <option value="Agak Jago" ${slot.difficulty === 'Agak Jago' ? 'selected' : ''}>Agak Jago AI</option>
+                <option value="Normal" ${slot.difficulty === 'Normal' ? 'selected' : ''}>${escapeHtml(t('lobby.diffNormal'))}</option>
+                <option value="Agak Jago" ${slot.difficulty === 'Agak Jago' ? 'selected' : ''}>${escapeHtml(t('lobby.diffJago'))}</option>
               </select>
             </div>
 
@@ -233,7 +346,7 @@ export class UIRenderer {
 
   renderSavedMatches(matches, onLoadMatch) {
     if (!matches || matches.length === 0) {
-      this.el.savedMatchesList.innerHTML = '<p class="muted-empty">No saved fixtures found yet. Start a new match!</p>';
+      this.el.savedMatchesList.innerHTML = `<p class="muted-empty">${escapeHtml(t('lobby.noSaved'))}</p>`;
       return;
     }
 
@@ -243,10 +356,10 @@ export class UIRenderer {
         <div class="saved-match-item">
           <div class="saved-match-meta">
             <strong>${escapeHtml(m.match_name)}</strong>
-            <span>Code: <code>${escapeHtml(m.match_code)}</code> &bull; Turn ${m.turn_number} &bull; ${escapeHtml(m.status)}</span>
+            <span>${escapeHtml(t('hud.code'))} <code>${escapeHtml(m.match_code)}</code> &bull; ${escapeHtml(t('lobby.turnLabel', { n: m.turn_number }))} &bull; ${escapeHtml(m.status)}</span>
           </div>
           <button type="button" class="btn btn-outline btn-sm btn-resume-match" data-code="${escapeHtml(m.match_code)}">
-            Resume
+            ${escapeHtml(t('lobby.resumeBtn'))}
           </button>
         </div>
       `
@@ -259,32 +372,39 @@ export class UIRenderer {
   }
 
   buildBoardTiles(tiles, onSelectTile) {
-    // Remove previously generated tiles while preserving .board-center
     this.el.monopolyBoard.querySelectorAll('.board-tile').forEach((el) => el.remove());
     this.tileElements.clear();
 
-    for (const tile of tiles) {
+    for (const rawTile of tiles) {
+      const tile = getLocalizedTile(rawTile);
       const grid = getTileGridPosition(tile.position);
       const tileEl = document.createElement('div');
       tileEl.className = `board-tile ${grid.isCorner ? 'corner-tile' : `edge-${grid.edge}`}`;
       tileEl.dataset.pos = String(tile.position);
       tileEl.style.gridRow = String(grid.row);
       tileEl.style.gridColumn = String(grid.col);
-      tileEl.title = `${tile.name} (Tile ${tile.position})`;
+      tileEl.title = `${tile.name} (#${tile.position})`;
 
       const hasBand = tile.tile_type === 'club';
-      const iconHtml = getTileIcon(tile);
+      const crestSvg = renderClubCrestSvg(tile.position, 22);
+      const fallbackIcon = getSpecialTileIcon(tile);
+      const visualHtml = crestSvg
+        ? `<div class="tile-crest-wrap">${crestSvg}</div>`
+        : fallbackIcon
+          ? `<span class="tile-icon">${fallbackIcon}</span>`
+          : '';
+
       const priceText = tile.purchase_price > 0
         ? `€${tile.purchase_price}M`
         : tile.tile_type === 'tax'
-          ? `Pay €${tile.rent_base}M`
+          ? `-€${tile.rent_base}M`
           : '';
 
       tileEl.innerHTML = `
         ${hasBand ? `<div class="tile-band" style="background:${tile.badge_color};"></div>` : ''}
         <div class="tile-content">
           <span class="tile-name">${escapeHtml(tile.short_name)}</span>
-          ${iconHtml ? `<span class="tile-icon">${iconHtml}</span>` : ''}
+          ${visualHtml}
           ${priceText ? `<span class="tile-price">${priceText}</span>` : ''}
         </div>
         <div class="tile-tokens-tray"></div>
@@ -300,14 +420,14 @@ export class UIRenderer {
     const { dice1, dice2, diceResultBadge } = this.el;
     dice1.classList.add('rolling');
     dice2.classList.add('rolling');
-    diceResultBadge.textContent = 'Rolling...';
+    diceResultBadge.textContent = t('center.rollingDice');
 
     setTimeout(() => {
       dice1.classList.remove('rolling');
       dice2.classList.remove('rolling');
       dice1.dataset.face = String(d1);
       dice2.dataset.face = String(d2);
-      diceResultBadge.textContent = `${d1} + ${d2} = ${total}${isDoubles ? ' • DOUBLES!' : ''}`;
+      diceResultBadge.textContent = `${d1} + ${d2} = ${total}${isDoubles ? ` • ${t('center.doubles')}` : ''}`;
     }, 640);
   }
 
@@ -333,38 +453,54 @@ export class UIRenderer {
     this.el.hudMatchTitle.textContent = state.matchName;
     this.el.hudMatchCode.textContent = state.matchCode;
     this.el.hudTurnNumber.textContent = String(state.turnNumber);
-    this.el.jackpotAmount.textContent = state.settings.jackpotEnabled ? `€${state.jackpotPot}M` : 'OFF';
-    this.el.activeTurnPill.textContent = `Turn ${state.turnNumber}`;
+    this.el.jackpotAmount.textContent = state.settings.jackpotEnabled ? `€${state.jackpotPot}M` : t('center.off');
+    this.el.activeTurnPill.textContent = `${t('hud.turn')} ${state.turnNumber}`;
 
-    if (this.el.newsTickerTrack.dataset.lastHeadline !== state.latestTicker) {
-      this.el.newsTickerTrack.dataset.lastHeadline = state.latestTicker;
-      const headlines = state.gameLog.slice(0, 5).map((g) => g.text).join('  ★  ') || state.latestTicker;
-      this.el.newsTickerTrack.textContent = `BREAKING: ${headlines}`;
+    // Localized Breaking News Ticker
+    const headlines = state.gameLog.slice(0, 5).map((g) => formatLogEntry(g, engine.tiles)).join('  ★  ');
+    const tickerText = headlines
+      ? `${t('hud.breaking')} ${headlines}`
+      : t('hud.tickerWelcome');
+    if (this.el.newsTickerTrack.textContent !== tickerText) {
+      this.el.newsTickerTrack.textContent = tickerText;
     }
 
-    const phaseMap = {
-      awaiting_roll: 'Ready to Roll',
-      rolling: 'Rolling Dice...',
-      moving: 'Moving Squad...',
-      awaiting_buy_decision: 'Transfer Decision',
-      in_auction: 'Live Auction',
-      in_penalty: 'Penalty Shootout',
-      awaiting_end_turn: 'Management Phase',
-      finished: 'Full Time!',
-    };
-    this.el.phaseBadge.textContent = phaseMap[state.phase] || state.phase;
+    this.el.phaseBadge.textContent = t(`phase.${state.phase}`);
 
-    // Players Sidebar
+    // Detect cash deltas & render Players Sidebar
+    const nowMs = Date.now();
+    for (const p of state.players) {
+      if (this.lastPlayerCash.has(p.id)) {
+        const prev = this.lastPlayerCash.get(p.id);
+        const delta = p.cash - prev;
+        if (delta !== 0) {
+          this._activeCashDeltas.set(p.id, { amount: delta, expiresAt: nowMs + 1350 });
+        }
+      }
+      this.lastPlayerCash.set(p.id, p.cash);
+    }
+
     this.el.playersPanel.innerHTML = state.players
       .map((p) => {
         const ownedCount = engine.getOwnedPositions(p.id).length;
         const netWorth = engine.calculateNetWorth(p);
         const isCurrent = currentPlayer && currentPlayer.id === p.id && !p.bankrupt;
-        const roleLabel = p.type === 'bot' ? `BOT • ${p.difficulty}` : 'HUMAN';
+        const roleLabel = p.type === 'bot' ? t('player.roleBot', { diff: p.difficulty }) : t('player.roleHuman');
         const roleClass = p.type === 'bot' && p.difficulty === 'Agak Jago' ? 'bot-smart' : '';
+
+        const activeDelta = this._activeCashDeltas.get(p.id);
+        let floatHtml = '';
+        if (activeDelta && activeDelta.expiresAt > nowMs) {
+          const sign = activeDelta.amount > 0 ? '+' : '-';
+          const cls = activeDelta.amount > 0 ? 'cash-delta-float--pos' : 'cash-delta-float--neg';
+          floatHtml = `<span class="cash-delta-float ${cls}">${sign}€${Math.abs(activeDelta.amount)}M</span>`;
+        } else if (activeDelta) {
+          this._activeCashDeltas.delete(p.id);
+        }
 
         return `
           <div class="player-card ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}">
+            ${floatHtml}
             <div class="player-card-top">
               <div class="player-ident">
                 <span class="player-mini-token" style="background:${p.color}; color:#fff;">
@@ -376,14 +512,14 @@ export class UIRenderer {
             </div>
             <div class="player-stats-row">
               <span class="player-cash">€${p.cash}M</span>
-              <span>Net: €${netWorth}M</span>
-              <span>Clubs: ${ownedCount}</span>
+              <span>${escapeHtml(t('player.net', { n: netWorth }))}</span>
+              <span>${escapeHtml(t('player.clubs', { n: ownedCount }))}</span>
             </div>
             <div class="player-meta-chips">
-              <span class="meta-chip">Tile #${p.position}</span>
-              ${p.jailed ? `<span class="meta-chip meta-chip--jail">RED CARD (${p.jailTurns}/3)</span>` : ''}
-              ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">Appeal x${p.appealCards}</span>` : ''}
-              ${p.bankrupt ? '<span class="meta-chip meta-chip--jail">BANKRUPT</span>' : ''}
+              <span class="meta-chip">${escapeHtml(t('player.tile', { n: p.position }))}</span>
+              ${p.jailed ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.redCard', { n: p.jailTurns }))}</span>` : ''}
+              ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">${escapeHtml(t('player.appeal', { n: p.appealCards }))}</span>` : ''}
+              ${p.bankrupt ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.bankrupt'))}</span>` : ''}
             </div>
           </div>
         `;
@@ -402,7 +538,7 @@ export class UIRenderer {
     this.el.btnPayBail.disabled = !(showJailRow && currentPlayer.cash >= 50);
     this.el.btnUseAppeal.classList.toggle('hidden', !(showJailRow && currentPlayer.appealCards > 0));
 
-    // Sync Board Tiles (Ownership, Upgrades, Mortgages, Tokens)
+    // Sync Board Tiles (Jersey color bar, Star level ★1..★5, DERBY +25%, Tokens)
     for (const tile of engine.tiles) {
       const tileEl = this.tileElements.get(tile.position);
       if (!tileEl) continue;
@@ -410,18 +546,35 @@ export class UIRenderer {
       const asset = state.boardState[tile.position];
       tileEl.classList.toggle('tile-selected', state.selectedTilePos === tile.position);
       tileEl.classList.toggle('tile-mortgaged', Boolean(asset?.mortgaged));
+      tileEl.dataset.mortgagedLabel = t('board.mortgaged');
 
-      // Ownership color dot
-      const oldDot = tileEl.querySelector('.tile-owner-bar');
-      if (oldDot) oldDot.remove();
+      // Remove old dynamic ownership badges
+      tileEl.querySelectorAll('.tile-owner-jersey-bar, .tile-star-badge, .tile-derby-badge').forEach((n) => n.remove());
+
       if (asset && asset.ownerId !== null && state.players[asset.ownerId]) {
-        const dot = document.createElement('span');
-        dot.className = 'tile-owner-bar';
-        dot.style.background = state.players[asset.ownerId].color;
-        tileEl.appendChild(dot);
+        const owner = state.players[asset.ownerId];
+        const bar = document.createElement('div');
+        bar.className = 'tile-owner-jersey-bar';
+        bar.style.background = owner.color;
+        tileEl.appendChild(bar);
+
+        const upg = asset.upgrades || 0;
+        if (upg > 0) {
+          const starBadge = document.createElement('span');
+          starBadge.className = `tile-star-badge ${upg === 5 ? 'tile-star-badge--mega' : ''}`;
+          starBadge.textContent = upg === 5 ? t('board.megaBadge') : `★${upg}`;
+          tileEl.appendChild(starBadge);
+        }
+
+        if (tile.tile_type === 'club' && engine.isDerbyActive(asset.ownerId, tile.league_group)) {
+          const derbyBadge = document.createElement('span');
+          derbyBadge.className = 'tile-derby-badge';
+          derbyBadge.textContent = t('board.derbyBadge');
+          tileEl.appendChild(derbyBadge);
+        }
       }
 
-      // Upgrade pips inside band
+      // Update band pips too
       const band = tileEl.querySelector('.tile-band');
       if (band && asset) {
         const upg = asset.upgrades || 0;
@@ -434,7 +587,7 @@ export class UIRenderer {
         }
       }
 
-      // Tokens on this tile
+      // Tokens
       const tray = tileEl.querySelector('.tile-tokens-tray');
       const herePlayers = state.players.filter((p) => !p.bankrupt && p.position === tile.position);
       tray.innerHTML = herePlayers
@@ -448,22 +601,19 @@ export class UIRenderer {
         .join('');
     }
 
-    // Center Action Banner
     this._renderCenterPrompt(engine, handlers);
 
-    // Tile Inspector (Right sidebar)
     const inspectedPos = state.selectedTilePos ?? currentPlayer?.position ?? 0;
     const inspectedTile = engine.tiles[inspectedPos];
     this.el.tileInspector.innerHTML = this.renderCertificateHtml(engine, inspectedTile, true);
     this._bindCertificateButtons(this.el.tileInspector, engine, inspectedTile, handlers);
 
-    // Match Commentary Feed
     this.el.matchLogFeed.innerHTML = state.gameLog
       .map(
         (entry) => `
         <div class="log-entry log-entry--${escapeHtml(entry.type)}">
           <time>${escapeHtml(entry.time)}</time>
-          <div>${escapeHtml(entry.text)}</div>
+          <div>${escapeHtml(formatLogEntry(entry, engine.tiles))}</div>
         </div>
       `
       )
@@ -476,23 +626,27 @@ export class UIRenderer {
     const btns = this.el.centerDecisionButtons;
 
     if (state.status === 'finished') {
-      this.el.centerPromptText.textContent = `FULL TIME! ${state.winnerName} is crowned Football Tycoon Champion!`;
+      this.el.centerPromptText.textContent = t('center.fullTime', { winner: state.winnerName });
       btns.classList.add('hidden');
       btns.innerHTML = '';
       return;
     }
 
     if (state.phase === 'awaiting_buy_decision' && player?.type === 'human') {
-      const tile = engine.tiles[player.position];
+      const tile = getLocalizedTile(engine.tiles[player.position]);
       const canAfford = player.cash >= tile.purchase_price;
-      this.el.centerPromptText.textContent = `${player.name} landed on unowned ${tile.name} (€${tile.purchase_price}M). Acquire this club or send it to auction?`;
+      this.el.centerPromptText.textContent = t('center.buyPrompt', {
+        player: player.name,
+        tile: tile.name,
+        price: tile.purchase_price,
+      });
       btns.classList.remove('hidden');
       btns.innerHTML = `
         <button id="btnCenterBuy" type="button" class="btn btn-primary btn-sm" ${!canAfford ? 'disabled' : ''}>
-          Buy for €${tile.purchase_price}M
+          ${escapeHtml(t('center.btnBuy', { price: tile.purchase_price }))}
         </button>
         <button id="btnCenterAuction" type="button" class="btn btn-warning btn-sm">
-          Decline &amp; Auction
+          ${escapeHtml(t('center.btnAuction'))}
         </button>
       `;
       btns.querySelector('#btnCenterBuy')?.addEventListener('click', handlers.onBuyTile);
@@ -504,20 +658,24 @@ export class UIRenderer {
     btns.innerHTML = '';
 
     if (player?.type === 'bot') {
-      this.el.centerPromptText.textContent = `${player.name} (${player.difficulty} AI) is analyzing the transfer market...`;
+      this.el.centerPromptText.textContent = t('center.botThinking', {
+        player: player.name,
+        diff: player.difficulty,
+      });
     } else if (state.phase === 'awaiting_roll') {
       this.el.centerPromptText.textContent = player?.jailed
-        ? `${player.name} is suspended in the Red Card Box! Pay €50M fine, use Appeal, or roll doubles.`
-        : `${player?.name}'s turn — Roll Match Dice to advance!`;
+        ? t('center.jailedPrompt', { player: player.name })
+        : t('center.rollPrompt', { player: player?.name });
     } else if (state.phase === 'awaiting_end_turn') {
-      this.el.centerPromptText.textContent = `${player?.name}: Upgrade clubs, propose trades, or click End Turn.`;
+      this.el.centerPromptText.textContent = t('center.managePrompt', { player: player?.name });
     } else {
-      this.el.centerPromptText.textContent = 'Click any board tile to inspect its official Club Ownership Certificate.';
+      this.el.centerPromptText.textContent = t('center.defaultPrompt');
     }
   }
 
-  renderCertificateHtml(engine, tile, compact = false) {
-    if (!tile) return '<p class="muted-empty">Select a board tile.</p>';
+  renderCertificateHtml(engine, rawTile, compact = false) {
+    if (!rawTile) return `<p class="muted-empty">${escapeHtml(t('hud.scoutEmpty'))}</p>`;
+    const tile = getLocalizedTile(rawTile);
     const state = engine.state;
     const asset = state.boardState[tile.position];
     const owner = asset && asset.ownerId !== null ? state.players[asset.ownerId] : null;
@@ -529,6 +687,7 @@ export class UIRenderer {
       owner.id === current.id &&
       !['rolling', 'moving', 'in_auction', 'in_penalty'].includes(state.phase)
     );
+    const crestHtml = renderClubCrestSvg(tile.position, compact ? 36 : 44);
 
     if (!['club', 'transport', 'stadium_utility'].includes(tile.tile_type)) {
       return `
@@ -538,7 +697,7 @@ export class UIRenderer {
               <div class="certificate-league">${escapeHtml(tile.league_label || tile.tile_type)}</div>
               <h3>${escapeHtml(tile.name)}</h3>
             </div>
-            <span style="font-size:1.5rem;">${getTileIcon(tile)}</span>
+            <span style="font-size:1.5rem;">${getSpecialTileIcon(tile)}</span>
           </div>
           <div class="certificate-body">
             <p class="certificate-flavor">${escapeHtml(tile.flavor_text)}</p>
@@ -547,15 +706,18 @@ export class UIRenderer {
       `;
     }
 
+    const derbyActive = Boolean(owner && tile.tile_type === 'club' && engine.isDerbyActive(owner.id, tile.league_group));
+
     let rentRows = '';
     if (tile.tile_type === 'club') {
       const currentTier = asset?.upgrades || 0;
       rentRows = tile.rent_tiers
-        .map((rent, idx) => {
+        .map((baseRent, idx) => {
+          const effRent = derbyActive ? engine.getEffectiveClubTierRent(tile, asset, idx) : baseRent;
           const active = owner && !asset.mortgaged && currentTier === idx ? 'rent-row-active' : '';
           return `
-            <span class="${active}">${escapeHtml(UPGRADE_TIER_LABELS[idx])}</span>
-            <span class="rent-val ${active}">€${rent}M</span>
+            <span class="${active}">${escapeHtml(getLocalizedUpgradeLabel(idx))}</span>
+            <span class="rent-val ${active}">€${effRent}M</span>
           `;
         })
         .join('');
@@ -563,15 +725,15 @@ export class UIRenderer {
       rentRows = [1, 2, 3, 4]
         .map(
           (count, idx) => `
-          <span>If ${count} Transit Hub${count > 1 ? 's' : ''} owned</span>
+          <span>${escapeHtml(t('cert.stadiumRentRow', { n: count }))}</span>
           <span class="rent-val">€${tile.rent_tiers[idx]}M</span>
         `
         )
         .join('');
     } else {
       rentRows = `
-        <span>1 Commercial Asset Owned</span><span class="rent-val">4x Dice Roll</span>
-        <span>Both Commercial Assets Owned</span><span class="rent-val">10x Dice Roll</span>
+        <span>${escapeHtml(t('cert.util1Row'))}</span><span class="rent-val">${escapeHtml(t('cert.util4x'))}</span>
+        <span>${escapeHtml(t('cert.util2Row'))}</span><span class="rent-val">${escapeHtml(t('cert.util10x'))}</span>
       `;
     }
 
@@ -586,19 +748,19 @@ export class UIRenderer {
         <div class="certificate-actions">
           ${tile.tile_type === 'club' ? `
             <button type="button" class="btn btn-primary btn-sm cert-btn-upgrade" ${!upgCheck.ok ? 'disabled' : ''} title="${escapeHtml(upgCheck.reason || '')}">
-              + Upgrade (€${tile.upgrade_cost}M)
+              ${escapeHtml(t('cert.btnUpgrade', { cost: tile.upgrade_cost }))}
             </button>
             <button type="button" class="btn btn-ghost btn-sm cert-btn-downgrade" ${!downCheck.ok ? 'disabled' : ''}>
-              Sell Upgrade
+              ${escapeHtml(t('cert.btnSellUpgrade'))}
             </button>
           ` : ''}
           ${asset.mortgaged ? `
             <button type="button" class="btn btn-accent btn-sm cert-btn-unmortgage" ${!unmortCheck.ok ? 'disabled' : ''}>
-              Unmortgage (€${Math.ceil(tile.mortgage_value * 1.1)}M)
+              ${escapeHtml(t('cert.btnUnmortgage', { cost: Math.ceil(tile.mortgage_value * 1.1) }))}
             </button>
           ` : `
             <button type="button" class="btn btn-warning btn-sm cert-btn-mortgage" ${!mortCheck.ok ? 'disabled' : ''} title="${escapeHtml(mortCheck.reason || '')}">
-              Mortgage (+€${tile.mortgage_value}M)
+              ${escapeHtml(t('cert.btnMortgage', { val: tile.mortgage_value }))}
             </button>
           `}
         </div>
@@ -608,21 +770,25 @@ export class UIRenderer {
     return `
       <div class="certificate-card">
         <div class="certificate-banner" style="background:${tile.badge_color};">
-          <div>
-            <div class="certificate-league">${escapeHtml(tile.league_label)} &bull; ${escapeHtml(tile.country_code || '')}</div>
-            <h3>${escapeHtml(tile.name)}</h3>
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${crestHtml}
+            <div>
+              <div class="certificate-league">${escapeHtml(tile.league_label)} &bull; ${escapeHtml(tile.country_code || '')}</div>
+              <h3>${escapeHtml(tile.name)}</h3>
+            </div>
           </div>
           ${owner
-            ? `<span class="status-pill" style="border-color:${owner.color}; color:#fff;">Owned: ${escapeHtml(owner.name)}</span>`
-            : '<span class="status-pill">Unowned</span>'
+            ? `<span class="status-pill" style="border-color:${owner.color}; color:#fff;">${escapeHtml(t('cert.ownedBy', { name: owner.name }))}</span>`
+            : `<span class="status-pill">${escapeHtml(t('cert.unowned'))}</span>`
           }
         </div>
         <div class="certificate-body">
+          ${derbyActive ? `<div class="status-pill" style="border-color:#f59e0b; color:#fde047; justify-content:center;">${escapeHtml(t('cert.derbyActive'))}</div>` : ''}
           ${!compact ? `<p class="certificate-flavor">${escapeHtml(tile.flavor_text)}</p>` : ''}
           <div class="certificate-meta-grid">
-            <div class="cert-stat"><span>Price</span><strong>€${tile.purchase_price}M</strong></div>
-            <div class="cert-stat"><span>Mortgage</span><strong>€${tile.mortgage_value}M</strong></div>
-            <div class="cert-stat"><span>Upgrade</span><strong>${tile.upgrade_cost > 0 ? `€${tile.upgrade_cost}M` : 'N/A'}</strong></div>
+            <div class="cert-stat"><span>${escapeHtml(t('cert.price'))}</span><strong>€${tile.purchase_price}M</strong></div>
+            <div class="cert-stat"><span>${escapeHtml(t('cert.mortgage'))}</span><strong>€${tile.mortgage_value}M</strong></div>
+            <div class="cert-stat"><span>${escapeHtml(t('cert.upgrade'))}</span><strong>${tile.upgrade_cost > 0 ? `€${tile.upgrade_cost}M` : 'N/A'}</strong></div>
           </div>
           <div class="rent-ladder">${rentRows}</div>
           ${actionsHtml}
@@ -639,25 +805,46 @@ export class UIRenderer {
     container.querySelector('.cert-btn-unmortgage')?.addEventListener('click', () => handlers.onUnmortgageTile(tile.position));
   }
 
+  openTileCertificateModal(engine, pos, handlers) {
+    const tile = engine.tiles[pos];
+    if (!tile) return;
+    this.el.certificateModalBody.innerHTML = `
+      <div class="modal-header-bar">
+        <h2>${escapeHtml(t('cert.modalTitle'))}</h2>
+      </div>
+      ${this.renderCertificateHtml(engine, tile, false)}
+    `;
+    this._bindCertificateButtons(this.el.certificateModalBody, engine, tile, {
+      onUpgradeTile: (p) => { handlers.onUpgradeTile(p); this.openTileCertificateModal(engine, p, handlers); },
+      onDowngradeTile: (p) => { handlers.onDowngradeTile(p); this.openTileCertificateModal(engine, p, handlers); },
+      onMortgageTile: (p) => { handlers.onMortgageTile(p); this.openTileCertificateModal(engine, p, handlers); },
+      onUnmortgageTile: (p) => { handlers.onUnmortgageTile(p); this.openTileCertificateModal(engine, p, handlers); },
+    });
+    this.el.certificateModal.classList.remove('hidden');
+  }
+
   openPortfolioModal(engine, handlers) {
     const player = engine.getCurrentPlayer();
     if (!player) return;
     const owned = engine.getOwnedPositions(player.id);
 
     const itemsHtml = owned.length === 0
-      ? '<p class="muted-empty">You do not own any clubs or stadium assets yet.</p>'
+      ? `<p class="muted-empty">${escapeHtml(t('cert.noAssets'))}</p>`
       : owned
           .map((pos) => {
-            const tile = engine.tiles[pos];
+            const tile = getLocalizedTile(engine.tiles[pos]);
             const asset = engine.state.boardState[pos];
-            const tierLabel = tile.tile_type === 'club' ? UPGRADE_TIER_LABELS[asset.upgrades || 0] : tile.league_label;
+            const tierLabel = tile.tile_type === 'club' ? getLocalizedUpgradeLabel(asset.upgrades || 0) : tile.league_label;
             return `
               <div class="portfolio-item">
                 <div class="portfolio-bar" style="background:${tile.badge_color};"></div>
-                <strong>${escapeHtml(tile.name)}</strong>
-                <span class="muted-hint">${escapeHtml(tierLabel)}${asset.mortgaged ? ' • MORTGAGED' : ''}</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  ${renderClubCrestSvg(pos, 26)}
+                  <strong>${escapeHtml(tile.name)}</strong>
+                </div>
+                <span class="muted-hint">${escapeHtml(tierLabel)}${asset.mortgaged ? ` • ${t('board.mortgaged')}` : ''}</span>
                 <button type="button" class="btn btn-outline btn-sm btn-inspect-cert" data-pos="${pos}">
-                  Manage Deed
+                  ${escapeHtml(t('cert.manageDeed'))}
                 </button>
               </div>
             `;
@@ -666,8 +853,8 @@ export class UIRenderer {
 
     this.el.certificateModalBody.innerHTML = `
       <div class="modal-header-bar">
-        <h2>${escapeHtml(player.name)}'s Club Portfolio</h2>
-        <span class="status-pill">Liquid Cash: €${player.cash}M</span>
+        <h2>${escapeHtml(t('cert.portfolioTitle', { name: player.name }))}</h2>
+        <span class="status-pill">${escapeHtml(t('cert.liquidCash', { cash: player.cash }))}</span>
       </div>
       <div class="portfolio-grid">${itemsHtml}</div>
     `;
@@ -679,8 +866,8 @@ export class UIRenderer {
         const tile = engine.tiles[pos];
         this.el.certificateModalBody.innerHTML = `
           <div class="modal-header-bar">
-            <h2>Club Ownership Certificate</h2>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnBackPortfolio">&larr; Portfolio</button>
+            <h2>${escapeHtml(t('cert.modalTitle'))}</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnBackPortfolio">${escapeHtml(t('cert.backPortfolio'))}</button>
           </div>
           ${this.renderCertificateHtml(engine, tile, false)}
         `;
@@ -700,7 +887,7 @@ export class UIRenderer {
   }
 
   renderAuctionModal(engine, auction, handlers) {
-    const tile = engine.tiles[auction.tilePos];
+    const tile = getLocalizedTile(engine.tiles[auction.tilePos]);
     const activeParticipant = auction.participants[auction.turnIdx];
     const currentBidder = engine.state.players[activeParticipant.playerId];
     const highBidder = auction.highestBidderId !== null ? engine.state.players[auction.highestBidderId] : null;
@@ -710,17 +897,20 @@ export class UIRenderer {
     this.el.auctionModalBody.innerHTML = `
       <div class="auction-stage">
         <div class="certificate-banner" style="background:${tile.badge_color}; border-radius:12px;">
-          <div>
-            <div class="certificate-league">LIVE TRANSFER AUCTION</div>
-            <h3>${escapeHtml(tile.name)}</h3>
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${renderClubCrestSvg(tile.position, 38)}
+            <div>
+              <div class="certificate-league">${escapeHtml(t('auction.kicker'))}</div>
+              <h3>${escapeHtml(tile.name)}</h3>
+            </div>
           </div>
-          <span class="status-pill">List €${tile.purchase_price}M</span>
+          <span class="status-pill">${escapeHtml(t('auction.listPrice', { price: tile.purchase_price }))}</span>
         </div>
 
         <div class="auction-bid-box">
-          <div class="field-label">${highBidder ? `Highest Bid by ${escapeHtml(highBidder.name)}` : 'Opening Bid'}</div>
+          <div class="field-label">${highBidder ? escapeHtml(t('auction.highBid', { name: highBidder.name })) : escapeHtml(t('auction.openingBid'))}</div>
           <div class="auction-price">€${auction.currentBid}M</div>
-          <div class="muted-hint">Turn to act: <strong>${escapeHtml(currentBidder.name)}</strong> (€${currentBidder.cash}M)</div>
+          <div class="muted-hint">${escapeHtml(t('auction.turnToAct', { name: currentBidder.name, cash: currentBidder.cash }))}</div>
         </div>
 
         <div class="auction-bidders-list">
@@ -735,17 +925,17 @@ export class UIRenderer {
         ${isHuman ? `
           <div class="center-decision-buttons">
             <button type="button" class="btn btn-primary btn-bid" data-amt="${minNext}" ${currentBidder.cash < minNext ? 'disabled' : ''}>
-              Bid €${minNext}M
+              ${escapeHtml(t('auction.bidBtn', { amt: minNext }))}
             </button>
             <button type="button" class="btn btn-primary btn-bid" data-amt="${minNext + 15}" ${currentBidder.cash < minNext + 15 ? 'disabled' : ''}>
-              Bid €${minNext + 15}M
+              ${escapeHtml(t('auction.bidBtn', { amt: minNext + 15 }))}
             </button>
             <button type="button" class="btn btn-primary btn-bid" data-amt="${minNext + 40}" ${currentBidder.cash < minNext + 40 ? 'disabled' : ''}>
-              Bid €${minNext + 40}M
+              ${escapeHtml(t('auction.bidBtn', { amt: minNext + 40 }))}
             </button>
-            <button type="button" class="btn btn-danger" id="btnAuctionFold">Fold</button>
+            <button type="button" class="btn btn-danger" id="btnAuctionFold">${escapeHtml(t('auction.foldBtn'))}</button>
           </div>
-        ` : `<p class="muted-hint">${escapeHtml(currentBidder.name)} (${currentBidder.difficulty} AI) is evaluating the bid...</p>`}
+        ` : `<p class="muted-hint">${escapeHtml(t('auction.botEval', { name: currentBidder.name, diff: currentBidder.difficulty }))}</p>`}
       </div>
     `;
 
@@ -774,7 +964,7 @@ export class UIRenderer {
 
       this.el.tradeModalBody.innerHTML = `
         <div class="modal-header-bar">
-          <h2>&#129309; Transfer Window Deal</h2>
+          <h2>${escapeHtml(t('trade.title'))}</h2>
           <select id="selectTradePartner" class="select-input" style="max-width:220px;">
             ${partners.map((p) => `<option value="${p.id}" ${p.id === partner.id ? 'selected' : ''}>${escapeHtml(p.name)} (€${p.cash}M)</option>`).join('')}
           </select>
@@ -782,40 +972,46 @@ export class UIRenderer {
 
         <div class="trade-columns">
           <div class="trade-box">
-            <strong>${escapeHtml(proposer.name)} Offers (€${proposer.cash}M max)</strong>
+            <strong>${escapeHtml(t('trade.offers', { name: proposer.name, cash: proposer.cash }))}</strong>
             <label class="field-group" style="margin-top:8px;">
-              <span class="field-label">Cash (€M)</span>
+              <span class="field-label">${escapeHtml(t('trade.cashLabel'))}</span>
               <input id="inputOfferCash" type="number" class="text-input" min="0" max="${proposer.cash}" value="0" />
             </label>
             <div class="trade-asset-list">
-              ${myAssets.length === 0 ? '<span class="muted-empty">No tradeable clubs (sell upgrades first).</span>' : myAssets.map((pos) => `
-                <label class="trade-asset-row">
-                  <input type="checkbox" class="chk-offer-pos" value="${pos}" />
-                  <span>${escapeHtml(engine.tiles[pos].name)} (€${engine.tiles[pos].purchase_price}M)</span>
-                </label>
-              `).join('')}
+              ${myAssets.length === 0 ? `<span class="muted-empty">${escapeHtml(t('trade.noAssets'))}</span>` : myAssets.map((pos) => {
+                const tile = getLocalizedTile(engine.tiles[pos]);
+                return `
+                  <label class="trade-asset-row">
+                    <input type="checkbox" class="chk-offer-pos" value="${pos}" />
+                    <span>${escapeHtml(tile.name)} (€${tile.purchase_price}M)</span>
+                  </label>
+                `;
+              }).join('')}
             </div>
           </div>
 
           <div class="trade-box">
-            <strong>${escapeHtml(partner.name)} Sends (€${partner.cash}M max)</strong>
+            <strong>${escapeHtml(t('trade.sends', { name: partner.name, cash: partner.cash }))}</strong>
             <label class="field-group" style="margin-top:8px;">
-              <span class="field-label">Cash (€M)</span>
+              <span class="field-label">${escapeHtml(t('trade.cashLabel'))}</span>
               <input id="inputRequestCash" type="number" class="text-input" min="0" max="${partner.cash}" value="0" />
             </label>
             <div class="trade-asset-list">
-              ${theirAssets.length === 0 ? '<span class="muted-empty">No tradeable clubs.</span>' : theirAssets.map((pos) => `
-                <label class="trade-asset-row">
-                  <input type="checkbox" class="chk-req-pos" value="${pos}" />
-                  <span>${escapeHtml(engine.tiles[pos].name)} (€${engine.tiles[pos].purchase_price}M)</span>
-                </label>
-              `).join('')}
+              ${theirAssets.length === 0 ? `<span class="muted-empty">${escapeHtml(t('trade.noAssets'))}</span>` : theirAssets.map((pos) => {
+                const tile = getLocalizedTile(engine.tiles[pos]);
+                return `
+                  <label class="trade-asset-row">
+                    <input type="checkbox" class="chk-req-pos" value="${pos}" />
+                    <span>${escapeHtml(tile.name)} (€${tile.purchase_price}M)</span>
+                  </label>
+                `;
+              }).join('')}
             </div>
           </div>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px;">
-          <button type="button" class="btn btn-primary" id="btnSubmitTrade">Propose Transfer Deal</button>
+          <button type="button" class="btn btn-primary" id="btnSubmitTrade">${escapeHtml(t('trade.submitBtn'))}</button>
         </div>
       `;
 
@@ -852,14 +1048,15 @@ export class UIRenderer {
 
   showEventCardModal({ card, player }) {
     return new Promise((resolve) => {
+      const locCard = getLocalizedCard(card);
       const isCommunity = card.deck === 'community';
       this.el.eventCardModalBody.innerHTML = `
         <div class="event-card-sheet ${isCommunity ? 'event-card-sheet--community' : ''}">
-          <span class="event-card-kicker">${isCommunity ? 'DRESSING ROOM & SPONSORS' : 'VAR & FIFA BULLETIN'}</span>
-          <h2 style="margin:6px 0 8px; font-family:var(--font-display);">${escapeHtml(card.title)}</h2>
-          <p style="color:#cbd5e1; margin:0 0 16px;">${escapeHtml(card.description)}</p>
+          <span class="event-card-kicker">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
+          <h2 style="margin:6px 0 8px; font-family:var(--font-display);">${escapeHtml(locCard.title)}</h2>
+          <p style="color:#cbd5e1; margin:0 0 16px;">${escapeHtml(locCard.description)}</p>
           <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
-            Confirm Ruling (${escapeHtml(player.name)})
+            ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
           </button>
         </div>
       `;
@@ -880,32 +1077,32 @@ export class UIRenderer {
   openPenaltyModal({ player, prizeAmount, contextTitle }) {
     return new Promise((resolve) => {
       const zones = [
-        { id: 'top-left', label: 'Top Left', left: '16%', bottom: '86px' },
-        { id: 'top-center', label: 'Top Center', left: '50%', bottom: '86px' },
-        { id: 'top-right', label: 'Top Right', left: '84%', bottom: '86px' },
-        { id: 'bottom-left', label: 'Low Left', left: '16%', bottom: '20px' },
-        { id: 'bottom-right', label: 'Low Right', left: '84%', bottom: '20px' },
+        { id: 'top-left', label: t('penalty.zone.top-left'), left: '16%', bottom: '86px' },
+        { id: 'top-center', label: t('penalty.zone.top-center'), left: '50%', bottom: '86px' },
+        { id: 'top-right', label: t('penalty.zone.top-right'), left: '84%', bottom: '86px' },
+        { id: 'bottom-left', label: t('penalty.zone.bottom-left'), left: '16%', bottom: '20px' },
+        { id: 'bottom-right', label: t('penalty.zone.bottom-right'), left: '84%', bottom: '20px' },
       ];
 
       this.el.penaltyModalBody.innerHTML = `
         <div class="modal-header-bar">
-          <h2>&#9917; ${escapeHtml(contextTitle)}</h2>
-          <span class="status-pill">Prize: €${prizeAmount}M</span>
+          <h2>⚽ ${escapeHtml(contextTitle || t('penalty.title'))}</h2>
+          <span class="status-pill">${escapeHtml(t('penalty.prize', { amt: prizeAmount }))}</span>
         </div>
         <p style="margin:0; color:var(--text-secondary);">
-          <strong>${escapeHtml(player.name)}</strong> steps up to the penalty spot! Pick a target corner to beat the keeper.
+          ${escapeHtml(t('penalty.subtitle', { name: player.name }))}
         </p>
         <div class="penalty-pitch">
           <div class="goal-frame">
             ${zones
               .map(
-                (z) => `<button type="button" class="penalty-zone-btn" data-zone="${z.id}">${z.label}</button>`
+                (z) => `<button type="button" class="penalty-zone-btn" data-zone="${z.id}">${escapeHtml(z.label)}</button>`
               )
               .join('')}
           </div>
-          <div id="penaltyKeeper" class="penalty-keeper">&#129508;</div>
+          <div id="penaltyKeeper" class="penalty-keeper">🧤</div>
         </div>
-        <div id="penaltyOutcomeMsg" class="dice-result-badge" style="text-align:center;">Choose your shot placement</div>
+        <div id="penaltyOutcomeMsg" class="dice-result-badge" style="text-align:center;">${escapeHtml(t('penalty.prompt'))}</div>
       `;
 
       this.el.penaltyModal.classList.remove('hidden');
@@ -924,16 +1121,19 @@ export class UIRenderer {
 
           const scored = shotZone !== keeperChoice.id;
           soundFX.playPenaltyOutcome(scored);
+          if (scored) {
+            this.launchGoldConfetti(2200);
+          }
 
           const outMsg = this.el.penaltyModalBody.querySelector('#penaltyOutcomeMsg');
           outMsg.textContent = scored
-            ? `GOAL! Top-class finish past the keeper (+€${prizeAmount}M)!`
-            : `SAVED! Keeper guessed ${keeperChoice.label}!`;
+            ? t('penalty.goal', { amt: prizeAmount })
+            : t('penalty.saved', { zone: keeperChoice.label });
 
           setTimeout(() => {
             this.el.penaltyModal.classList.add('hidden');
             resolve({ scored, shotZone });
-          }, 1250);
+          }, 1350);
         });
       });
     });
@@ -943,11 +1143,14 @@ export class UIRenderer {
     this.el.curtainTokenBadge.style.background = player.color;
     this.el.curtainTokenBadge.style.color = '#ffffff';
     this.el.curtainTokenBadge.innerHTML = renderTokenSvg(player.token, 34);
-    this.el.curtainManagerName.textContent = `${player.name}'s Turn`;
-    this.el.curtainSubtitle.textContent = `Hand the device to ${player.name} (€${player.cash}M) before pressing Ready.`;
+    document.querySelector('.curtain-kicker').textContent = t('curtain.kicker');
+    this.el.curtainManagerName.textContent = t('curtain.turn', { name: player.name });
+    this.el.curtainSubtitle.textContent = t('curtain.subtitle', { name: player.name, cash: player.cash });
+    const btn = document.getElementById('btnCurtainReady');
+    btn.textContent = t('curtain.ready');
+
     this.el.passDeviceCurtain.classList.remove('hidden');
 
-    const btn = document.getElementById('btnCurtainReady');
     const handler = () => {
       btn.removeEventListener('click', handler);
       this.el.passDeviceCurtain.classList.add('hidden');
@@ -957,20 +1160,21 @@ export class UIRenderer {
   }
 
   renderLeaderboard(entries, source) {
-    this.el.hofSourceBadge.textContent = source === 'mysql' ? 'MySQL Live Rankings' : 'Local Rankings';
+    document.querySelector('#leaderboardModal h2').textContent = t('hof.title');
+    this.el.hofSourceBadge.textContent = source === 'mysql' ? t('hof.mysql') : t('hof.local');
     if (!entries || entries.length === 0) {
-      this.el.leaderboardModalBody.innerHTML = '<p class="muted-empty">No champions recorded yet. Complete a match to claim #1!</p>';
+      this.el.leaderboardModalBody.innerHTML = `<p class="muted-empty">${escapeHtml(t('hof.empty'))}</p>`;
     } else {
       this.el.leaderboardModalBody.innerHTML = `
         <table class="hof-table">
           <thead>
             <tr>
-              <th>#</th>
-              <th>Manager</th>
-              <th>Difficulty</th>
-              <th>Clubs</th>
-              <th>Turns</th>
-              <th>Total Wealth</th>
+              <th>${escapeHtml(t('hof.colRank'))}</th>
+              <th>${escapeHtml(t('hof.colManager'))}</th>
+              <th>${escapeHtml(t('hof.colDiff'))}</th>
+              <th>${escapeHtml(t('hof.colClubs'))}</th>
+              <th>${escapeHtml(t('hof.colTurns'))}</th>
+              <th>${escapeHtml(t('hof.colWealth'))}</th>
             </tr>
           </thead>
           <tbody>
@@ -1003,20 +1207,21 @@ export class UIRenderer {
   }
 
   showVictoryModal(summary, onNewMatch) {
+    this.launchGoldConfetti(4200);
     this.el.victoryModalBody.innerHTML = `
       <div style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
         <div class="curtain-token-badge" style="background:${summary.winner.color}; color:#fff;">
           ${renderTokenSvg(summary.winner.token, 36)}
         </div>
-        <span class="curtain-kicker">CHAMPION OF EUROPE</span>
+        <span class="curtain-kicker">${escapeHtml(t('victory.kicker'))}</span>
         <h2 style="margin:0; font-family:var(--font-display); font-size:2.1rem;">${escapeHtml(summary.winner.name)}</h2>
-        <p style="margin:0; color:var(--text-secondary);">${escapeHtml(summary.winReason)} in ${summary.turnsPlayed} turns</p>
+        <p style="margin:0; color:var(--text-secondary);">${escapeHtml(t('victory.subtitle', { reason: summary.winReason, turns: summary.turnsPlayed }))}</p>
         <div class="certificate-meta-grid" style="width:100%;">
-          <div class="cert-stat"><span>Net Worth</span><strong>€${summary.totalWealth}M</strong></div>
-          <div class="cert-stat"><span>Clubs Owned</span><strong>${summary.clubsOwned}</strong></div>
-          <div class="cert-stat"><span>Penalties Won</span><strong>${summary.winner.stats.penaltiesWon}</strong></div>
+          <div class="cert-stat"><span>${escapeHtml(t('victory.netWorth'))}</span><strong>€${summary.totalWealth}M</strong></div>
+          <div class="cert-stat"><span>${escapeHtml(t('victory.clubsOwned'))}</span><strong>${summary.clubsOwned}</strong></div>
+          <div class="cert-stat"><span>${escapeHtml(t('victory.penaltiesWon'))}</span><strong>${summary.winner.stats.penaltiesWon}</strong></div>
         </div>
-        <button type="button" id="btnVictoryLobby" class="btn btn-primary btn-lg btn-block">Return to Locker Room</button>
+        <button type="button" id="btnVictoryLobby" class="btn btn-primary btn-lg btn-block">${escapeHtml(t('victory.backLobby'))}</button>
       </div>
     `;
     this.el.victoryModal.classList.remove('hidden');

@@ -198,3 +198,31 @@
   0% { transform: translateX(0%); }
   100% { transform: translateX(-100%); }
 }
+
+@keyframes cashFloatUp {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.88);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.96);
+  }
+}
+
+@keyframes derbyGlow {
+  0%, 100% {
+    box-shadow: 0 0 4px rgba(251, 191, 36, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.95);
+  }
+}

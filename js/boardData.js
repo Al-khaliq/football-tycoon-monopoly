@@ -31,7 +31,7 @@ export const TEAM_COLORS = [
 
 export const LEAGUE_GROUPS = {
   challenger: {
-    label: 'Challenger Tier',
+    label: 'Nusantara Derby',
     color: '#78350F',
     positions: [1, 3],
   },
@@ -71,7 +71,7 @@ export const LEAGUE_GROUPS = {
     positions: [37, 39],
   },
   hub: {
-    label: 'Matchday Transit',
+    label: 'Iconic Stadiums',
     color: '#334155',
     positions: [5, 15, 25, 35],
   },
@@ -109,11 +109,11 @@ export const FALLBACK_TILES = [
     flavor_text: 'Collect €200M TV & Matchday Gate Revenue every time you pass or land here.',
   },
   {
-    id: 2, position: 1, name: 'Wrexham AFC', short_name: 'Wrexham', tile_type: 'club',
-    league_group: 'challenger', league_label: 'Challenger Tier', country_code: 'WAL',
+    id: 2, position: 1, name: 'Persija Jakarta', short_name: 'Persija', tile_type: 'club',
+    league_group: 'challenger', league_label: 'Nusantara Derby', country_code: 'IDN',
     badge_color: '#78350F', accent_color: '#DC2626', purchase_price: 60, mortgage_value: 30, upgrade_cost: 50,
     rent_base: 2, rent_tiers: [2, 10, 30, 90, 160, 250],
-    flavor_text: 'Historic Welsh club fueled by documentary fame and fierce Racecourse support.',
+    flavor_text: 'Kemayoran Tigers roaring in crimson & orange with passionate Jakmania backing.',
   },
   {
     id: 3, position: 2, name: 'Dressing Room Briefing', short_name: 'Dressing Room', tile_type: 'community',
@@ -123,11 +123,11 @@ export const FALLBACK_TILES = [
     flavor_text: 'Draw a Dressing Room & Sponsors card for squad morale or commercial windfalls.',
   },
   {
-    id: 4, position: 3, name: 'Como 1907', short_name: 'Como 1907', tile_type: 'club',
-    league_group: 'challenger', league_label: 'Challenger Tier', country_code: 'ITA',
-    badge_color: '#78350F', accent_color: '#2563EB', purchase_price: 60, mortgage_value: 30, upgrade_cost: 50,
+    id: 4, position: 3, name: 'Persib Bandung', short_name: 'Persib', tile_type: 'club',
+    league_group: 'challenger', league_label: 'Nusantara Derby', country_code: 'IDN',
+    badge_color: '#78350F', accent_color: '#1D4ED8', purchase_price: 60, mortgage_value: 30, upgrade_cost: 50,
     rent_base: 4, rent_tiers: [4, 20, 60, 180, 320, 450],
-    flavor_text: 'Lakeside Italian fairytale rising rapidly into top-flight European football.',
+    flavor_text: 'Maung Bandung pride draped in royal blue & white with massive Bobotoh support.',
   },
   {
     id: 5, position: 4, name: 'Financial Fair Play Tax', short_name: 'FFP Tax', tile_type: 'tax',
@@ -137,11 +137,11 @@ export const FALLBACK_TILES = [
     flavor_text: 'Pay €200M Financial Fair Play compliance levy into the League Jackpot Pot.',
   },
   {
-    id: 6, position: 5, name: 'Wembley Express Terminal', short_name: 'Wembley Rail', tile_type: 'transport',
-    league_group: 'hub', league_label: 'Matchday Transit', country_code: 'ENG',
+    id: 6, position: 5, name: 'Wembley Stadium', short_name: 'Wembley', tile_type: 'transport',
+    league_group: 'hub', league_label: 'Iconic Stadiums', country_code: 'ENG',
     badge_color: '#334155', accent_color: '#F8FAFC', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
     rent_base: 25, rent_tiers: [25, 50, 100, 200, 0, 0],
-    flavor_text: 'Own more Matchday Hubs to multiply charter & supporter transit fees.',
+    flavor_text: 'Own more Iconic Stadiums to multiply cup final & international gate revenue.',
   },
   {
     id: 7, position: 6, name: 'Sporting CP', short_name: 'Sporting CP', tile_type: 'club',
@@ -207,11 +207,11 @@ export const FALLBACK_TILES = [
     flavor_text: 'Nerazzurri tactical machine dominating San Siro nights with ruthless flair.',
   },
   {
-    id: 16, position: 15, name: 'Allianz Charter Hub', short_name: 'Allianz Hub', tile_type: 'transport',
-    league_group: 'hub', league_label: 'Matchday Transit', country_code: 'GER',
-    badge_color: '#334155', accent_color: '#F8FAFC', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
+    id: 16, position: 15, name: 'Gelora Bung Karno', short_name: 'Stadion GBK', tile_type: 'transport',
+    league_group: 'hub', league_label: 'Iconic Stadiums', country_code: 'IDN',
+    badge_color: '#334155', accent_color: '#F59E0B', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
     rent_base: 25, rent_tiers: [25, 50, 100, 200, 0, 0],
-    flavor_text: 'High-capacity European matchday fleet connecting club directors & ultras.',
+    flavor_text: 'Jakarta\'s iconic ring-roofed cauldron hosting thunderous Garuda nights.',
   },
   {
     id: 17, position: 16, name: 'Bayer Leverkusen', short_name: 'Leverkusen', tile_type: 'club',
@@ -277,11 +277,11 @@ export const FALLBACK_TILES = [
     flavor_text: 'Parc des Princes spectacle blending global superstardom and Parisian luxury.',
   },
   {
-    id: 26, position: 25, name: 'Bernabéu High-Speed Rail', short_name: 'Bernabéu Rail', tile_type: 'transport',
-    league_group: 'hub', league_label: 'Matchday Transit', country_code: 'ESP',
-    badge_color: '#334155', accent_color: '#F8FAFC', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
+    id: 26, position: 25, name: 'Maracanã Stadium', short_name: 'Maracanã', tile_type: 'transport',
+    league_group: 'hub', league_label: 'Iconic Stadiums', country_code: 'BRA',
+    badge_color: '#334155', accent_color: '#FACC15', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
     rent_base: 25, rent_tiers: [25, 50, 100, 200, 0, 0],
-    flavor_text: 'VIP high-speed rail linking championship cities on European midweek nights.',
+    flavor_text: 'Rio\'s legendary cathedral of Samba football and World Cup finals.',
   },
   {
     id: 27, position: 26, name: 'Chelsea FC', short_name: 'Chelsea', tile_type: 'club',
@@ -347,11 +347,11 @@ export const FALLBACK_TILES = [
     flavor_text: 'Camp Nou heritage powered by La Masia prodigies and tiki-taka artistry.',
   },
   {
-    id: 36, position: 35, name: 'San Siro Private Jetport', short_name: 'San Siro Jet', tile_type: 'transport',
-    league_group: 'hub', league_label: 'Matchday Transit', country_code: 'ITA',
-    badge_color: '#334155', accent_color: '#F8FAFC', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
+    id: 36, position: 35, name: 'Estadio Azteca', short_name: 'Azteca', tile_type: 'transport',
+    league_group: 'hub', league_label: 'Iconic Stadiums', country_code: 'MEX',
+    badge_color: '#334155', accent_color: '#EA580C', purchase_price: 200, mortgage_value: 100, upgrade_cost: 0,
     rent_base: 25, rent_tiers: [25, 50, 100, 200, 0, 0],
-    flavor_text: 'Executive aviation terminal reserved for Champions League knockout nights.',
+    flavor_text: 'High-altitude colossus etched in World Cup history and 87,000 roaring fans.',
   },
   {
     id: 37, position: 36, name: 'VAR & FIFA Bulletin', short_name: 'VAR Review', tile_type: 'chance',
