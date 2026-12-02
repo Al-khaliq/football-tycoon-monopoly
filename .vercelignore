@@ -1,0 +1,5 @@
+# Exclude PHP backend and MySQL schema from Vercel static CDN deployment
+api/
+database.sql
+.git/
+*.log

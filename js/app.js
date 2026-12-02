@@ -100,9 +100,14 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 2400) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
-    const data = await res.json();
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || `HTTP ${res.status}`);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data || data.ok === false) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
     }
     return data;
   } finally {
