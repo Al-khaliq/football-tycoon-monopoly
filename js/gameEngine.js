@@ -786,6 +786,7 @@ export class FootballMonopolyEngine {
       if (dir > 0 && next === 0) {
         player.cash += PASS_GO_BONUS;
         soundFX.playCashRegister();
+        this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
         this._log('', 'deal', 'log.passGo', { name: player.name, amt: PASS_GO_BONUS });
       }
 
@@ -805,6 +806,7 @@ export class FootballMonopolyEngine {
     player.jailTurns = 0;
     player.doublesCount = 0;
     this.state.selectedTilePos = 10;
+    this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.redCard' });
     this._log(fallbackText, 'alert', i18nKey, i18nParams);
   }
 
@@ -849,6 +851,7 @@ export class FootballMonopolyEngine {
           ? Math.max(JACKPOT_SEED, Math.floor(this.state.jackpotPot * 0.5))
           : 0;
       }
+      this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.goal' });
       this._log('', 'deal', 'log.freeKickWin', { name: player.name, amt: res.delta });
     } else if (res.delta < 0) {
       const fee = Math.abs(res.delta);
@@ -875,6 +878,7 @@ export class FootballMonopolyEngine {
         const gamble = await this._handleVarTaxOrJailGamble(player, 'tax', taxAmt, locName);
 
         if (gamble.gambled && gamble.won) {
+          this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.lucky' });
           this._notifyUpdate();
           break;
         }
@@ -898,6 +902,7 @@ export class FootballMonopolyEngine {
         const locName = getLocalizedTile(tile).name;
         const gamble = await this._handleVarTaxOrJailGamble(player, 'jail', 100, locName);
         if (gamble.gambled && gamble.won) {
+          this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.lucky' });
           this._notifyUpdate();
           break;
         }
@@ -982,6 +987,7 @@ export class FootballMonopolyEngine {
             if (shieldIdx >= 0) {
               player.buffCards.splice(shieldIdx, 1);
               soundFX.playVarBeep();
+              this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.shield' });
               this._log('', 'deal', 'log.shieldBlocked', {
                 name: player.name,
                 amt: rent,
@@ -1044,6 +1050,9 @@ export class FootballMonopolyEngine {
             }
 
             if (finalRent > 0) {
+              if (finalRent >= 100) {
+                this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.ouch' });
+              }
               this._log('', 'alert', 'log.paidRent', {
                 name: player.name,
                 owner: owner.name,
@@ -1206,6 +1215,8 @@ export class FootballMonopolyEngine {
     player.stats.clubsBought += 1;
     this.state.boardState[tile.position].ownerId = player.id;
     soundFX.playCashRegister();
+    const isDerby = tile.tile_type === 'club' && this.isDerbyActive(player.id, tile.league_group);
+    this._emit('onSpeechBubble', { playerId: player.id, key: isDerby ? 'bubble.derby' : 'bubble.boss' });
     this._log('', 'deal', 'log.bought', {
       name: player.name,
       tile: getLocalizedTile(tile).name,

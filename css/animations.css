@@ -409,3 +409,61 @@
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+@keyframes speechBubblePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.4);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.12);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.85);
+  }
+}
+
+/* Illustrated Tactical Clipboard / Parchment Event Cards + Comic Banners */
+.card-face--clipboard {
+  background: linear-gradient(170deg, #fef9c3 0%, #fef3c7 55%, #fde68a 100%);
+  color: #1E293B;
+  border: 3px solid #1E293B;
+  box-shadow: 6px 6px 0px #1E293B;
+}
+
+.card-face--clipboard .card-front-body {
+  color: #1E293B;
+}
+
+.card-clipboard-clip {
+  width: 68px;
+  height: 14px;
+  margin: 0 auto 6px;
+  border-radius: 8px;
+  background: #94a3b8;
+  border: 2.5px solid #1E293B;
+  box-shadow: 0 2px 0 #1E293B;
+}
+
+.comic-banner-tag {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  padding: 3px 14px;
+  border-radius: 10px;
+  border: 2.5px solid #1E293B;
+  box-shadow: 3px 3px 0px #1E293B;
+  transform: rotate(-2deg);
+  margin-bottom: 6px;
+}
+
+.comic-banner--great { background: #4ade80; color: #052e16; }
+.comic-banner--foul  { background: #fb7185; color: #ffffff; }
+.comic-banner--bonus { background: #fde047; color: #1E293B; }

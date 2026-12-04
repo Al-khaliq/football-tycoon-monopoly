@@ -1,150 +1,149 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Football Tycoon Monopoly â€” Stadium Empire Edition</title>
+  <title>Football Tycoon Monopoly &mdash; Stadium Empire Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Lilita+One&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/board-grid.css" />
   <link rel="stylesheet" href="css/animations.css" />
   <link rel="stylesheet" href="css/minigames.css" />
-  <link rel='icon' type='image/svg+xml' href='./favicon.svg'>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
   <div id="appShell" class="app-shell">
 
     <!-- =================================================================== -->
-    <!-- VIEW 1: LOCKER ROOM LOBBY                                           -->
+    <!-- VIEW 1: LOCKER ROOM LOBBY (Dark Grid & Fanned-Out Vibrant Cards)    -->
     <!-- =================================================================== -->
     <section id="lobbyView" class="lobby-view">
-      <div class="lobby-topbar">
-        <div class="lobby-badge-pill">
-          <span class="pulse-dot"></span>
-          <span data-i18n="lobby.badge">EDISI IMPERIUM STADION &bull; PASS-AND-PLAY + AI</span>
+      <nav class="lobby-navbar">
+        <div class="lobby-nav-left">
+          <div id="lobbyBrandLogo" class="lobby-brand-logo"></div>
+          <div class="lobby-badge-pill">
+            <span class="pulse-dot"></span>
+            <span data-i18n="lobby.badge">EDISI IMPERIUM STADION &bull; PASS-AND-PLAY + AI</span>
+          </div>
         </div>
-        <div id="lobbyLangToggle" class="lang-toggle-mount"></div>
-      </div>
+        <div class="lobby-nav-right">
+          <div id="lobbyLangToggle" class="lang-toggle-mount"></div>
+          <button id="btnOpenLeaderboardLobby" class="btn btn-warning btn-sm" type="button">
+            <span data-i18n="lobby.hof">&#127942; Papan Juara</span>
+          </button>
+          <a href="#savedMatchesCard" class="btn btn-outline btn-sm" data-i18n="lobby.savedBtn">&#128190; Laga Tersimpan</a>
+          <span id="dataSourcePill" class="status-pill status-pill--checking" data-i18n="lobby.apiChecking">Memeriksa API...</span>
+        </div>
+      </nav>
 
       <header class="lobby-hero">
-        <div id="lobbyBrandLogo" class="lobby-brand-logo"></div>
+        <h1 class="lobby-title">FOOTBALL TYCOON <span class="text-gold">MONOPOLY</span></h1>
         <p class="lobby-subtitle" data-i18n="lobby.subtitle">
           Akuisisi klub top Indonesia &amp; Eropa, bangun fasilitas hingga Mega Stadion, menangkan lelang transfer, dan hadapi keputusan VAR.
         </p>
-        <div class="lobby-hero-actions">
-          <button id="btnOpenLeaderboardLobby" class="btn btn-outline" type="button">
-            <span data-i18n="lobby.hof">&#127942; Papan Juara</span>
-          </button>
-          <span id="dataSourcePill" class="status-pill status-pill--checking" data-i18n="lobby.apiChecking">Memeriksa API...</span>
-        </div>
       </header>
 
-      <div class="lobby-grid">
-        <!-- Left: Squad / Manager Lineup -->
-        <div class="panel-card lobby-lineup-card">
-          <div class="panel-header">
-            <div>
-              <h2 data-i18n="lobby.lineupTitle">Ruang Ganti Manajer</h2>
-              <p class="panel-sub" data-i18n="lobby.lineupSub">Pilih 2 hingga 4 pemilik klub (Manusia Lokal atau AI Bot)</p>
-            </div>
-            <div class="player-count-tabs" id="playerCountSelector" role="group" aria-label="Number of managers">
-              <button type="button" class="count-tab" data-count="2">2</button>
-              <button type="button" class="count-tab" data-count="3">3</button>
-              <button type="button" class="count-tab active" data-count="4">4</button>
-            </div>
+      <div class="lobby-deck-section">
+        <div class="lobby-deck-header">
+          <div>
+            <h2 data-i18n="lobby.lineupTitle">Ruang Ganti Manajer</h2>
+            <p class="panel-sub" data-i18n="lobby.lineupSub">Pilih 2 hingga 4 pemilik klub (Manusia Lokal atau AI Bot)</p>
           </div>
-
-          <div id="lobbyPlayerSlots" class="lobby-player-slots">
-            <!-- Populated dynamically by uiRenderer.js -->
+          <div class="player-count-tabs" id="playerCountSelector" role="group" aria-label="Number of managers">
+            <button type="button" class="count-tab" data-count="2">2</button>
+            <button type="button" class="count-tab" data-count="3">3</button>
+            <button type="button" class="count-tab active" data-count="4">4</button>
           </div>
         </div>
 
-        <!-- Right: Match Settings & Saved Matches -->
-        <div class="lobby-side-column">
-          <div class="panel-card">
-            <div class="panel-header">
-              <div>
-                <h2 data-i18n="lobby.rulesTitle">Aturan Kompetisi</h2>
-                <p class="panel-sub" data-i18n="lobby.rulesSub">Atur ekonomi pertandingan &amp; fitur mini-game</p>
-              </div>
-            </div>
+        <div id="lobbyPlayerSlots" class="lobby-fanned-deck">
+          <!-- Populated dynamically by uiRenderer.js -->
+        </div>
+      </div>
 
-            <div class="settings-form">
-              <label class="field-group">
-                <span class="field-label" data-i18n="lobby.matchTitleLabel">Nama Kompetisi</span>
-                <input id="inputMatchName" type="text" class="text-input" maxlength="60" value="Piala Tycoon Eropa & Nusantara" />
-              </label>
-
-              <label class="field-group">
-                <span class="field-label" data-i18n="lobby.budgetLabel">Modal Awal Transfer</span>
-                <select id="selectStartingCash" class="select-input">
-                  <option value="1200" data-i18n="lobby.budget1200">â‚¬1,200M (Anggaran Ketat FFP)</option>
-                  <option value="1500" selected data-i18n="lobby.budget1500">â‚¬1,500M (Klasik Resmi)</option>
-                  <option value="2000" data-i18n="lobby.budget2000">â‚¬2,000M (Sultan Tycoon)</option>
-                </select>
-              </label>
-
-              <label class="toggle-row">
-                <span>
-                  <strong data-i18n="lobby.jackpotTitle">Pot Jackpot Pra-Musim</strong>
-                  <small data-i18n="lobby.jackpotSub">Pajak &amp; denda terkumpul di petak 20 (Tur Pra-Musim)</small>
-                </span>
-                <input id="toggleJackpotPot" type="checkbox" checked />
-              </label>
-
-              <label class="toggle-row">
-                <span>
-                  <strong data-i18n="lobby.penaltyTitle">Mini-Game Adu Penalti</strong>
-                  <small data-i18n="lobby.penaltySub">Tantangan tendangan penalti interaktif di Tur &amp; Kartu Aksi</small>
-                </span>
-                <input id="togglePenaltyGame" type="checkbox" checked />
-              </label>
-
-              <label class="toggle-row">
-                <span>
-                  <strong data-i18n="lobby.curtainTitle">Tirai Privasi Pass-Device</strong>
-                  <small data-i18n="lobby.curtainSub">Tampilkan layar serah-terima antar giliran pemain lokal</small>
-                </span>
-                <input id="togglePassCurtain" type="checkbox" checked />
-              </label>
-
-              <label class="toggle-row">
-                <span>
-                  <strong data-i18n="lobby.soundTitle">Efek Audio Stadion</strong>
-                  <small data-i18n="lobby.soundSub">Sintesis peluit wasit, bunyi VAR &amp; kocokan dadu</small>
-                </span>
-                <input id="toggleLobbySound" type="checkbox" checked />
-              </label>
-
-              <button id="btnStartMatch" type="button" class="btn btn-primary btn-xl btn-block" data-i18n="lobby.startBtn">
-                &#9917; MULAI PERTANDINGAN
-              </button>
+      <div class="lobby-grid lobby-bottom-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="lobby.rulesTitle">Aturan Kompetisi</h2>
+              <p class="panel-sub" data-i18n="lobby.rulesSub">Atur ekonomi pertandingan &amp; fitur mini-game</p>
             </div>
           </div>
 
-          <div class="panel-card">
-            <div class="panel-header">
-              <div>
-                <h2 data-i18n="lobby.resumeTitle">Lanjutkan Laga Tersimpan</h2>
-                <p class="panel-sub" data-i18n="lobby.resumeSub">Tersinkron ke MySQL &amp; Cadangan Browser</p>
-              </div>
-              <button id="btnRefreshMatches" type="button" class="btn btn-ghost btn-sm" data-i18n="lobby.refreshBtn">Segarkan</button>
+          <div class="settings-form">
+            <label class="field-group">
+              <span class="field-label" data-i18n="lobby.matchTitleLabel">Nama Kompetisi</span>
+              <input id="inputMatchName" type="text" class="text-input" maxlength="60" value="Piala Tycoon Eropa & Nusantara" />
+            </label>
+
+            <label class="field-group">
+              <span class="field-label" data-i18n="lobby.budgetLabel">Modal Awal Transfer</span>
+              <select id="selectStartingCash" class="select-input">
+                <option value="1200" data-i18n="lobby.budget1200">&euro;1,200M (Anggaran Ketat FFP)</option>
+                <option value="1500" selected data-i18n="lobby.budget1500">&euro;1,500M (Klasik Resmi)</option>
+                <option value="2000" data-i18n="lobby.budget2000">&euro;2,000M (Sultan Tycoon)</option>
+              </select>
+            </label>
+
+            <label class="toggle-row">
+              <span>
+                <strong data-i18n="lobby.jackpotTitle">Pot Jackpot Pra-Musim</strong>
+                <small data-i18n="lobby.jackpotSub">Pajak &amp; denda terkumpul di petak 20 (Tur Pra-Musim)</small>
+              </span>
+              <input id="toggleJackpotPot" type="checkbox" checked />
+            </label>
+
+            <label class="toggle-row">
+              <span>
+                <strong data-i18n="lobby.penaltyTitle">Mini-Game Adu Penalti</strong>
+                <small data-i18n="lobby.penaltySub">Tantangan tendangan penalti interaktif di Tur &amp; Kartu Aksi</small>
+              </span>
+              <input id="togglePenaltyGame" type="checkbox" checked />
+            </label>
+
+            <label class="toggle-row">
+              <span>
+                <strong data-i18n="lobby.curtainTitle">Tirai Privasi Pass-Device</strong>
+                <small data-i18n="lobby.curtainSub">Tampilkan layar serah-terima antar giliran pemain lokal</small>
+              </span>
+              <input id="togglePassCurtain" type="checkbox" checked />
+            </label>
+
+            <label class="toggle-row">
+              <span>
+                <strong data-i18n="lobby.soundTitle">Efek Audio Stadion</strong>
+                <small data-i18n="lobby.soundSub">Sintesis peluit wasit, bunyi VAR &amp; kocokan dadu</small>
+              </span>
+              <input id="toggleLobbySound" type="checkbox" checked />
+            </label>
+
+            <button id="btnStartMatch" type="button" class="btn btn-primary btn-xl btn-block" data-i18n="lobby.startBtn">
+              &#9917; MULAI PERTANDINGAN
+            </button>
+          </div>
+        </div>
+
+        <div id="savedMatchesCard" class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="lobby.resumeTitle">Lanjutkan Laga Tersimpan</h2>
+              <p class="panel-sub" data-i18n="lobby.resumeSub">Tersinkron ke MySQL &amp; Cadangan Browser</p>
             </div>
-            <div id="savedMatchesList" class="saved-matches-list">
-              <p class="muted-empty" data-i18n="lobby.noSaved">Belum ada laga tersimpan.</p>
-            </div>
+            <button id="btnRefreshMatches" type="button" class="btn btn-ghost btn-sm" data-i18n="lobby.refreshBtn">Segarkan</button>
+          </div>
+          <div id="savedMatchesList" class="saved-matches-list">
+            <p class="muted-empty" data-i18n="lobby.noSaved">Belum ada laga tersimpan.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- VIEW 2: MAIN STADIUM BOARD ARENA                                    -->
+    <!-- VIEW 2: MAIN STADIUM BOARD ARENA (2D Hand-Drawn Cartoon Style)      -->
     <!-- =================================================================== -->
     <section id="gameView" class="game-view hidden">
-      <!-- Top Broadcast Header + Live News Ticker -->
       <header class="broadcast-bar">
         <div class="broadcast-brand">
           <div id="hudBrandLogo" class="hud-brand-logo"></div>
@@ -174,18 +173,14 @@
         </div>
       </header>
 
-      <!-- Main 3-Zone Game Arena -->
       <main class="arena-layout">
-        <!-- Left Sidebar: Manager Cards & Turn Controls -->
         <aside class="arena-sidebar arena-sidebar--left">
           <div class="panel-card compact-card">
             <div class="panel-header-sm">
               <h3 data-i18n="hud.directors">Pemilik Klub</h3>
               <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
             </div>
-            <div id="playersPanel" class="players-panel">
-              <!-- Rendered dynamically -->
-            </div>
+            <div id="playersPanel" class="players-panel"></div>
           </div>
 
           <div class="panel-card compact-card action-dock">
@@ -198,7 +193,7 @@
                 &#127922; Lempar Dadu Laga
               </button>
               <div id="jailActionsRow" class="jail-actions hidden">
-                <button id="btnPayBail" type="button" class="btn btn-warning btn-sm" data-i18n="hud.payBail">Bayar Denda â‚¬50M</button>
+                <button id="btnPayBail" type="button" class="btn btn-warning btn-sm" data-i18n="hud.payBail">Bayar Denda &euro;50M</button>
                 <button id="btnUseAppeal" type="button" class="btn btn-accent btn-sm hidden" data-i18n="hud.useAppeal">Pakai Kartu Banding</button>
               </div>
               <div class="action-grid-2">
@@ -212,10 +207,8 @@
           </div>
         </aside>
 
-        <!-- Center: 11x11 CSS Grid Monopoly Board -->
         <section class="board-stage" aria-label="Football Monopoly Board">
           <div id="monopolyBoard" class="monopoly-board">
-            <!-- 40 .board-tile elements injected here + center pitch -->
             <div class="board-center">
               <div class="pitch-floodlights" aria-hidden="true"></div>
               <div class="pitch-markings">
@@ -226,7 +219,7 @@
               <div class="center-top-strip">
                 <div class="jackpot-box">
                   <span class="jackpot-label" data-i18n="center.potLabel">POT PRA-MUSIM</span>
-                  <strong id="jackpotAmount" class="jackpot-value">â‚¬100M</strong>
+                  <strong id="jackpotAmount" class="jackpot-value">&euro;100M</strong>
                 </div>
                 <div id="centerBrandLogo" class="center-brand-logo"></div>
               </div>
@@ -277,7 +270,6 @@
           </div>
         </section>
 
-        <!-- Right Sidebar: Tile Inspector & Match Commentary -->
         <aside class="arena-sidebar arena-sidebar--right">
           <div class="panel-card compact-card">
             <div class="panel-header-sm">
@@ -294,17 +286,13 @@
               <h3 data-i18n="hud.commentaryTitle">Komentar Laga</h3>
               <span class="live-badge" data-i18n="hud.liveBadge">LANGSUNG</span>
             </div>
-            <div id="matchLogFeed" class="match-log-feed">
-              <!-- Commentary items injected dynamically -->
-            </div>
+            <div id="matchLogFeed" class="match-log-feed"></div>
           </div>
         </aside>
       </main>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- PASS-AND-PLAY DEVICE HANDOFF CURTAIN                                -->
-    <!-- =================================================================== -->
+    <!-- PASS-AND-PLAY DEVICE HANDOFF CURTAIN -->
     <div id="passDeviceCurtain" class="pass-curtain hidden" role="dialog" aria-modal="true">
       <div class="curtain-card">
         <span class="curtain-kicker">PASS-AND-PLAY HANDOFF</span>
@@ -317,9 +305,7 @@
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: CLUB OWNERSHIP CERTIFICATE / PORTFOLIO                       -->
-    <!-- =================================================================== -->
+    <!-- MODAL: CLUB OWNERSHIP CERTIFICATE / PORTFOLIO -->
     <div id="certificateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-lg">
         <button type="button" class="modal-close" data-close-modal="certificateModal" aria-label="Close">&times;</button>
@@ -327,18 +313,14 @@
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: LIVE TRANSFER AUCTION                                        -->
-    <!-- =================================================================== -->
+    <!-- MODAL: LIVE TRANSFER AUCTION -->
     <div id="auctionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-md">
         <div id="auctionModalBody"></div>
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: TRANSFER TRADE NEGOTIATION                                   -->
-    <!-- =================================================================== -->
+    <!-- MODAL: TRANSFER TRADE & SCOUT PACK HUB -->
     <div id="tradeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-lg">
         <button type="button" class="modal-close" data-close-modal="tradeModal" aria-label="Close">&times;</button>
@@ -346,36 +328,28 @@
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: EVENT CARD REVEAL (VAR / DRESSING ROOM)                      -->
-    <!-- =================================================================== -->
+    <!-- MODAL: EVENT CARD REVEAL (VAR / DRESSING ROOM) -->
     <div id="eventCardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-sm">
         <div id="eventCardModalBody"></div>
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: PENALTY SHOOTOUT MINI-GAME                                   -->
-    <!-- =================================================================== -->
+    <!-- MODAL: PENALTY SHOOTOUT MINI-GAME -->
     <div id="penaltyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-md">
         <div id="penaltyModalBody"></div>
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: MINI-GAMES & GAMBLING EVENTS                                 -->
-    <!-- =================================================================== -->
+    <!-- MODAL: MINI-GAMES & GAMBLING EVENTS -->
     <div id="miniGameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-md">
         <div id="miniGameModalBody"></div>
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: HALL OF FAME LEADERBOARD                                     -->
-    <!-- =================================================================== -->
+    <!-- MODAL: HALL OF FAME LEADERBOARD -->
     <div id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-lg">
         <button type="button" class="modal-close" data-close-modal="leaderboardModal" aria-label="Close">&times;</button>
@@ -387,9 +361,7 @@
       </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- MODAL: VICTORY TROPHY CEREMONY                                      -->
-    <!-- =================================================================== -->
+    <!-- MODAL: VICTORY TROPHY CEREMONY -->
     <div id="victoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-dialog modal-md">
         <div id="victoryModalBody"></div>
@@ -403,4 +375,3 @@
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
-

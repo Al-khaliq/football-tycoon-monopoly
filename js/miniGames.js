@@ -13,6 +13,11 @@ import {
   decideBotBlindAuctionBid,
   decideBotFreeKickMarker,
 } from './botAI.js';
+import {
+  renderCartoonKeeperSvg,
+  renderCartoonPackSvg,
+  renderCartoonRefereeSvg,
+} from './cartoonArt.js';
 import { renderClubCrestSvg } from './clubCrests.js';
 import { getLocalizedTile, t } from './i18n.js';
 import { soundFX } from './soundFX.js';
@@ -119,7 +124,7 @@ export function renderMysteryScoutTab({ container, engine, player, onComplete })
     </p>
     <div class="pack-grid">
       <div class="pack-card pack-card--silver">
-        <div class="pack-emblem">🥈</div>
+        <div class="pack-emblem">${renderCartoonPackSvg('silver', 58)}</div>
         <h3 style="margin:0; font-family:var(--font-display);">${escapeHtml(t('scout.silverTitle'))}</h3>
         <small style="color:#cbd5e1;">${escapeHtml(t('scout.silverDesc'))}</small>
         <button type="button" class="btn btn-outline btn-block btn-open-pack" data-tier="silver" ${player.cash < 100 ? 'disabled' : ''}>
@@ -128,7 +133,7 @@ export function renderMysteryScoutTab({ container, engine, player, onComplete })
       </div>
 
       <div class="pack-card pack-card--gold">
-        <div class="pack-emblem">🏆</div>
+        <div class="pack-emblem">${renderCartoonPackSvg('gold', 58)}</div>
         <h3 style="margin:0; font-family:var(--font-display); color:#fde047;">${escapeHtml(t('scout.goldTitle'))}</h3>
         <small style="color:#fef3c7;">${escapeHtml(t('scout.goldDesc'))}</small>
         <button type="button" class="btn btn-warning btn-block btn-open-pack" data-tier="gold" ${player.cash < 250 ? 'disabled' : ''}>
@@ -204,7 +209,10 @@ export function openVarRouletteModal({ player, mode, amount, title }) {
 
     body.innerHTML = `
       <div class="roulette-stage">
-        <h2 style="margin:0; font-family:var(--font-display); font-size:1.6rem;">${escapeHtml(t('varGamble.title'))}</h2>
+        <div class="cartoon-sprite-row">
+          ${renderCartoonRefereeSvg(isTax ? 'var' : 'red_card', 58)}
+          <h2 style="margin:0; font-family:var(--font-display); font-size:1.6rem;">${escapeHtml(t('varGamble.title'))}</h2>
+        </div>
         <p style="margin:0; color:var(--text-secondary); font-size:0.9rem;">
           ${escapeHtml(isTax ? t('varGamble.taxDesc', { title, amt: amount }) : t('varGamble.jailDesc', { title }))}
         </p>
@@ -509,7 +517,7 @@ export function openSuddenDeathPenaltyModal({ shooter, owner, tile, rent, passCu
               <span style="position:absolute; left:${ballLeft}; top:18px; transform:translateX(-50%); font-size:1.9rem;">⚽</span>
             </div>
           </div>
-          <div class="penalty-keeper" style="left:${keeperLeft}; bottom:22px;">🧤</div>
+          <div class="penalty-keeper" style="left:${keeperLeft}; bottom:18px;">${renderCartoonKeeperSvg(52)}</div>
         </div>
         <div class="dice-result-badge" style="text-align:center;">
           ${escapeHtml(scored ? t('sdPenalty.goalResult') : t('sdPenalty.savedResult', { amt: penaltyAmt, owner: owner.name }))}

@@ -12,21 +12,21 @@ export const UPGRADE_TIER_LABELS = [
 ];
 
 export const TOKEN_CATALOG = [
-  { id: 'trophy', label: 'Champions Trophy' },
-  { id: 'boot', label: 'Golden Boot' },
-  { id: 'ball', label: 'Match Ball' },
-  { id: 'board', label: 'Tactical Board' },
-  { id: 'whistle', label: 'Referee Whistle' },
-  { id: 'crown', label: 'Club Crown' },
+  { id: 'tactical_boss', label: 'Tactical Boss' },
+  { id: 'wonderkid', label: 'Wonderkid Striker' },
+  { id: 'giant_keeper', label: 'Giant Goalkeeper' },
+  { id: 'hairdryer_legend', label: 'Hairdryer Legend' },
+  { id: 'robo_coach', label: 'Robo-Coach AI' },
+  { id: 'cyber_tactician', label: 'Cyber Tactician' },
 ];
 
 export const TEAM_COLORS = [
-  '#10b981', // Emerald
-  '#3b82f6', // Royal Blue
+  '#a855f7', // Vibrant Purple
   '#ef4444', // Crimson Red
+  '#38bdf8', // Sky Blue
+  '#10b981', // Emerald Green
   '#f59e0b', // Amber Gold
-  '#a855f7', // Violet
-  '#06b6d4', // Cyan
+  '#ec4899', // Hot Pink
 ];
 
 export const LEAGUE_GROUPS = {

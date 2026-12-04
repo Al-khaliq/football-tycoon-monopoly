@@ -29,8 +29,8 @@ let playerCount = 4;
 const lobbySlots = [
   { name: 'Manajer Utama', type: 'human', difficulty: 'Normal', token: TOKEN_CATALOG[0].id, color: TEAM_COLORS[0] },
   { name: 'Coach Sterling', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[1].id, color: TEAM_COLORS[1] },
-  { name: 'Taktisi Nusantara', type: 'bot', difficulty: 'Normal', token: TOKEN_CATALOG[2].id, color: TEAM_COLORS[2] },
-  { name: 'Direktur AI', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[3].id, color: TEAM_COLORS[3] },
+  { name: 'Taktisi Nusantara', type: 'bot', difficulty: 'Normal', token: TOKEN_CATALOG[4].id, color: TEAM_COLORS[2] },
+  { name: 'Direktur AI', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[5].id, color: TEAM_COLORS[3] },
 ];
 
 function getLocalMatches() {
@@ -268,6 +268,7 @@ function createEngine() {
       onStateChange: () => ui.renderGameState(engine, handlers),
       onAnimateDice: (dice) => ui.animateDice(dice),
       onStepHop: ({ position }) => ui.pulseTileHop(position),
+      onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),
       onShowEventCard: (payload) => ui.showEventCardModal(payload),
       onOpenPenalty: (payload) => ui.openPenaltyModal(payload),
       onOpenVarRoulette: (payload) => openVarRouletteModal(payload),

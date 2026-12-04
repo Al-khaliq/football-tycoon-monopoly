@@ -3,35 +3,39 @@
    ========================================================================== */
 
 :root {
-  --bg-stadium: #070d16;
-  --bg-surface: #0e1726;
-  --bg-elevated: #152236;
-  --bg-glass: rgba(15, 25, 42, 0.88);
-  --border-subtle: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(148, 163, 184, 0.34);
+  --bg-stadium: #121318;
+  --bg-surface: #181c28;
+  --bg-elevated: #212838;
+  --bg-glass: #1a2234;
+  --ink-outline: #1E293B;
+  --border-subtle: rgba(148, 163, 184, 0.22);
+  --border-strong: #1E293B;
 
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
 
   --emerald: #10b981;
   --emerald-dark: #059669;
-  --pitch-dark: #0b4628;
-  --pitch-light: #0f5732;
+  --pitch-dark: #0e5a31;
+  --pitch-light: #157540;
   --gold: #f59e0b;
   --gold-bright: #fbbf24;
   --crimson: #ef4444;
   --sky: #38bdf8;
   --indigo: #6366f1;
 
-  --font-display: 'Barlow Condensed', system-ui, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Lilita One', 'Fredoka', cursive, sans-serif;
+  --font-ui: 'Fredoka', 'Nunito', sans-serif;
+  --font-sans: 'Nunito', 'Fredoka', system-ui, sans-serif;
+  --font-mono: 'Fredoka', 'JetBrains Mono', monospace;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --radius-sm: 14px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
+  --shadow-cartoon: 4px 4px 0px #1E293B;
+  --shadow-cartoon-lg: 6px 6px 0px #1E293B;
+  --shadow-card: 5px 5px 0px #1E293B;
   --shadow-glow: 0 0 28px rgba(16, 185, 129, 0.22);
 }
 
@@ -43,12 +47,14 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.14), transparent 42%),
-    radial-gradient(circle at 80% 10%, rgba(56, 189, 248, 0.12), transparent 38%),
-    var(--bg-stadium);
+  background-color: #121318;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-weight: 700;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
@@ -62,89 +68,95 @@ html, body {
 }
 
 /* ==========================================================================
-   Buttons & Inputs
+   2D Cartoon Buttons & Inputs (Thick Ink Outlines & Squash-and-Stretch)
    ========================================================================== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border: 2.5px solid #1E293B;
+  border-radius: 16px;
   padding: 10px 16px;
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  text-decoration: none;
+  box-shadow: 4px 4px 0px #1E293B;
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, box-shadow 0.12s ease, opacity 0.18s ease;
   color: var(--text-primary);
   background: var(--bg-elevated);
 }
 
 .btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translate(-1px, -2px);
+  box-shadow: 5px 6px 0px #1E293B;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translate(2px, 2px) scale(0.98, 0.95);
+  box-shadow: 1px 1px 0px #1E293B;
 }
 
 .btn:disabled {
-  opacity: 0.42;
+  opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: 2px 2px 0px #1E293B;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
-  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+  background: linear-gradient(180deg, #34d399, #10b981);
+  color: #052e16;
 }
 
 .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.42);
+  background: linear-gradient(180deg, #6ee7b7, #10b981);
 }
 
 .btn-success {
-  background: linear-gradient(135deg, #22c55e, #15803d);
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #052e16;
 }
 
 .btn-warning {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #0f172a;
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #1e293b;
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  background: linear-gradient(180deg, #fb7185, #ef4444);
+  color: #ffffff;
 }
 
 .btn-accent {
-  background: linear-gradient(135deg, #38bdf8, #0284c7);
-  color: #07111e;
+  background: linear-gradient(180deg, #7dd3fc, #0ea5e9);
+  color: #0f172a;
 }
 
 .btn-outline {
-  background: rgba(15, 23, 42, 0.65);
-  border-color: var(--border-strong);
+  background: #1e293b;
+  color: #f8fafc;
 }
 
 .btn-outline:hover:not(:disabled) {
-  border-color: var(--emerald);
-  background: rgba(16, 185, 129, 0.12);
+  background: #334155;
 }
 
 .btn-ghost {
-  background: transparent;
-  border-color: var(--border-subtle);
-  color: var(--text-secondary);
+  background: #273247;
+  color: #e2e8f0;
 }
 
 .btn-ghost:hover:not(:disabled) {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.06);
+  background: #334155;
 }
 
 .btn-sm {
-  padding: 6px 11px;
+  padding: 6px 12px;
   font-size: 0.8rem;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0px #1E293B;
 }
 
 .btn-lg {
@@ -154,7 +166,7 @@ html, body {
 
 .btn-xl {
   padding: 14px 24px;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-family: var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -167,37 +179,39 @@ html, body {
 .text-input,
 .select-input {
   width: 100%;
-  background: rgba(7, 13, 22, 0.8);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.86);
+  border: 2.5px solid #1E293B;
+  border-radius: 14px;
   color: var(--text-primary);
   padding: 9px 12px;
   font-family: var(--font-sans);
   font-size: 0.9rem;
+  font-weight: 700;
   outline: none;
-  transition: border-color 0.18s ease;
+  box-shadow: 2px 2px 0px rgba(30, 41, 59, 0.8);
+  transition: border-color 0.18s ease, transform 0.12s ease;
 }
 
 .text-input:focus,
 .select-input:focus {
-  border-color: var(--emerald);
+  border-color: var(--gold-bright);
 }
 
 /* ==========================================================================
-   Shared Cards & Pills
+   Shared Cartoon Cards & Pills
    ========================================================================== */
 .panel-card {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  background: #1a2336;
+  border: 3px solid #1E293B;
+  border-radius: 22px;
   padding: 20px;
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(12px);
+  box-shadow: 5px 5px 0px #1E293B;
 }
 
 .compact-card {
-  border-radius: var(--radius-md);
+  border-radius: 18px;
   padding: 14px;
+  box-shadow: 4px 4px 0px #1E293B;
 }
 
 .panel-header {
@@ -263,45 +277,59 @@ html, body {
 }
 
 /* ==========================================================================
-   Lobby View
+   Lobby View: Dark Grid (#121318) & Fanned-Out Vibrant Gradient Cards
    ========================================================================== */
 .lobby-view {
-  max-width: 1260px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 20px 48px;
+  padding: 18px 20px 56px;
 }
 
-.lobby-topbar {
+.lobby-navbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  padding: 10px 16px;
+  margin-bottom: 24px;
+  background: rgba(24, 26, 36, 0.92);
+  border: 2.5px solid #2e3346;
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.lobby-nav-left,
+.lobby-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .lobby-brand-logo {
   display: flex;
-  justify-content: center;
-  margin: 4px 0 8px;
+  align-items: center;
 }
 
 .lang-switcher {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(7, 13, 22, 0.9);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  background: #0f172a;
+  border: 2.5px solid #1E293B;
+  box-shadow: 3px 3px 0px #1E293B;
 }
 
 .lang-pill-btn {
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.74rem;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
@@ -310,7 +338,7 @@ html, body {
 }
 
 .lang-pill-btn.active {
-  background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+  background: linear-gradient(180deg, #34d399, #10b981);
   color: #032516;
 }
 
@@ -331,21 +359,22 @@ html, body {
 
 .lobby-hero {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .lobby-badge-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.16);
+  border: 2px solid rgba(16, 185, 129, 0.45);
   color: #6ee7b7;
-  font-size: 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
 }
 
 .pulse-dot {
@@ -357,80 +386,122 @@ html, body {
 }
 
 .lobby-title {
-  margin: 12px 0 8px;
+  margin: 6px 0 8px;
   font-family: var(--font-display);
-  font-size: clamp(2.3rem, 5vw, 3.6rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1;
+  font-size: clamp(2.4rem, 5.2vw, 3.8rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.02;
+  text-shadow: 4px 4px 0px #1E293B;
 }
 
 .lobby-subtitle {
   max-width: 680px;
-  margin: 0 auto 18px;
-  color: var(--text-secondary);
-  font-size: 0.98rem;
+  margin: 0 auto;
+  color: #cbd5e1;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-.lobby-hero-actions {
+/* Fanned-Out Vibrant Deck Section */
+.lobby-deck-section {
+  margin-bottom: 26px;
+}
+
+.lobby-deck-header {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 
-.lobby-grid {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 20px;
-  align-items: start;
+.lobby-deck-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: 0.03em;
 }
 
-.lobby-side-column {
+.lobby-fanned-deck {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.player-count-tabs {
-  display: inline-flex;
-  background: rgba(7, 13, 22, 0.85);
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-}
-
-.count-tab {
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.count-tab.active {
-  background: var(--emerald);
-  color: #052e16;
-}
-
-.lobby-player-slots {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: center;
+  align-items: stretch;
   gap: 14px;
+  padding: 46px 12px 18px;
 }
 
 .player-slot-card {
-  background: rgba(7, 13, 22, 0.72);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px;
+  flex: 1 1 0;
+  max-width: 280px;
+  position: relative;
+  border: 3px solid #1E293B;
+  border-radius: 22px;
+  padding: 14px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+  box-shadow: 6px 6px 0px #1E293B;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+}
+
+/* 4 Vibrant Gradient Cards: Purple, Crimson Red, Sky Blue, Emerald Green */
+.player-slot-card--0 {
+  background: linear-gradient(160deg, #9333ea 0%, #6b21a8 100%);
+  transform: rotate(-3.2deg) translateY(8px);
+}
+
+.player-slot-card--1 {
+  background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+  transform: rotate(-1.1deg) translateY(0px);
+}
+
+.player-slot-card--2 {
+  background: linear-gradient(160deg, #0ea5e9 0%, #0369a1 100%);
+  transform: rotate(1.1deg) translateY(0px);
+}
+
+.player-slot-card--3 {
+  background: linear-gradient(160deg, #10b981 0%, #047857 100%);
+  transform: rotate(3.2deg) translateY(8px);
+}
+
+.player-slot-card:hover {
+  z-index: 12;
+  transform: translateY(-14px) rotate(0deg) scale(1.03);
+  box-shadow: 9px 12px 0px #1E293B;
+}
+
+.slot-avatar-pop {
+  margin: -48px auto 2px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #1E293B;
+  box-shadow: 4px 4px 0px #1E293B;
+  display: grid;
+  place-items: center;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.player-slot-card:hover .slot-avatar-pop {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.player-slot-card .text-input,
+.player-slot-card .select-input {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: #1E293B;
+  color: #ffffff;
+}
+
+.lobby-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+  align-items: start;
 }
 
 .slot-top-row {
@@ -589,10 +660,11 @@ html, body {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 14px;
-  background: rgba(11, 19, 32, 0.94);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  background: #1a2336;
+  border: 3px solid #1E293B;
+  border-radius: 20px;
   padding: 8px 14px;
+  box-shadow: 4px 4px 0px #1E293B;
 }
 
 .broadcast-brand {
@@ -725,15 +797,21 @@ html, body {
 .player-card {
   position: relative;
   padding: 10px 11px;
-  border-radius: 10px;
-  background: rgba(7, 13, 22, 0.72);
-  border: 1px solid var(--border-subtle);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  border-radius: 16px;
+  background: #131c2e;
+  border: 2.5px solid #1E293B;
+  box-shadow: 3px 3px 0px #1E293B;
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.player-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 5px 0px #1E293B;
 }
 
 .player-card.active-turn {
   border-color: var(--emerald);
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4), 0 8px 18px rgba(16, 185, 129, 0.16);
+  box-shadow: 4px 4px 0px #065f46, 0 0 18px rgba(16, 185, 129, 0.28);
 }
 
 .player-card.bankrupt {
@@ -918,10 +996,11 @@ html, body {
    Club Ownership Certificate (Inspector + Modal)
    ========================================================================== */
 .certificate-card {
-  background: linear-gradient(180deg, #0f1b2e, #0a1220);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #1b2740, #11192b);
+  border: 3px solid #1E293B;
+  border-radius: 18px;
   overflow: hidden;
+  box-shadow: 4px 4px 0px #1E293B;
 }
 
 .certificate-banner {
@@ -1034,11 +1113,11 @@ html, body {
   width: 100%;
   max-height: 92vh;
   overflow-y: auto;
-  background: #0e1828;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  background: #172136;
+  border: 3px solid #1E293B;
+  border-radius: 22px;
   padding: 22px;
-  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+  box-shadow: 6px 6px 0px #1E293B;
 }
 
 .modal-sm { max-width: 440px; }
@@ -1334,6 +1413,22 @@ html, body {
   }
 }
 
+@media (max-width: 1020px) {
+  .lobby-fanned-deck {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px 14px;
+    padding: 46px 6px 12px;
+  }
+  .player-slot-card {
+    max-width: none;
+    transform: rotate(0deg) !important;
+  }
+  .lobby-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 920px) {
   .lobby-grid {
     grid-template-columns: 1fr;
@@ -1348,8 +1443,13 @@ html, body {
   .arena-sidebar--right {
     grid-template-columns: 1fr;
   }
-  .lobby-player-slots,
   .trade-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .lobby-fanned-deck {
     grid-template-columns: 1fr;
   }
 }

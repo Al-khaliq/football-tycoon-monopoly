@@ -5,6 +5,11 @@
  */
 
 import { getTileGridPosition, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
+import {
+  renderCartoonAvatarSvg,
+  renderCartoonBuildingSvg,
+  renderCartoonKeeperSvg,
+} from './cartoonArt.js';
 import { renderBrandLogoSvg, renderClubCrestSvg } from './clubCrests.js';
 import {
   formatLogEntry,
@@ -72,17 +77,7 @@ export function getCardSentiment(card) {
 }
 
 export function renderTokenSvg(tokenId, size = 16) {
-  const s = Number(size);
-  const paths = {
-    trophy: '<path fill="currentColor" d="M7 4h10v3a5 5 0 0 1-4 4.9V15h3v2H8v-2h3v-3.1A5 5 0 0 1 7 7V4Zm-3 1h2v3a3 3 0 0 1-2-2.8V5Zm14 0h2v.2A3 3 0 0 1 18 8V5ZM6 19h12v2H6v-2Z"/>',
-    boot: '<path fill="currentColor" d="M4 13c0-1.5 1-2.6 2.4-2.8L9 9.8V5h4l1.5 4.2 3.8 1.5c1 .4 1.7 1.3 1.7 2.4V16H4v-3Zm2 4h2v2H6v-2Zm5 0h2v2h-2v-2Zm5 0h2v2h-2v-2Z"/>',
-    ball: '<path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 3.2 3.1 2.2-1.2 3.6h-3.8L8.9 7.4 12 5.2Zm-6.6 5 2.1 1.6-1 3.3-2.5-.6a7.9 7.9 0 0 1 1.4-4.3Zm2.3 7.5 1.8-2.2h5l1.8 2.2a8 8 0 0 1-8.6 0Zm9.9-3.2-2.5.6-1-3.3 2.1-1.6a7.9 7.9 0 0 1 1.4 4.3Z"/>',
-    board: '<path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 4v10h10V7H7Zm2 2h3v2H9V9Zm4 4h2v2h-2v-2Z"/>',
-    whistle: '<path fill="currentColor" d="M14 6a6 6 0 1 0 5.6 8.1H22V10h-4.4A6 6 0 0 0 14 6Zm0 3a3 3 0 1 1-3 3 3 3 0 0 1 3-3Z"/>',
-    crown: '<path fill="currentColor" d="M3 18h18v2H3v-2Zm0-2L5 7l4.5 4L12 5l2.5 6L19 7l2 9H3Z"/>',
-  };
-  const body = paths[tokenId] || paths.trophy;
-  return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  return renderCartoonAvatarSvg(tokenId, size);
 }
 
 function getSpecialTileIcon(tile) {
@@ -162,6 +157,7 @@ export class UIRenderer {
     this.tileElements = new Map();
     this.lastPlayerCash = new Map();
     this._activeCashDeltas = new Map();
+    this._activeSpeechBubbles = new Map();
     this._confettiRaf = null;
 
     this.renderBrandLogos();
@@ -208,6 +204,14 @@ export class UIRenderer {
   resetCashTracker() {
     this.lastPlayerCash.clear();
     this._activeCashDeltas.clear();
+    this._activeSpeechBubbles.clear();
+  }
+
+  triggerSpeechBubble(playerId, bubbleKey) {
+    this._activeSpeechBubbles.set(playerId, {
+      key: bubbleKey,
+      expiresAt: Date.now() + 1850,
+    });
   }
 
   setDataSourceStatus(source) {
@@ -300,7 +304,7 @@ export class UIRenderer {
     this.el.lobbyPlayerSlots.innerHTML = slots
       .map((slot, idx) => {
         const tokenOptions = TOKEN_CATALOG.map(
-          (tok) => `<option value="${tok.id}" ${slot.token === tok.id ? 'selected' : ''}>${escapeHtml(t(`token.${tok.id}`))}</option>`
+          (tok) => `<option value="${tok.id}" ${slot.token === tok.id ? 'selected' : ''}>${escapeHtml(t(`avatar.${tok.id}`))}</option>`
         ).join('');
 
         const swatches = TEAM_COLORS.map(
@@ -317,11 +321,14 @@ export class UIRenderer {
         ).join('');
 
         return `
-          <div class="player-slot-card">
+          <div class="player-slot-card player-slot-card--${idx}">
+            <div class="slot-avatar-pop" style="background:${slot.color};">
+              ${renderCartoonAvatarSvg(slot.token, 66)}
+            </div>
             <div class="slot-top-row">
-              <span class="slot-badge-label">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
+              <span class="slot-badge-label" style="color:#ffffff;">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
               <span class="slot-token-preview" style="background:${slot.color}; color:#ffffff;">
-                ${renderTokenSvg(slot.token, 18)}
+                ${renderTokenSvg(slot.token, 22)}
               </span>
             </div>
 
@@ -654,8 +661,8 @@ export class UIRenderer {
 
         if (bottomMeta) {
           const upg = asset.upgrades || 0;
-          const starsHtml = upg > 0
-            ? `<span class="tile-upgrade-stars ${upg === 5 ? 'tile-upgrade-stars--mega' : ''}" title="${escapeHtml(getLocalizedUpgradeLabel(upg))}">${'★'.repeat(upg)}</span>`
+          const buildingHtml = upg > 0
+            ? `<span class="tile-building-wrap" title="${escapeHtml(getLocalizedUpgradeLabel(upg))}">${renderCartoonBuildingSvg(upg, 20)}</span>`
             : '';
 
           const rentMeta = engine.getTileDisplayRent(tile, asset);
@@ -669,7 +676,7 @@ export class UIRenderer {
             rentHtml = `<span class="tile-price">€${tile.purchase_price}M</span>`;
           }
 
-          bottomMeta.innerHTML = `${starsHtml}${rentHtml}`;
+          bottomMeta.innerHTML = `${buildingHtml}${rentHtml}`;
         }
       } else {
         tileEl.classList.remove('tile-owned', 'tile-owner-highlight');
@@ -696,17 +703,25 @@ export class UIRenderer {
         }
       }
 
-      // Tokens
+      // Tokens + Comic Speech Bubbles
       const tray = tileEl.querySelector('.tile-tokens-tray');
       const herePlayers = state.players.filter((p) => !p.bankrupt && p.position === tile.position);
       tray.innerHTML = herePlayers
-        .map(
-          (p) => `
-          <span class="board-token" style="background:${p.color}; color:#fff;" title="${escapeHtml(p.name)}">
-            ${renderTokenSvg(p.token, 13)}
-          </span>
-        `
-        )
+        .map((p) => {
+          const bubble = this._activeSpeechBubbles.get(p.id);
+          let bubbleHtml = '';
+          if (bubble && bubble.expiresAt > nowMs) {
+            bubbleHtml = `<span class="token-speech-bubble">${escapeHtml(t(bubble.key))}</span>`;
+          } else if (bubble) {
+            this._activeSpeechBubbles.delete(p.id);
+          }
+          return `
+            <span class="board-token" style="position:relative; background:${p.color}; color:#fff;" title="${escapeHtml(p.name)}">
+              ${bubbleHtml}
+              ${renderTokenSvg(p.token, 19)}
+            </span>
+          `;
+        })
         .join('');
     }
 
@@ -1262,20 +1277,26 @@ export class UIRenderer {
                 </div>
               </div>
 
-              <!-- Card Front (Revealed at rotateY(180deg)) -->
-              <div class="card-face card-face--front">
+              <!-- Card Front (Illustrated Tactical Clipboard / Parchment + Comic Banner) -->
+              <div class="card-face card-face--front card-face--clipboard">
                 <div class="card-front-header card-header--${sentiment}">
-                  <span class="event-card-kicker" style="margin-bottom:4px;">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
-                  <h2 style="margin:2px 0 0; font-family:var(--font-display); font-size:1.55rem; color:#fff;">${escapeHtml(locCard.title)}</h2>
+                  <div class="card-clipboard-clip"></div>
+                  <div class="comic-banner-tag ${sentiment === 'positive' ? 'comic-banner--great' : sentiment === 'negative' ? 'comic-banner--foul' : 'comic-banner--bonus'}">
+                    ${escapeHtml(sentiment === 'positive' ? t('comic.great') : sentiment === 'negative' ? t('comic.foul') : t('comic.bonus'))}
+                  </div>
+                  <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.06em; color:#fef08a;">
+                    ${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}
+                  </div>
+                  <h2 style="margin:2px 0 0; font-family:var(--font-display); font-size:1.5rem; color:#fff;">${escapeHtml(locCard.title)}</h2>
                 </div>
                 <div class="card-front-body">
-                  <p style="color:#e2e8f0; margin:0 0 16px; font-size:0.95rem;">${escapeHtml(locCard.description)}</p>
+                  <p style="color:#1E293B; margin:0 0 16px; font-size:0.95rem; font-weight:800;">${escapeHtml(locCard.description)}</p>
                   <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
                     ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
                   </button>
                   ${isBot ? `
                     <div class="bot-countdown-wrap">
-                      <span class="muted-hint">${escapeHtml(t('event.botTimer'))}</span>
+                      <span style="color:#475569; font-size:0.78rem; font-weight:800;">${escapeHtml(t('event.botTimer'))}</span>
                       <div class="bot-countdown-track">
                         <div id="botCountdownFill" class="bot-countdown-fill"></div>
                       </div>
@@ -1367,7 +1388,7 @@ export class UIRenderer {
               )
               .join('')}
           </div>
-          <div id="penaltyKeeper" class="penalty-keeper">🧤</div>
+          <div id="penaltyKeeper" class="penalty-keeper">${renderCartoonKeeperSvg(52)}</div>
         </div>
         <div id="penaltyOutcomeMsg" class="dice-result-badge" style="text-align:center;">${escapeHtml(t('penalty.prompt'))}</div>
       `;
