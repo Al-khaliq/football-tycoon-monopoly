@@ -16,6 +16,7 @@ import {
   setLang,
   t,
 } from './i18n.js';
+import { renderMysteryScoutTab } from './miniGames.js';
 import { soundFX } from './soundFX.js';
 
 export function escapeHtml(str) {
@@ -569,6 +570,11 @@ export class UIRenderer {
               ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">${escapeHtml(t('player.appeal', { n: p.appealCards }))}</span>` : ''}
               ${p.bankrupt ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.bankrupt'))}</span>` : ''}
             </div>
+            ${Array.isArray(p.buffCards) && p.buffCards.length > 0 ? `
+              <div class="buff-strip">
+                ${p.buffCards.map((b) => `<span class="buff-pill ${b === 'rent_shield' ? 'buff-pill--shield' : b === 'upgrade_discount' ? 'buff-pill--discount' : ''}">${escapeHtml(t(`buff.${b}`))}</span>`).join('')}
+              </div>
+            ` : ''}
           </div>
         `;
       })
@@ -629,6 +635,13 @@ export class UIRenderer {
             derbyBadge.className = 'tile-derby-badge';
             derbyBadge.textContent = t('board.derbyBadge');
             topBadges.appendChild(derbyBadge);
+          }
+
+          if (tile.tile_type === 'club' && asset.marqueeSigned) {
+            const marqueeBadge = document.createElement('span');
+            marqueeBadge.className = 'tile-marquee-badge';
+            marqueeBadge.textContent = t('board.marqueeTag');
+            topBadges.appendChild(marqueeBadge);
           }
 
           const initBadge = document.createElement('span');
@@ -817,13 +830,14 @@ export class UIRenderer {
     }
 
     const derbyActive = Boolean(owner && tile.tile_type === 'club' && engine.isDerbyActive(owner.id, tile.league_group));
+    const marqueeActive = Boolean(owner && tile.tile_type === 'club' && asset.marqueeSigned);
 
     let rentRows = '';
     if (tile.tile_type === 'club') {
       const currentTier = asset?.upgrades || 0;
       rentRows = tile.rent_tiers
         .map((baseRent, idx) => {
-          const effRent = derbyActive ? engine.getEffectiveClubTierRent(tile, asset, idx) : baseRent;
+          const effRent = (derbyActive || marqueeActive) ? engine.getEffectiveClubTierRent(tile, asset, idx) : baseRent;
           const active = owner && !asset.mortgaged && currentTier === idx ? 'rent-row-active' : '';
           return `
             <span class="${active}">${escapeHtml(getLocalizedUpgradeLabel(idx))}</span>
@@ -854,14 +868,25 @@ export class UIRenderer {
       const mortCheck = engine.canMortgageTile(current.id, tile.position);
       const unmortCheck = engine.canUnmortgageTile(current.id, tile.position);
 
+      const hasDiscount = current.buffCards?.includes('upgrade_discount');
+      const effUpgradeCost = engine.getEffectiveUpgradeCost(current.id, tile);
+      const canApplyMarquee = Boolean(
+        tile.tile_type === 'club' && !asset.marqueeSigned && current.buffCards?.includes('marquee_boost')
+      );
+
       actionsHtml = `
         <div class="certificate-actions">
           ${tile.tile_type === 'club' ? `
             <button type="button" class="btn btn-primary btn-sm cert-btn-upgrade" ${!upgCheck.ok ? 'disabled' : ''} title="${escapeHtml(upgCheck.reason || '')}">
-              ${escapeHtml(t('cert.btnUpgrade', { cost: tile.upgrade_cost }))}
+              ${escapeHtml(hasDiscount ? t('cert.btnUpgradeDiscount', { cost: effUpgradeCost }) : t('cert.btnUpgrade', { cost: effUpgradeCost }))}
             </button>
             <button type="button" class="btn btn-ghost btn-sm cert-btn-downgrade" ${!downCheck.ok ? 'disabled' : ''}>
               ${escapeHtml(t('cert.btnSellUpgrade'))}
+            </button>
+          ` : ''}
+          ${canApplyMarquee ? `
+            <button type="button" class="btn btn-accent btn-sm cert-btn-marquee">
+              ${escapeHtml(t('cert.applyMarquee'))}
             </button>
           ` : ''}
           ${asset.mortgaged ? `
@@ -894,6 +919,7 @@ export class UIRenderer {
         </div>
         <div class="certificate-body">
           ${derbyActive ? `<div class="status-pill" style="border-color:#f59e0b; color:#fde047; justify-content:center;">${escapeHtml(t('cert.derbyActive'))}</div>` : ''}
+          ${marqueeActive ? `<div class="status-pill" style="border-color:#c084fc; color:#f3e8ff; justify-content:center;">${escapeHtml(t('cert.marqueeActive'))}</div>` : ''}
           ${!compact ? `<p class="certificate-flavor">${escapeHtml(tile.flavor_text)}</p>` : ''}
           <div class="certificate-meta-grid">
             <div class="cert-stat"><span>${escapeHtml(t('cert.price'))}</span><strong>€${tile.purchase_price}M</strong></div>
@@ -913,6 +939,10 @@ export class UIRenderer {
     container.querySelector('.cert-btn-downgrade')?.addEventListener('click', () => handlers.onDowngradeTile(tile.position));
     container.querySelector('.cert-btn-mortgage')?.addEventListener('click', () => handlers.onMortgageTile(tile.position));
     container.querySelector('.cert-btn-unmortgage')?.addEventListener('click', () => handlers.onUnmortgageTile(tile.position));
+    container.querySelector('.cert-btn-marquee')?.addEventListener('click', () => {
+      const current = engine.getCurrentPlayer();
+      if (current) engine.applyMarqueeSigning(current.id, tile.position);
+    });
   }
 
   openTileCertificateModal(engine, pos, handlers) {
@@ -1063,19 +1093,57 @@ export class UIRenderer {
   openTradeModal(engine, onSubmitTrade) {
     const proposer = engine.getCurrentPlayer();
     const partners = engine.getActivePlayers().filter((p) => p.id !== proposer.id);
-    if (partners.length === 0) return;
+    if (!proposer) return;
 
-    let selectedPartnerId = partners[0].id;
+    let activeTab = 'scout';
+    let selectedPartnerId = partners.length > 0 ? partners[0].id : null;
 
     const renderBody = () => {
+      const headerHtml = `
+        <div class="modal-header-bar">
+          <h2>${escapeHtml(t('trade.title'))}</h2>
+          <span class="status-pill">${escapeHtml(t('cert.liquidCash', { cash: proposer.cash }))}</span>
+        </div>
+        <div class="transfer-hub-tabs">
+          <button type="button" class="hub-tab-btn ${activeTab === 'scout' ? 'active' : ''}" data-hub-tab="scout">
+            ${escapeHtml(t('trade.tabScout'))}
+          </button>
+          <button type="button" class="hub-tab-btn ${activeTab === 'deals' ? 'active' : ''}" data-hub-tab="deals" ${partners.length === 0 ? 'disabled' : ''}>
+            ${escapeHtml(t('trade.tabDeals'))}
+          </button>
+        </div>
+        <div id="transferHubContent"></div>
+      `;
+
+      this.el.tradeModalBody.innerHTML = headerHtml;
+      this.el.tradeModalBody.querySelectorAll('.hub-tab-btn').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          activeTab = tabBtn.dataset.hubTab;
+          renderBody();
+        });
+      });
+
+      const content = this.el.tradeModalBody.querySelector('#transferHubContent');
+
+      if (activeTab === 'scout') {
+        renderMysteryScoutTab({
+          container: content,
+          engine,
+          player: proposer,
+          onComplete: () => {
+            this.el.tradeModal.classList.add('hidden');
+          },
+        });
+        return;
+      }
+
       const partner = engine.state.players[selectedPartnerId];
       const myAssets = engine.getOwnedPositions(proposer.id).filter((pos) => (engine.state.boardState[pos]?.upgrades || 0) === 0);
       const theirAssets = engine.getOwnedPositions(partner.id).filter((pos) => (engine.state.boardState[pos]?.upgrades || 0) === 0);
 
-      this.el.tradeModalBody.innerHTML = `
-        <div class="modal-header-bar">
-          <h2>${escapeHtml(t('trade.title'))}</h2>
-          <select id="selectTradePartner" class="select-input" style="max-width:220px;">
+      content.innerHTML = `
+        <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+          <select id="selectTradePartner" class="select-input" style="max-width:240px;">
             ${partners.map((p) => `<option value="${p.id}" ${p.id === partner.id ? 'selected' : ''}>${escapeHtml(p.name)} (€${p.cash}M)</option>`).join('')}
           </select>
         </div>
@@ -1125,16 +1193,16 @@ export class UIRenderer {
         </div>
       `;
 
-      this.el.tradeModalBody.querySelector('#selectTradePartner')?.addEventListener('change', (e) => {
+      content.querySelector('#selectTradePartner')?.addEventListener('change', (e) => {
         selectedPartnerId = Number(e.target.value);
         renderBody();
       });
 
-      this.el.tradeModalBody.querySelector('#btnSubmitTrade')?.addEventListener('click', () => {
-        const offerPositions = Array.from(this.el.tradeModalBody.querySelectorAll('.chk-offer-pos:checked')).map((c) => Number(c.value));
-        const requestPositions = Array.from(this.el.tradeModalBody.querySelectorAll('.chk-req-pos:checked')).map((c) => Number(c.value));
-        const offerCash = Math.max(0, Number(this.el.tradeModalBody.querySelector('#inputOfferCash').value || 0));
-        const requestCash = Math.max(0, Number(this.el.tradeModalBody.querySelector('#inputRequestCash').value || 0));
+      content.querySelector('#btnSubmitTrade')?.addEventListener('click', () => {
+        const offerPositions = Array.from(content.querySelectorAll('.chk-offer-pos:checked')).map((c) => Number(c.value));
+        const requestPositions = Array.from(content.querySelectorAll('.chk-req-pos:checked')).map((c) => Number(c.value));
+        const offerCash = Math.max(0, Number(content.querySelector('#inputOfferCash').value || 0));
+        const requestCash = Math.max(0, Number(content.querySelector('#inputRequestCash').value || 0));
 
         const res = onSubmitTrade({
           fromPlayerId: proposer.id,

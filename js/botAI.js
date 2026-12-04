@@ -273,3 +273,143 @@ export function decideBotPenaltyZone() {
   const zones = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-right'];
   return zones[Math.floor(Math.random() * zones.length)];
 }
+
+/**
+ * A. Gacha Mystery Scout Pack bot decision.
+ * Normal: Silver (€100M) if cash > 800 (30% chance).
+ * Agak Jago: Gold (€250M) if cash > 1000 and owns >= 1 club (50% chance).
+ */
+export function decideBotScoutPack(state, bot) {
+  if (bot.scoutPackUsedThisTurn) return null;
+  if (bot.difficulty === 'Agak Jago') {
+    const ownsClub = Object.values(state.boardState).some(
+      (a, idx) => a?.ownerId === bot.id && state.tiles[idx]?.tile_type === 'club'
+    );
+    if (bot.cash > 1000 && ownsClub && Math.random() < 0.5) {
+      return 'gold';
+    }
+    return null;
+  }
+
+  if (bot.cash > 800 && Math.random() < 0.3) {
+    return 'silver';
+  }
+  return null;
+}
+
+/**
+ * Pick highest-rent owned club without Marquee Signing yet.
+ */
+export function pickBotMarqueeClub(state, bot) {
+  let bestPos = null;
+  let bestRent = -1;
+  for (const posKey of Object.keys(state.boardState)) {
+    const pos = Number(posKey);
+    const asset = state.boardState[pos];
+    const tile = state.tiles[pos];
+    if (!asset || !tile || asset.ownerId !== bot.id || tile.tile_type !== 'club' || asset.marqueeSigned) {
+      continue;
+    }
+    const rent = tile.rent_tiers[asset.upgrades || 0] || tile.rent_base;
+    if (rent > bestRent) {
+      bestRent = rent;
+      bestPos = pos;
+    }
+  }
+  return bestPos;
+}
+
+/**
+ * B. Rulet Banding VAR (50:50 gamble).
+ * Normal: always pays safely.
+ * Agak Jago: gambles whenever cash < €250M.
+ */
+export function decideBotVarGamble(bot) {
+  if (bot.difficulty === 'Agak Jago') {
+    return bot.cash < 250;
+  }
+  return false;
+}
+
+/**
+ * C. Taruhan Big Match betting decision.
+ * Normal: bets €50M randomly.
+ * Agak Jago: bets €100M-€200M favoring Home Win or Draw when cash > €400M.
+ */
+export function decideBotBigMatchBet(bot) {
+  if (bot.cash < 50) return { stake: 0, outcome: null };
+
+  if (bot.difficulty === 'Agak Jago') {
+    if (bot.cash > 400) {
+      const stake = bot.cash > 900 && Math.random() < 0.5 ? 200 : 100;
+      const roll = Math.random();
+      const outcome = roll < 0.55 ? 'home' : roll < 0.85 ? 'draw' : 'away';
+      return { stake, outcome };
+    }
+    return { stake: 50, outcome: Math.random() < 0.65 ? 'home' : 'draw' };
+  }
+
+  const outcomes = ['home', 'draw', 'away'];
+  return {
+    stake: 50,
+    outcome: outcomes[Math.floor(Math.random() * outcomes.length)],
+  };
+}
+
+/**
+ * D. Adu Penalti Sudden Death (when rent >= €100M).
+ * Normal: never challenges.
+ * Agak Jago: challenges if rent > €180M or rent > 40% of current cash.
+ */
+export function decideBotSuddenDeathChallenge(bot, rent) {
+  if (bot.difficulty === 'Agak Jago') {
+    return rent > 180 || rent > bot.cash * 0.4;
+  }
+  return false;
+}
+
+/**
+ * E. Free-Kick Timing Bar simulated gauge accuracy.
+ * Normal: 35% Gold/Green accuracy.
+ * Agak Jago: 65% Gold/Green accuracy.
+ */
+export function decideBotFreeKickMarker(bot) {
+  const accuracy = bot.difficulty === 'Agak Jago' ? 0.65 : 0.35;
+  if (Math.random() < accuracy) {
+    // Land inside Gold (40..60) or Green (24..40 / 60..76)
+    return Math.random() < 0.45
+      ? 42 + Math.random() * 16
+      : 26 + Math.random() * 13;
+  }
+  // Miss into Red outer zone (0..22 or 78..98)
+  return Math.random() < 0.5 ? 5 + Math.random() * 16 : 79 + Math.random() * 16;
+}
+
+/**
+ * F. Blind Auction / Lelang Gelap sealed bid.
+ * Normal: 70%-110% of base price.
+ * Agak Jago: 105%-135% (up to 155% if completing a league monopoly).
+ */
+export function decideBotBlindAuctionBid(state, bot, tile) {
+  const basePrice = tile.purchase_price || 100;
+  const minBid = Math.max(10, Math.round((basePrice * 0.5) / 10) * 10);
+  const reserve = bot.difficulty === 'Agak Jago' ? 50 : 120;
+  const maxCash = bot.cash - reserve;
+
+  if (maxCash < minBid) return 0;
+
+  let pct;
+  if (bot.difficulty === 'Agak Jago') {
+    const progress = getGroupProgress(state, tile, bot.id);
+    const completesMonopoly = progress.total > 0 && progress.ownedByMe === progress.total - 1 && progress.ownedByOthers === 0;
+    pct = completesMonopoly
+      ? 1.35 + Math.random() * 0.2 // up to 155%
+      : 1.05 + Math.random() * 0.3; // 105% - 135%
+  } else {
+    pct = 0.7 + Math.random() * 0.4; // 70% - 110%
+  }
+
+  let bid = Math.round((basePrice * pct) / 10) * 10;
+  bid = Math.max(minBid, Math.min(bid, Math.floor(maxCash / 10) * 10));
+  return bid >= minBid ? bid : 0;
+}

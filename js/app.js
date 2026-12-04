@@ -5,6 +5,13 @@
 import { normalizeBoardDataset, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
 import { FootballMonopolyEngine } from './gameEngine.js';
 import { onLangChange, t } from './i18n.js';
+import {
+  openBigMatchBettingModal,
+  openBlindAuctionModal,
+  openFreeKickModal,
+  openSuddenDeathPenaltyModal,
+  openVarRouletteModal,
+} from './miniGames.js';
 import { soundFX } from './soundFX.js';
 import { UIRenderer } from './uiRenderer.js';
 
@@ -50,6 +57,7 @@ function saveLocalMatch(state) {
       settings: {
         ...state.settings,
         jackpotPot: state.jackpotPot,
+        lastBigMatchTurn: state.lastBigMatchTurn,
         decks: state.decks,
       },
       winner_name: state.winnerName,
@@ -164,6 +172,7 @@ async function persistMatchState(action, state, showFeedback = false) {
           settings: {
             ...state.settings,
             jackpotPot: state.jackpotPot,
+            lastBigMatchTurn: state.lastBigMatchTurn,
             decks: state.decks,
           },
           winner_name: state.winnerName,
@@ -261,6 +270,11 @@ function createEngine() {
       onStepHop: ({ position }) => ui.pulseTileHop(position),
       onShowEventCard: (payload) => ui.showEventCardModal(payload),
       onOpenPenalty: (payload) => ui.openPenaltyModal(payload),
+      onOpenVarRoulette: (payload) => openVarRouletteModal(payload),
+      onOpenBigMatch: (payload) => openBigMatchBettingModal({ engine, ...payload }),
+      onOpenSuddenDeath: (payload) => openSuddenDeathPenaltyModal(payload),
+      onOpenFreeKick: (payload) => openFreeKickModal(payload),
+      onOpenBlindAuction: (payload) => openBlindAuctionModal({ engine, ...payload }),
       onOpenAuction: (auction) => ui.renderAuctionModal(engine, auction, handlers),
       onCloseAuction: () => ui.closeAuctionModal(),
       onShowCurtain: (player) => ui.showPassCurtain(player, () => engine.resumeAfterCurtain()),
