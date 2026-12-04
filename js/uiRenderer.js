@@ -195,6 +195,9 @@ export class UIRenderer {
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       el.textContent = t(el.dataset.i18n);
     });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      el.title = t(el.dataset.i18nTitle);
+    });
     document.querySelectorAll('#playerCountSelector .count-tab').forEach((tab) => {
       tab.textContent = t('lobby.managersCount', { n: tab.dataset.count });
     });
@@ -236,7 +239,9 @@ export class UIRenderer {
 
   updateSoundButton(enabled) {
     if (!this.el.btnToggleSound) return;
-    this.el.btnToggleSound.textContent = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
+    this.el.btnToggleSound.textContent = enabled ? '🔊' : '🔇';
+    this.el.btnToggleSound.title = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
+    this.el.btnToggleSound.classList.toggle('is-muted', !enabled);
   }
 
   setCameraMode(mode) {

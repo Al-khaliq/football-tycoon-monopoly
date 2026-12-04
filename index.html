@@ -6,11 +6,11 @@
   <title>Football Tycoon Monopoly &mdash; Stadium Empire Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Lilita+One&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=4" />
-  <link rel="stylesheet" href="css/board-grid.css?v=4" />
-  <link rel="stylesheet" href="css/animations.css?v=4" />
-  <link rel="stylesheet" href="css/minigames.css?v=4" />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Lilita+One&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css?v=5" />
+  <link rel="stylesheet" href="css/board-grid.css?v=5" />
+  <link rel="stylesheet" href="css/animations.css?v=5" />
+  <link rel="stylesheet" href="css/minigames.css?v=5" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -166,10 +166,10 @@
 
         <div class="broadcast-controls">
           <div id="hudLangToggle" class="lang-toggle-mount"></div>
-          <button id="btnToggleSound" type="button" class="btn btn-ghost btn-sm" title="Toggle Audio FX">&#128266; SFX</button>
-          <button id="btnOpenLeaderboardGame" type="button" class="btn btn-ghost btn-sm" data-i18n="hud.hofShort">&#127942; Juara</button>
-          <button id="btnSaveMatch" type="button" class="btn btn-ghost btn-sm" data-i18n="hud.save">&#128190; Simpan</button>
-          <button id="btnBackToLobby" type="button" class="btn btn-outline btn-sm" data-i18n="hud.lobby">Lobi</button>
+          <button id="btnToggleSound" type="button" class="btn-grunge-icon" title="SFX Aktif" aria-label="Toggle Audio FX">&#128266;</button>
+          <button id="btnOpenLeaderboardGame" type="button" class="btn-grunge-icon" data-i18n-title="hud.hofShort" title="Juara" aria-label="Hall of Fame">&#127942;<span class="sr-only" data-i18n="hud.hofShort">Juara</span></button>
+          <button id="btnSaveMatch" type="button" class="btn-grunge-icon" data-i18n-title="hud.save" title="Simpan" aria-label="Save Match">&#128190;<span class="sr-only" data-i18n="hud.save">Simpan</span></button>
+          <button id="btnBackToLobby" type="button" class="btn-grunge-icon btn-grunge-icon--danger" data-i18n-title="hud.lobby" title="Lobi" aria-label="Back to Lobby">&#127968;<span class="sr-only" data-i18n="hud.lobby">Lobi</span></button>
         </div>
       </header>
 
@@ -208,11 +208,17 @@
         </aside>
 
         <section id="boardStage" class="board-stage is-25d" aria-label="Football Monopoly Board">
-          <button id="btnToggleCamera" type="button" class="camera-toggle-btn" title="Switch 2.5D / 2D Camera">
-            &#127909; <span id="cameraModeLabel">2.5D</span>
-          </button>
-          <div class="board-perspective-wrap">
-            <div id="monopolyBoard" class="monopoly-board">
+          <div class="camera-hud-bar" role="toolbar" aria-label="Camera Controls">
+            <button id="btnZoomOut" type="button" class="camera-hud-btn camera-hud-btn--icon" data-i18n-title="hud.zoomOut" title="Perkecil Tampilan" aria-label="Zoom Out">&minus;</button>
+            <button id="btnZoomReset" type="button" class="camera-hud-btn" data-i18n="hud.zoomReset" data-i18n-title="hud.zoomReset" title="Reset View">Reset View</button>
+            <button id="btnZoomIn" type="button" class="camera-hud-btn camera-hud-btn--icon" data-i18n-title="hud.zoomIn" title="Perbesar Tampilan" aria-label="Zoom In">+</button>
+            <button id="btnToggleCamera" type="button" class="camera-hud-btn camera-hud-btn--mode" title="Switch 2.5D / 2D Camera">
+              &#127909; <span id="cameraModeLabel">2.5D</span>
+            </button>
+          </div>
+          <div id="boardViewport" class="board-viewport">
+            <div class="board-perspective-wrap">
+              <div id="monopolyBoard" class="monopoly-board">
             <div class="board-center">
               <div class="pitch-floodlights" aria-hidden="true"></div>
               <div class="pitch-markings">
@@ -269,6 +275,7 @@
               <div id="centerActionBanner" class="center-action-banner">
                 <p id="centerPromptText">Klik petak mana saja di papan untuk melihat Sertifikat Kepemilikan Klub.</p>
                 <div id="centerDecisionButtons" class="center-decision-buttons hidden"></div>
+              </div>
               </div>
             </div>
           </div>
@@ -377,7 +384,8 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>
+
 

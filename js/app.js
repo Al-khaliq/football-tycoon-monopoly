@@ -3,6 +3,7 @@
  */
 
 import { normalizeBoardDataset, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
+import { BoardCameraController } from './boardCamera.js';
 import { FootballMonopolyEngine } from './gameEngine.js';
 import { onLangChange, t } from './i18n.js';
 import {
@@ -31,6 +32,7 @@ let cameraMode = (() => {
 let boardDataset = normalizeBoardDataset(null, null);
 let apiAvailable = false;
 let engine = null;
+let boardCamera = null;
 
 // Default 4-manager lobby lineup
 let playerCount = 4;
@@ -324,6 +326,7 @@ async function resumeMatchByCode(matchCode) {
 
   createEngine();
   ui.showView('game');
+  boardCamera?.resetView();
   engine.loadSavedMatch(saved);
   ui.showToast(t('log.resumed', { code: saved.match_code }));
 }
@@ -368,6 +371,15 @@ function bindGlobalEvents() {
     ui.updateSoundButton(next);
   });
 
+  // Pan & Zoom + 2.5D / 2D Camera Controls
+  boardCamera = new BoardCameraController(
+    document.getElementById('boardStage'),
+    document.getElementById('boardViewport')
+  );
+  document.getElementById('btnZoomIn')?.addEventListener('click', () => boardCamera?.zoomIn());
+  document.getElementById('btnZoomOut')?.addEventListener('click', () => boardCamera?.zoomOut());
+  document.getElementById('btnZoomReset')?.addEventListener('click', () => boardCamera?.resetView());
+
   // 2.5D / 2D Camera Toggle
   document.getElementById('btnToggleCamera')?.addEventListener('click', () => {
     cameraMode = cameraMode === '2.5d' ? '2d' : '2.5d';
@@ -377,6 +389,7 @@ function bindGlobalEvents() {
       // ignore storage errors
     }
     ui.setCameraMode(cameraMode);
+    boardCamera?.resetView();
   });
 
   // Start Match
@@ -389,6 +402,7 @@ function bindGlobalEvents() {
 
     createEngine();
     ui.showView('game');
+    boardCamera?.resetView();
     engine.startNewMatch({
       matchName,
       playerConfigs: lobbySlots.slice(0, playerCount),

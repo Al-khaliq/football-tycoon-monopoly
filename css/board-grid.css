@@ -10,45 +10,100 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  border-radius: 18px;
+  border-radius: 0;
   overflow: hidden;
-  border: 2.5px solid rgba(241, 245, 249, 0.25);
+  border: 3px solid #F8FAFC;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M4,5 Q36,2 62,5 T116,6 Q118,38 115,62 T116,115 Q82,118 58,114 T5,115 Q2,80 5,56 T4,5 Z' fill='none' stroke='%23F8FAFC' stroke-width='4' stroke-linecap='round' stroke-dasharray='28 4 16 3'/%3E%3C/svg%3E");
+  border-image-slice: 14;
+  border-image-repeat: round;
+  cursor: grab;
+  touch-action: none;
   /* Night Stadium Backdrop: floodlight beams + tiered crowd silhouettes + night turf */
   background:
     radial-gradient(ellipse 36% 52% at 14% 0%, rgba(254, 249, 195, 0.28), transparent 72%),
     radial-gradient(ellipse 36% 52% at 86% 0%, rgba(254, 249, 195, 0.28), transparent 72%),
-    radial-gradient(circle at 50% 56%, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.14) 55%, transparent 78%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23050811'/%3E%3Cstop offset='100%25' stop-color='%230d1829'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='700' fill='url(%23sky)'/%3E%3Cpath d='M0,175 Q600,75 1200,175 L1200,260 Q600,165 0,260 Z' fill='%2311192b' opacity='0.92'/%3E%3Cpath d='M0,240 Q600,145 1200,240 L1200,320 Q600,235 0,320 Z' fill='%23162238' opacity='0.88'/%3E%3Cg fill='%230b1220' opacity='0.95'%3E%3Ccircle cx='60' cy='210' r='8'/%3E%3Ccircle cx='95' cy='204' r='9'/%3E%3Ccircle cx='140' cy='198' r='8'/%3E%3Ccircle cx='210' cy='188' r='9'/%3E%3Ccircle cx='290' cy='178' r='8'/%3E%3Ccircle cx='380' cy='168' r='9'/%3E%3Ccircle cx='490' cy='158' r='8'/%3E%3Ccircle cx='600' cy='154' r='9'/%3E%3Ccircle cx='710' cy='158' r='8'/%3E%3Ccircle cx='820' cy='168' r='9'/%3E%3Ccircle cx='910' cy='178' r='8'/%3E%3Ccircle cx='990' cy='188' r='9'/%3E%3Ccircle cx='1060' cy='198' r='8'/%3E%3Ccircle cx='1135' cy='208' r='9'/%3E%3C/g%3E%3Cellipse cx='600' cy='615' rx='560' ry='155' fill='%23082f1b' opacity='0.65'/%3E%3C/svg%3E") center/cover no-repeat;
+    radial-gradient(circle at 50% 56%, rgba(16, 185, 129, 0.22), rgba(6, 78, 59, 0.14) 55%, transparent 78%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2309090B'/%3E%3Cstop offset='100%25' stop-color='%23141417'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='700' fill='url(%23sky)'/%3E%3Cpath d='M0,175 Q600,75 1200,175 L1200,260 Q600,165 0,260 Z' fill='%23111115' opacity='0.92'/%3E%3Cpath d='M0,240 Q600,145 1200,240 L1200,320 Q600,235 0,320 Z' fill='%2318181c' opacity='0.88'/%3E%3Cg fill='%2309090B' opacity='0.96'%3E%3Ccircle cx='60' cy='210' r='8'/%3E%3Ccircle cx='95' cy='204' r='9'/%3E%3Ccircle cx='140' cy='198' r='8'/%3E%3Ccircle cx='210' cy='188' r='9'/%3E%3Ccircle cx='290' cy='178' r='8'/%3E%3Ccircle cx='380' cy='168' r='9'/%3E%3Ccircle cx='490' cy='158' r='8'/%3E%3Ccircle cx='600' cy='154' r='9'/%3E%3Ccircle cx='710' cy='158' r='8'/%3E%3Ccircle cx='820' cy='168' r='9'/%3E%3Ccircle cx='910' cy='178' r='8'/%3E%3Ccircle cx='990' cy='188' r='9'/%3E%3Ccircle cx='1060' cy='198' r='8'/%3E%3Ccircle cx='1135' cy='208' r='9'/%3E%3C/g%3E%3Cellipse cx='600' cy='615' rx='560' ry='155' fill='%23082f1b' opacity='0.65'/%3E%3C/svg%3E") center/cover no-repeat;
 }
 
-.camera-toggle-btn {
+.board-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.camera-hud-bar {
   position: absolute;
   top: 10px;
   right: 10px;
-  z-index: 25;
+  z-index: 30;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
-  border-radius: 10px;
-  background: #141416;
-  color: #F1F5F9;
-  border: 2px solid #F1F5F9;
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  box-shadow: 3px 3px 0px #000000;
-  transition: transform 0.14s ease, background-color 0.14s ease;
+  padding: 4px;
+  background: #09090B;
+  border: 2.5px solid #F8FAFC;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48' viewBox='0 0 120 48'%3E%3Cpath d='M3,5 Q36,2 68,5 T117,5 Q118,22 115,43 Q80,46 52,43 T4,43 Q2,24 3,5 Z' fill='none' stroke='%23F8FAFC' stroke-width='3.5' stroke-linecap='round' stroke-dasharray='22 3 14 2'/%3E%3C/svg%3E");
+  border-image-slice: 12;
+  border-image-repeat: round;
+  box-shadow: 4px 4px 0px #000000;
 }
 
-.camera-toggle-btn:hover {
-  background: #E63946;
+.camera-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 0;
+  background: #141417;
+  color: #F8FAFC;
+  border: 1.5px solid #F8FAFC;
+  font-family: 'Black Ops One', 'Oswald', sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.camera-hud-btn--icon {
+  width: 28px;
+  padding: 0;
+  font-size: 0.96rem;
+}
+
+.camera-hud-btn--mode {
+  background: #EF233C;
+  border-color: #F8FAFC;
+  color: #F8FAFC;
+}
+
+.camera-hud-btn:hover {
+  background: #EF233C;
+  color: #F8FAFC;
   transform: translate(-1px, -1px);
 }
 
-.camera-toggle-btn:active {
-  transform: translate(2px, 2px);
+.camera-hud-btn--mode:hover {
+  background: #F8FAFC;
+  color: #09090B;
+}
+
+.camera-hud-btn:active {
+  transform: translate(1px, 1px);
+}
+
+.board-viewport {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.board-viewport.is-resetting {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .board-perspective-wrap {
@@ -83,9 +138,9 @@
   }
 }
 
-/* 2.5D Monopoly GO! Tabletop Angle */
+/* 2.5D Monopoly GO! Tabletop Angle (scaled to keep all 4 corners unclipped in 100vh) */
 .board-stage.is-25d .monopoly-board {
-  transform: rotateX(22deg) rotateZ(-4deg) scale(0.94);
+  transform: rotateX(22deg) rotateZ(-4deg) scale(0.84) translateY(-14px);
   box-shadow:
     -3px 6px 0 #1E293B,
     -6px 12px 0 #0f172a,

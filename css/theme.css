@@ -26,6 +26,7 @@
   --indigo: #6366f1;
 
   --font-display: 'Lilita One', 'Fredoka', cursive, sans-serif;
+  --font-grunge: 'Black Ops One', 'Oswald', cursive, sans-serif;
   --font-ui: 'Fredoka', 'Nunito', sans-serif;
   --font-sans: 'Nunito', 'Fredoka', system-ui, sans-serif;
   --font-mono: 'Fredoka', 'JetBrains Mono', monospace;
@@ -41,6 +42,18 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 html, body {
@@ -647,42 +660,56 @@ html, body {
 /* ==========================================================================
    Game View: Strict 100vh Zero-Scroll & Distressed Chalk / Brush Aesthetics
    ========================================================================== */
+/* ==========================================================================
+   GRUNGE UI KIT — ACTIVE GAMEPLAY VIEW (#09090B / #141417 / #F8FAFC / #EF233C)
+   ========================================================================== */
 .game-view {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: 8px 10px;
   gap: 8px;
-  background: #0b0c10;
+  background: #09090B;
+  background-image:
+    radial-gradient(rgba(248, 250, 252, 0.045) 1px, transparent 0),
+    linear-gradient(180deg, #09090B 0%, #141417 100%);
+  background-size: 16px 16px, 100% 100%;
+  color: #F8FAFC;
 }
 
 .game-view .panel-card,
 .game-view .broadcast-bar {
-  background: #141416;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
-  background-size: 14px 14px;
-  border: 3px solid #F1F5F9;
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M5,7 Q30,3 60,6 T115,7 Q117,34 114,60 T115,114 Q86,117 60,114 T6,114 Q3,86 6,60 T5,7 Z' fill='none' stroke='%23F1F5F9' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='26 3 14 2 22 4'/%3E%3C/svg%3E");
+  background: #141417;
+  background-image: radial-gradient(rgba(248, 250, 252, 0.035) 1px, transparent 0);
+  background-size: 12px 12px;
+  border: 3px solid #F8FAFC;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M4,6 Q28,2 58,5 T116,6 Q118,34 114,62 T116,115 Q86,118 58,114 T5,115 Q2,84 5,58 T4,6 Z' fill='none' stroke='%23F8FAFC' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='26 3 13 2 20 4'/%3E%3C/svg%3E");
   border-image-slice: 14;
   border-image-repeat: round;
-  border-radius: 12px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+  border-radius: 0;
+  box-shadow: 4px 4px 0px #000000;
 }
 
 .game-view .panel-header-sm {
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1.5px dashed rgba(241, 245, 249, 0.22);
+  margin-bottom: 7px;
+  padding-bottom: 5px;
+  border-bottom: 2px dashed rgba(248, 250, 252, 0.35);
 }
 
 .game-view .panel-header-sm h3 {
-  font-family: var(--font-display);
-  letter-spacing: 0.05em;
-  color: #F1F5F9;
+  font-family: var(--font-grunge);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #F8FAFC;
+  background: #EF233C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 34' preserveAspectRatio='none'%3E%3Cpath d='M3,5 Q50,1 100,4 T177,4 L175,29 Q120,33 70,29 T4,30 Q1,18 3,5 Z' fill='%23EF233C'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  padding: 2px 8px;
+  border-radius: 0;
+  box-shadow: 2px 2px 0px #09090B;
 }
 
 .game-view .compact-card {
-  padding: 10px 11px;
+  padding: 9px 10px;
 }
 
 .broadcast-bar {
@@ -694,7 +721,8 @@ html, body {
 }
 
 .game-view .broadcast-bar {
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M5,7 Q30,3 60,6 T115,7 Q117,34 114,60 T115,114 Q86,117 60,114 T6,114 Q3,86 6,60 T5,7 Z' fill='none' stroke='%23E63946' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='24 3 18 2'/%3E%3C/svg%3E");
+  background: #09090B;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M4,6 Q32,2 62,5 T116,6 Q118,34 115,60 T116,115 Q86,118 60,114 T5,115 Q2,84 5,58 T4,6 Z' fill='none' stroke='%23EF233C' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='24 3 16 2'/%3E%3C/svg%3E");
 }
 
 .broadcast-brand {
@@ -705,29 +733,32 @@ html, body {
 
 .brand-meta strong {
   display: block;
-  font-family: var(--font-display);
-  font-size: 0.96rem;
-  letter-spacing: 0.03em;
+  font-family: var(--font-grunge);
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   line-height: 1.05;
+  color: #F8FAFC;
 }
 
 .hud-subline {
   font-size: 0.7rem;
-  color: var(--text-secondary);
+  color: rgba(248, 250, 252, 0.78);
 }
 
 .hud-subline code {
   font-family: var(--font-mono);
-  color: var(--gold-bright);
+  color: #EF233C;
+  font-weight: 800;
 }
 
 .news-ticker {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #0b0c0e;
-  border: 2px solid rgba(241, 245, 249, 0.28);
-  border-radius: 999px;
+  background: #141417;
+  border: 2px solid #F8FAFC;
+  border-radius: 0;
   padding: 3px 12px 3px 4px;
   overflow: hidden;
   min-width: 0;
@@ -735,13 +766,15 @@ html, body {
 
 .ticker-tag {
   flex-shrink: 0;
-  background: #E63946;
-  color: #fff;
-  font-family: var(--font-display);
+  background: #EF233C;
+  color: #F8FAFC;
+  font-family: var(--font-grunge);
   font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  padding: 2px 8px;
-  border-radius: 999px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 0;
+  border: 1px solid #F8FAFC;
 }
 
 .ticker-viewport {
@@ -753,7 +786,8 @@ html, body {
 .ticker-track {
   display: inline-block;
   font-size: 0.76rem;
-  color: #f1f5f9;
+  font-weight: 700;
+  color: #F8FAFC;
   padding-left: 100%;
   animation: tickerScroll 26s linear infinite;
 }
@@ -761,7 +795,64 @@ html, body {
 .broadcast-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+}
+
+.game-view .lang-toggle {
+  background: #09090B;
+  border: 2px solid #F8FAFC;
+  border-radius: 0;
+  padding: 2px;
+}
+
+.game-view .lang-toggle button {
+  border-radius: 0;
+  color: #F8FAFC;
+  font-family: var(--font-grunge);
+  font-size: 0.68rem;
+  padding: 3px 7px;
+}
+
+.game-view .lang-toggle button.active {
+  background: #EF233C;
+  color: #F8FAFC;
+}
+
+/* Circular Gritty Brush-Ring Utility Icons */
+.btn-grunge-icon {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  background: #09090B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='19' fill='none' stroke='%23F8FAFC' stroke-width='2.8' stroke-dasharray='14 2.5 8 2 18 3' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  color: #F8FAFC;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #000000;
+  transition: transform 0.12s ease, background-color 0.14s ease;
+}
+
+.btn-grunge-icon:hover {
+  background-color: #EF233C;
+  transform: translate(-1px, -1px) rotate(-4deg);
+}
+
+.btn-grunge-icon:active {
+  transform: translate(1px, 1px) scale(0.94);
+}
+
+.btn-grunge-icon.is-muted {
+  opacity: 0.62;
+}
+
+.btn-grunge-icon--danger {
+  background-color: #141417;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='19' fill='none' stroke='%23EF233C' stroke-width='3' stroke-dasharray='14 2.5 8 2 18 3' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 /* ==========================================================================
@@ -783,23 +874,24 @@ html, body {
   min-height: 0;
 }
 
-/* Painted Brush-Stroke Primary & Chalk Secondary Buttons in Game View */
+/* Primary Solid Crimson-Red Distressed Paint-Stroke Action Button */
 .game-view #btnRollDice {
-  background: #E63946 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 56' preserveAspectRatio='none'%3E%3Cpath d='M5,9 Q65,2 125,6 T235,8 L237,27 Q233,46 227,50 Q160,53 115,49 T7,49 Q3,29 5,9 Z' fill='%23E63946'/%3E%3Cpath d='M12,11 Q120,5 228,11' stroke='rgba(255,255,255,0.24)' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;
-  border: 2.5px solid #F1F5F9;
-  color: #ffffff;
-  font-family: var(--font-display);
-  letter-spacing: 0.05em;
+  background: #EF233C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 56' preserveAspectRatio='none'%3E%3Cpath d='M3,8 Q62,2 126,5 T237,7 L238,29 Q234,48 228,51 Q158,54 112,50 T5,50 Q2,30 3,8 Z' fill='%23EF233C'/%3E%3Cpath d='M10,10 Q118,4 230,10' stroke='rgba(248,250,252,0.28)' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  border: 2.5px solid #F8FAFC;
+  border-radius: 0;
+  color: #F8FAFC;
+  font-family: var(--font-grunge);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: 1rem;
-  padding: 10px 14px;
-  box-shadow: 3px 3px 0px #000000;
+  font-size: 0.96rem;
+  padding: 10px 12px;
+  box-shadow: 4px 4px 0px #09090B;
 }
 
 .game-view #btnRollDice:hover:not(:disabled) {
   transform: translate(-1px, -2px) rotate(-0.5deg);
-  box-shadow: 5px 5px 0px #000000;
-  filter: brightness(1.08);
+  box-shadow: 6px 6px 0px #000000;
+  filter: brightness(1.06);
 }
 
 .game-view #btnRollDice:active:not(:disabled) {
@@ -807,47 +899,215 @@ html, body {
   box-shadow: 1px 1px 0px #000000;
 }
 
+/* Horizontal Chalk-White Brush-Stroke Strip Secondary Sidebar Buttons */
 .game-view #btnManageClubs,
 .game-view #btnProposeTrade,
-.game-view #btnEndTurn,
-.game-view .broadcast-controls .btn {
-  background: #141416;
-  color: #F1F5F9;
-  border: 2px solid #F1F5F9;
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M4,6 Q35,2 65,5 T116,6 Q118,28 115,53 Q82,57 55,54 T5,54 Q2,30 4,6 Z' fill='none' stroke='%23F1F5F9' stroke-width='3.5' stroke-linecap='round' stroke-dasharray='18 3 12 2'/%3E%3C/svg%3E");
-  border-image-slice: 12;
-  border-image-repeat: round;
-  border-radius: 10px;
-  box-shadow: 2px 2px 0px #000000;
+.game-view #btnPayBail,
+.game-view #btnUseAppeal,
+.game-view #btnEndTurn {
+  background: #F8FAFC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 44' preserveAspectRatio='none'%3E%3Cpath d='M3,6 Q65,2 122,4 T217,5 L218,38 Q160,42 98,39 T3,39 Q1,22 3,6 Z' fill='%23F8FAFC'/%3E%3Cpath d='M6,38 Q110,41 214,37' stroke='%2309090B' stroke-opacity='0.22' stroke-width='2' fill='none'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  color: #09090B;
+  border: 2px solid #09090B;
+  border-radius: 0;
+  font-family: var(--font-grunge);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0px #EF233C;
+  padding: 7px 9px;
+}
+
+.game-view #btnManageClubs:hover:not(:disabled),
+.game-view #btnProposeTrade:hover:not(:disabled),
+.game-view #btnPayBail:hover:not(:disabled),
+.game-view #btnUseAppeal:hover:not(:disabled),
+.game-view #btnEndTurn:hover:not(:disabled) {
+  background: #EF233C;
+  color: #F8FAFC;
+  border-color: #F8FAFC;
+  box-shadow: 3px 3px 0px #09090B;
+  transform: translate(-1px, -1px);
+}
+
+.game-view #btnEndTurn:disabled {
+  background: #141417;
+  color: rgba(248, 250, 252, 0.45);
+  border: 2px dashed rgba(248, 250, 252, 0.35);
+  box-shadow: none;
 }
 
 .game-view #btnEndTurn:not(:disabled) {
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M4,6 Q35,2 65,5 T116,6 Q118,28 115,53 Q82,57 55,54 T5,54 Q2,30 4,6 Z' fill='none' stroke='%2310b981' stroke-width='4' stroke-linecap='round' stroke-dasharray='18 3 12 2'/%3E%3C/svg%3E");
-  background: #064e3b;
-  color: #ecfdf5;
+  background: #F8FAFC;
+  color: #09090B;
+  border: 2.5px solid #EF233C;
+  box-shadow: 3px 3px 0px #EF233C;
 }
 
 .game-view .player-card {
-  background: #1a1b20;
-  border: 2px solid rgba(241, 245, 249, 0.28);
-  border-radius: 12px;
+  background: #09090B;
+  border: 2px solid rgba(248, 250, 252, 0.45);
+  border-radius: 0;
   padding: 7px 9px;
-  box-shadow: 2px 2px 0px #000000;
+  box-shadow: 3px 3px 0px #000000;
+  color: #F8FAFC;
 }
 
+.game-view .player-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #F8FAFC;
+}
+
+/* Active Manager Card: Solid Crimson-Red Distressed Paint-Stroke Card */
 .game-view .player-card.active-turn {
-  border-color: #E63946;
-  box-shadow: 0 0 0 1px #E63946, 3px 3px 0px #E63946;
+  background: #EF233C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 110' preserveAspectRatio='none'%3E%3Cpath d='M2,4 Q72,1 140,3 T258,4 L257,106 Q180,109 102,106 T3,107 Q1,56 2,4 Z' fill='%23EF233C'/%3E%3Cpath d='M8,8 Q130,3 252,9' stroke='rgba(248,250,252,0.22)' stroke-width='3' fill='none'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  border: 2.5px solid #F8FAFC;
+  box-shadow: 4px 4px 0px #F8FAFC;
+  color: #F8FAFC;
+}
+
+.game-view .player-card.active-turn .player-cash,
+.game-view .player-card.active-turn .player-stats-row,
+.game-view .player-card.active-turn .player-name {
+  color: #F8FAFC;
+}
+
+.game-view .player-card.active-turn .player-role-tag,
+.game-view .player-card.active-turn .meta-chip {
+  background: #09090B;
+  color: #F8FAFC;
+  border: 1px solid #F8FAFC;
+}
+
+.game-view .player-role-tag,
+.game-view .meta-chip {
+  border-radius: 0;
+  background: #141417;
+  border: 1px solid rgba(248, 250, 252, 0.35);
+  color: #F8FAFC;
+}
+
+.game-view .player-role-tag.bot-smart {
+  background: #EF233C;
+  color: #F8FAFC;
+  border-color: #F8FAFC;
+}
+
+.game-view .player-cash {
+  color: #F8FAFC;
+  font-family: var(--font-grunge);
+  letter-spacing: 0.03em;
+}
+
+.game-view .meta-chip--jail {
+  background: #EF233C;
+  color: #F8FAFC;
+  border-color: #F8FAFC;
+}
+
+.game-view .meta-chip--appeal {
+  background: #F8FAFC;
+  color: #09090B;
 }
 
 .game-view .tile-inspector {
   min-height: 0;
+  color: #F8FAFC;
+}
+
+.game-view .tile-inspector .muted-empty {
+  color: rgba(248, 250, 252, 0.72);
+}
+
+.game-view .certificate-card,
+.game-view .cert-stat,
+.game-view .rent-table tr,
+.game-view .rent-table td,
+.game-view .rent-table th {
+  border-radius: 0;
+  background: #09090B;
+  border-color: rgba(248, 250, 252, 0.35);
+  color: #F8FAFC;
 }
 
 .game-view .log-entry {
   font-size: 0.75rem;
   padding: 5px 8px;
-  background: #1b1c22;
+  background: #09090B;
+  border: 1px solid rgba(248, 250, 252, 0.25);
+  border-left: 4px solid #F8FAFC;
+  border-radius: 0;
+  color: #F8FAFC;
+}
+
+.game-view .log-entry--var {
+  border-left-color: #EF233C;
+}
+
+.game-view .log-entry--alert {
+  border-left-color: #EF233C;
+  background: rgba(239, 35, 60, 0.16);
+}
+
+.game-view .log-entry--deal {
+  border-left-color: #F8FAFC;
+}
+
+/* Custom Grunge Scrollbars (Thin Chalk-White Track + Crimson-Red Thumb) */
+.game-view .match-log-feed,
+.game-view .tile-inspector,
+.game-view .players-panel {
+  scrollbar-width: thin;
+  scrollbar-color: #EF233C #09090B;
+}
+
+.game-view .match-log-feed::-webkit-scrollbar,
+.game-view .tile-inspector::-webkit-scrollbar,
+.game-view .players-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.game-view .match-log-feed::-webkit-scrollbar-track,
+.game-view .tile-inspector::-webkit-scrollbar-track,
+.game-view .players-panel::-webkit-scrollbar-track {
+  background: #09090B;
+  border: 1px solid rgba(248, 250, 252, 0.45);
+}
+
+.game-view .match-log-feed::-webkit-scrollbar-thumb,
+.game-view .tile-inspector::-webkit-scrollbar-thumb,
+.game-view .players-panel::-webkit-scrollbar-thumb {
+  background: #EF233C;
+  border: 1px solid #F8FAFC;
+}
+
+/* Scoreboard / Phase Badges in Grunge Kit */
+.game-view .turn-pill,
+.game-view .phase-badge,
+.game-view .live-badge {
+  font-family: var(--font-grunge);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1.5px solid #F8FAFC;
+}
+
+.game-view .turn-pill {
+  background: #09090B;
+  color: #F8FAFC;
+}
+
+.game-view .phase-badge {
+  background: #F8FAFC;
+  color: #09090B;
+  border-color: #09090B;
+}
+
+.game-view .live-badge {
+  background: #EF233C;
+  color: #F8FAFC;
 }
 
 @media (min-width: 1024px) {
@@ -1562,7 +1822,7 @@ html, body {
 .toast-msg--warn { border-left-color: var(--gold); }
 
 /* Responsive adjustments */
-@media (max-width: 1220px) {
+@media (max-width: 1023px) {
   .arena-layout {
     grid-template-columns: 260px minmax(0, 1fr);
   }

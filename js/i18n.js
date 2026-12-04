@@ -106,6 +106,9 @@ const DICT = {
     'hud.liveBadge': 'LANGSUNG',
     'hud.cam25d': '2.5D',
     'hud.cam2d': '2D',
+    'hud.zoomIn': 'Perbesar (+)',
+    'hud.zoomOut': 'Perkecil (-)',
+    'hud.zoomReset': 'Reset View',
 
     // Phases
     'phase.awaiting_roll': 'Siap Lempar Dadu',
@@ -489,6 +492,9 @@ const DICT = {
     'hud.liveBadge': 'LIVE',
     'hud.cam25d': '2.5D',
     'hud.cam2d': '2D',
+    'hud.zoomIn': 'Zoom In (+)',
+    'hud.zoomOut': 'Zoom Out (-)',
+    'hud.zoomReset': 'Reset View',
 
     'phase.awaiting_roll': 'Ready to Roll',
     'phase.rolling': 'Rolling Dice...',
