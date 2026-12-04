@@ -120,6 +120,9 @@ export class UIRenderer {
       jailActionsRow: document.getElementById('jailActionsRow'),
       btnManageClubs: document.getElementById('btnManageClubs'),
       btnProposeTrade: document.getElementById('btnProposeTrade'),
+      boardStage: document.getElementById('boardStage'),
+      btnToggleCamera: document.getElementById('btnToggleCamera'),
+      cameraModeLabel: document.getElementById('cameraModeLabel'),
       monopolyBoard: document.getElementById('monopolyBoard'),
       deckCommunity: document.getElementById('deckCommunity'),
       deckChance: document.getElementById('deckChance'),
@@ -234,6 +237,17 @@ export class UIRenderer {
   updateSoundButton(enabled) {
     if (!this.el.btnToggleSound) return;
     this.el.btnToggleSound.textContent = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
+  }
+
+  setCameraMode(mode) {
+    const is25d = mode !== '2d';
+    if (this.el.boardStage) {
+      this.el.boardStage.classList.toggle('is-25d', is25d);
+      this.el.boardStage.classList.toggle('is-2d', !is25d);
+    }
+    if (this.el.cameraModeLabel) {
+      this.el.cameraModeLabel.textContent = is25d ? t('hud.cam25d') : t('hud.cam2d');
+    }
   }
 
   showToast(message, kind = 'info') {

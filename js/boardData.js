@@ -235,7 +235,7 @@ export const FALLBACK_TILES = [
     flavor_text: 'Home of the thunderous Yellow Wall — 81,000 fans roaring every matchday.',
   },
   {
-    id: 20, position: 19, name: 'Bayern Munich', short_name: 'Bayern Munich', tile_type: 'club',
+    id: 20, position: 19, name: 'Bayern Munich', short_name: 'Bayern', tile_type: 'club',
     league_group: 'bundesliga', league_label: 'Bundesliga Elite', country_code: 'GER',
     badge_color: '#EA580C', accent_color: '#B91C1C', purchase_price: 200, mortgage_value: 100, upgrade_cost: 100,
     rent_base: 16, rent_tiers: [16, 80, 220, 600, 800, 1000],

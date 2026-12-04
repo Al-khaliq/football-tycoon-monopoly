@@ -645,54 +645,74 @@ html, body {
 }
 
 /* ==========================================================================
-   Game View: Top Broadcast Bar & News Ticker
+   Game View: Strict 100vh Zero-Scroll & Distressed Chalk / Brush Aesthetics
    ========================================================================== */
 .game-view {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 10px 14px 16px;
-  gap: 12px;
+  padding: 8px 10px;
+  gap: 8px;
+  background: #0b0c10;
+}
+
+.game-view .panel-card,
+.game-view .broadcast-bar {
+  background: #141416;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+  background-size: 14px 14px;
+  border: 3px solid #F1F5F9;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M5,7 Q30,3 60,6 T115,7 Q117,34 114,60 T115,114 Q86,117 60,114 T6,114 Q3,86 6,60 T5,7 Z' fill='none' stroke='%23F1F5F9' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='26 3 14 2 22 4'/%3E%3C/svg%3E");
+  border-image-slice: 14;
+  border-image-repeat: round;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+}
+
+.game-view .panel-header-sm {
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px dashed rgba(241, 245, 249, 0.22);
+}
+
+.game-view .panel-header-sm h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+  color: #F1F5F9;
+}
+
+.game-view .compact-card {
+  padding: 10px 11px;
 }
 
 .broadcast-bar {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 14px;
-  background: #1a2336;
-  border: 3px solid #1E293B;
-  border-radius: 20px;
-  padding: 8px 14px;
-  box-shadow: 4px 4px 0px #1E293B;
+  gap: 12px;
+  padding: 4px 12px;
+}
+
+.game-view .broadcast-bar {
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M5,7 Q30,3 60,6 T115,7 Q117,34 114,60 T115,114 Q86,117 60,114 T6,114 Q3,86 6,60 T5,7 Z' fill='none' stroke='%23E63946' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='24 3 18 2'/%3E%3C/svg%3E");
 }
 
 .broadcast-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.brand-crest {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--emerald), #065f46);
-  font-size: 1.1rem;
+  gap: 8px;
 }
 
 .brand-meta strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 0.96rem;
   letter-spacing: 0.03em;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .hud-subline {
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   color: var(--text-secondary);
 }
 
@@ -705,23 +725,22 @@ html, body {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(7, 13, 22, 0.85);
-  border: 1px solid var(--border-subtle);
+  background: #0b0c0e;
+  border: 2px solid rgba(241, 245, 249, 0.28);
   border-radius: 999px;
-  padding: 4px 12px 4px 5px;
+  padding: 3px 12px 3px 4px;
   overflow: hidden;
   min-width: 0;
 }
 
 .ticker-tag {
   flex-shrink: 0;
-  background: var(--crimson);
+  background: #E63946;
   color: #fff;
   font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.68rem;
   letter-spacing: 0.06em;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 999px;
 }
 
@@ -733,8 +752,8 @@ html, body {
 
 .ticker-track {
   display: inline-block;
-  font-size: 0.8rem;
-  color: #e2e8f0;
+  font-size: 0.76rem;
+  color: #f1f5f9;
   padding-left: 100%;
   animation: tickerScroll 26s linear infinite;
 }
@@ -746,20 +765,161 @@ html, body {
 }
 
 /* ==========================================================================
-   Arena 3-Column Layout & Sidebars
+   Arena 3-Column Layout, Distressed Sidebars & Brush-Stroke Buttons
    ========================================================================== */
 .arena-layout {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr) 300px;
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: 265px minmax(0, 1fr) 295px;
+  gap: 10px;
+  align-items: stretch;
   flex: 1;
+  min-height: 0;
 }
 
 .arena-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* Painted Brush-Stroke Primary & Chalk Secondary Buttons in Game View */
+.game-view #btnRollDice {
+  background: #E63946 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 56' preserveAspectRatio='none'%3E%3Cpath d='M5,9 Q65,2 125,6 T235,8 L237,27 Q233,46 227,50 Q160,53 115,49 T7,49 Q3,29 5,9 Z' fill='%23E63946'/%3E%3Cpath d='M12,11 Q120,5 228,11' stroke='rgba(255,255,255,0.24)' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  border: 2.5px solid #F1F5F9;
+  color: #ffffff;
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 1rem;
+  padding: 10px 14px;
+  box-shadow: 3px 3px 0px #000000;
+}
+
+.game-view #btnRollDice:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(-0.5deg);
+  box-shadow: 5px 5px 0px #000000;
+  filter: brightness(1.08);
+}
+
+.game-view #btnRollDice:active:not(:disabled) {
+  transform: translate(2px, 2px) scale(0.98, 0.95);
+  box-shadow: 1px 1px 0px #000000;
+}
+
+.game-view #btnManageClubs,
+.game-view #btnProposeTrade,
+.game-view #btnEndTurn,
+.game-view .broadcast-controls .btn {
+  background: #141416;
+  color: #F1F5F9;
+  border: 2px solid #F1F5F9;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M4,6 Q35,2 65,5 T116,6 Q118,28 115,53 Q82,57 55,54 T5,54 Q2,30 4,6 Z' fill='none' stroke='%23F1F5F9' stroke-width='3.5' stroke-linecap='round' stroke-dasharray='18 3 12 2'/%3E%3C/svg%3E");
+  border-image-slice: 12;
+  border-image-repeat: round;
+  border-radius: 10px;
+  box-shadow: 2px 2px 0px #000000;
+}
+
+.game-view #btnEndTurn:not(:disabled) {
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M4,6 Q35,2 65,5 T116,6 Q118,28 115,53 Q82,57 55,54 T5,54 Q2,30 4,6 Z' fill='none' stroke='%2310b981' stroke-width='4' stroke-linecap='round' stroke-dasharray='18 3 12 2'/%3E%3C/svg%3E");
+  background: #064e3b;
+  color: #ecfdf5;
+}
+
+.game-view .player-card {
+  background: #1a1b20;
+  border: 2px solid rgba(241, 245, 249, 0.28);
+  border-radius: 12px;
+  padding: 7px 9px;
+  box-shadow: 2px 2px 0px #000000;
+}
+
+.game-view .player-card.active-turn {
+  border-color: #E63946;
+  box-shadow: 0 0 0 1px #E63946, 3px 3px 0px #E63946;
+}
+
+.game-view .tile-inspector {
+  min-height: 0;
+}
+
+.game-view .log-entry {
+  font-size: 0.75rem;
+  padding: 5px 8px;
+  background: #1b1c22;
+}
+
+@media (min-width: 1024px) {
+  .game-view:not(.hidden) {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    padding: 6px 10px 8px;
+    gap: 8px;
+  }
+
+  .game-view .broadcast-bar {
+    height: 52px;
+  }
+
+  .arena-sidebar--left,
+  .arena-sidebar--right {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .arena-sidebar--left > .panel-card:first-child {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .arena-sidebar--left .players-panel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 3px;
+    gap: 6px;
+  }
+
+  .arena-sidebar--left .action-dock {
+    flex-shrink: 0;
+  }
+
+  .arena-sidebar--right > .panel-card:first-child {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .arena-sidebar--right .tile-inspector {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .arena-sidebar--right .commentary-card {
+    height: 155px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .arena-sidebar--right .match-log-feed {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
 }
 
 .turn-pill,

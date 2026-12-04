@@ -104,6 +104,8 @@ const DICT = {
     'hud.scoutEmpty': 'Klik klub, stadion ikonik, atau aset komersial di papan untuk melihat Sertifikat Kepemilikan dan tabel sewa.',
     'hud.commentaryTitle': 'Komentar Laga',
     'hud.liveBadge': 'LANGSUNG',
+    'hud.cam25d': '2.5D',
+    'hud.cam2d': '2D',
 
     // Phases
     'phase.awaiting_roll': 'Siap Lempar Dadu',
@@ -485,6 +487,8 @@ const DICT = {
     'hud.scoutEmpty': 'Click any club, iconic stadium, or commercial asset on the board to preview its Ownership Certificate and rent table.',
     'hud.commentaryTitle': 'Match Commentary',
     'hud.liveBadge': 'LIVE',
+    'hud.cam25d': '2.5D',
+    'hud.cam2d': '2D',
 
     'phase.awaiting_roll': 'Ready to Roll',
     'phase.rolling': 'Rolling Dice...',

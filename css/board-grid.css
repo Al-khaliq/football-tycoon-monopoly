@@ -1,60 +1,136 @@
 /* ==========================================================================
-   Football Tycoon Monopoly — 11x11 CSS Grid Board & Turf Pitch Center
+   Football Tycoon Monopoly — Night Stadium Arena & 2.5D Monopoly GO! Board
    ========================================================================== */
 
 .board-stage {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2.5px solid rgba(241, 245, 249, 0.25);
+  /* Night Stadium Backdrop: floodlight beams + tiered crowd silhouettes + night turf */
+  background:
+    radial-gradient(ellipse 36% 52% at 14% 0%, rgba(254, 249, 195, 0.28), transparent 72%),
+    radial-gradient(ellipse 36% 52% at 86% 0%, rgba(254, 249, 195, 0.28), transparent 72%),
+    radial-gradient(circle at 50% 56%, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.14) 55%, transparent 78%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23050811'/%3E%3Cstop offset='100%25' stop-color='%230d1829'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='700' fill='url(%23sky)'/%3E%3Cpath d='M0,175 Q600,75 1200,175 L1200,260 Q600,165 0,260 Z' fill='%2311192b' opacity='0.92'/%3E%3Cpath d='M0,240 Q600,145 1200,240 L1200,320 Q600,235 0,320 Z' fill='%23162238' opacity='0.88'/%3E%3Cg fill='%230b1220' opacity='0.95'%3E%3Ccircle cx='60' cy='210' r='8'/%3E%3Ccircle cx='95' cy='204' r='9'/%3E%3Ccircle cx='140' cy='198' r='8'/%3E%3Ccircle cx='210' cy='188' r='9'/%3E%3Ccircle cx='290' cy='178' r='8'/%3E%3Ccircle cx='380' cy='168' r='9'/%3E%3Ccircle cx='490' cy='158' r='8'/%3E%3Ccircle cx='600' cy='154' r='9'/%3E%3Ccircle cx='710' cy='158' r='8'/%3E%3Ccircle cx='820' cy='168' r='9'/%3E%3Ccircle cx='910' cy='178' r='8'/%3E%3Ccircle cx='990' cy='188' r='9'/%3E%3Ccircle cx='1060' cy='198' r='8'/%3E%3Ccircle cx='1135' cy='208' r='9'/%3E%3C/g%3E%3Cellipse cx='600' cy='615' rx='560' ry='155' fill='%23082f1b' opacity='0.65'/%3E%3C/svg%3E") center/cover no-repeat;
+}
+
+.camera-toggle-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: #141416;
+  color: #F1F5F9;
+  border: 2px solid #F1F5F9;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 3px 3px 0px #000000;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.camera-toggle-btn:hover {
+  background: #E63946;
+  transform: translate(-1px, -1px);
+}
+
+.camera-toggle-btn:active {
+  transform: translate(2px, 2px);
+}
+
+.board-perspective-wrap {
+  perspective: 1300px;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
 }
 
 .monopoly-board {
-  --board-size: min(84vh, 100%, 790px);
+  --board-size: min(94vw, 600px);
   width: var(--board-size);
-  aspect-ratio: 1 / 1;
+  height: var(--board-size);
   display: grid;
   grid-template-columns: 1.38fr repeat(9, 1fr) 1.38fr;
   grid-template-rows: 1.38fr repeat(9, 1fr) 1.38fr;
   gap: 3px;
-  padding: 8px;
+  padding: 7px;
   background: #1e293b;
   border: 3px solid #1E293B;
-  border-radius: 22px;
-  box-shadow: 6px 6px 0px #0f172a;
+  border-radius: 20px;
   position: relative;
   user-select: none;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease;
+}
+
+@media (min-width: 1024px) {
+  .monopoly-board {
+    --board-size: min(calc(100vh - 88px), calc(100vw - 600px));
+  }
+}
+
+/* 2.5D Monopoly GO! Tabletop Angle */
+.board-stage.is-25d .monopoly-board {
+  transform: rotateX(22deg) rotateZ(-4deg) scale(0.94);
+  box-shadow:
+    -3px 6px 0 #1E293B,
+    -6px 12px 0 #0f172a,
+    -9px 18px 0 #070b14,
+    0 30px 52px rgba(0, 0, 0, 0.82);
+}
+
+.board-stage.is-2d .monopoly-board {
+  transform: rotateX(0deg) rotateZ(0deg) scale(1);
+  box-shadow: 6px 6px 0px #0f172a;
+}
+
+/* Billboarded Upright Tokens & Mini 3D Stadiums in 2.5D */
+.board-stage.is-25d .board-token,
+.board-stage.is-25d .tile-building-wrap {
+  transform: rotateX(-22deg) rotateZ(4deg);
+  transform-origin: center bottom;
 }
 
 /* ==========================================================================
-   Center Turf Pitch (Cols 2..11, Rows 2..11)
+   Center Checkered Champions Turf Pitch (Cols 2..11, Rows 2..11)
    ========================================================================== */
 .board-center {
   grid-column: 2 / 11;
   grid-row: 2 / 11;
   position: relative;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
-  padding: 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.04) 0px,
-      rgba(255, 255, 255, 0.04) 36px,
-      rgba(0, 0, 0, 0.04) 36px,
-      rgba(0, 0, 0, 0.04) 72px
-    ),
+    repeating-conic-gradient(
+      rgba(255, 255, 255, 0.045) 0% 25%,
+      rgba(0, 0, 0, 0.045) 0% 50%
+    ) 0 0 / 48px 48px,
     radial-gradient(circle at center, #16a34a 0%, #15803d 68%, #0f5732 100%);
   border: 3px solid #1E293B;
 }
 
 .pitch-markings {
   position: absolute;
-  inset: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
+  inset: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
   border-radius: 6px;
   pointer-events: none;
 }
@@ -65,8 +141,8 @@
   pointer-events: none;
   z-index: 1;
   background:
-    radial-gradient(circle at 0% 0%, rgba(254, 249, 195, 0.22), transparent 36%),
-    radial-gradient(circle at 100% 0%, rgba(254, 249, 195, 0.22), transparent 36%),
+    radial-gradient(circle at 0% 0%, rgba(254, 249, 195, 0.24), transparent 36%),
+    radial-gradient(circle at 100% 0%, rgba(254, 249, 195, 0.24), transparent 36%),
     radial-gradient(circle at 0% 100%, rgba(254, 249, 195, 0.16), transparent 34%),
     radial-gradient(circle at 100% 100%, rgba(254, 249, 195, 0.16), transparent 34%);
 }
@@ -77,7 +153,7 @@
   bottom: 0;
   left: 50%;
   width: 2px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.18);
   transform: translateX(-50%);
 }
 
@@ -85,11 +161,12 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 140px;
-  height: 140px;
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  width: 118px;
+  height: 118px;
+  border: 2.5px solid rgba(255, 255, 255, 0.24);
   border-radius: 50%;
   transform: translate(-50%, -50%);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.12);
 }
 
 .center-top-strip {
@@ -98,47 +175,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .jackpot-box {
-  background: rgba(7, 13, 22, 0.78);
-  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: #141416;
+  border: 2px solid #fbbf24;
   border-radius: 10px;
-  padding: 6px 11px;
+  padding: 4px 9px;
+  box-shadow: 3px 3px 0 #1E293B;
 }
 
 .jackpot-label {
   display: block;
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-size: 0.56rem;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: #fcd34d;
+  color: #fde047;
 }
 
 .jackpot-value {
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 0.92rem;
   color: #fff;
-}
-
-.center-title-crest {
-  text-align: right;
-}
-
-.center-kicker {
-  display: block;
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.center-title-crest h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 2.2vw, 1.65rem);
-  letter-spacing: 0.05em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
 }
 
 .center-decks-dice {
@@ -147,59 +206,62 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
+/* Angled 3D-Stacked Card Decks */
 .card-deck {
-  padding: 12px 8px;
-  border-radius: 10px;
+  padding: 10px 6px;
+  border-radius: 12px;
   text-align: center;
-  border: 1.5px dashed rgba(255, 255, 255, 0.35);
-  background: rgba(7, 13, 22, 0.55);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+  border: 2.5px solid #1E293B;
+  background: linear-gradient(155deg, #1e293b, #0f172a);
+  box-shadow: 3px 3px 0 #e2e8f0, 6px 6px 0 #1E293B;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-}
-
-.card-deck--chance {
-  border-color: rgba(245, 158, 11, 0.65);
+  gap: 3px;
 }
 
 .card-deck--community {
-  border-color: rgba(56, 189, 248, 0.65);
+  border-color: #38bdf8;
+  transform: rotate(-6deg);
+}
+
+.card-deck--chance {
+  border-color: #fbbf24;
+  transform: rotate(6deg);
 }
 
 .deck-icon {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
 }
 
 .deck-name {
   font-family: var(--font-display);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
 }
 
 .dice-arena {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .dice-pair {
   display: flex;
-  gap: 14px;
+  gap: 12px;
 }
 
 .dice-result-badge {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  padding: 4px 10px;
+  font-size: 0.7rem;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(7, 13, 22, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #141416;
+  border: 2px solid #F1F5F9;
   color: #f8fafc;
   white-space: nowrap;
 }
@@ -207,21 +269,21 @@
 .center-action-banner {
   position: relative;
   z-index: 2;
-  background: rgba(7, 13, 22, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: rgba(20, 20, 22, 0.9);
+  border: 2px solid #F1F5F9;
+  border-radius: 12px;
+  padding: 7px 10px;
   text-align: center;
 }
 
 .center-action-banner p {
   margin: 0;
-  font-size: 0.8rem;
-  color: #e2e8f0;
+  font-size: 0.74rem;
+  color: #f1f5f9;
 }
 
 .center-decision-buttons {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
@@ -229,13 +291,13 @@
 }
 
 /* ==========================================================================
-   Individual Board Tiles (40 Squares)
+   Monopoly GO! Cream-White Tile Faces (#FAF8F5) & Glossy League Bars
    ========================================================================== */
 .board-tile {
   position: relative;
-  background: #131d31;
-  border: 2.5px solid #1E293B;
-  border-radius: 10px;
+  background: #FAF8F5;
+  border: 2px solid #1E293B;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -243,6 +305,7 @@
   cursor: pointer;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
   padding: 2px;
+  color: #1E293B;
 }
 
 .tile-building-wrap {
@@ -250,7 +313,8 @@
   align-items: center;
   justify-content: center;
   line-height: 0;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+  transition: transform 0.3s ease;
 }
 
 .token-speech-bubble {
@@ -285,12 +349,12 @@
 }
 
 .board-tile.tile-owned {
-  border: 2px solid var(--owner-color, #10b981);
+  border: 2.5px solid var(--owner-color, #10b981);
   background: radial-gradient(
     circle at 50% 45%,
-    var(--owner-tint-strong, rgba(16, 185, 129, 0.22)),
-    var(--owner-tint-soft, rgba(16, 185, 129, 0.08)) 72%,
-    #0c1626 100%
+    var(--owner-tint-strong, rgba(16, 185, 129, 0.24)),
+    var(--owner-tint-soft, rgba(16, 185, 129, 0.1)) 72%,
+    #FAF8F5 100%
   );
 }
 
@@ -301,47 +365,49 @@
 
 .board-tile.tile-owner-highlight {
   z-index: 10;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 18px var(--owner-color, #fbbf24);
-  transform: scale(1.035);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 0 18px var(--owner-color, #fbbf24);
+  transform: scale(1.04);
 }
 
 .board-tile:hover {
   z-index: 8;
-  border-color: #fbbf24;
-  box-shadow: 0 0 0 1px #fbbf24, 0 8px 18px rgba(0, 0, 0, 0.55);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px #f59e0b, 0 6px 14px rgba(0, 0, 0, 0.55);
 }
 
 .board-tile.tile-selected {
   z-index: 9;
-  border-color: #38bdf8;
+  border-color: #0284c7;
   box-shadow: 0 0 0 2px #38bdf8;
 }
 
 .board-tile.tile-mortgaged {
-  opacity: 0.56;
-  background: #18181b;
+  opacity: 0.6;
+  background: #cbd5e1;
 }
 
 .board-tile.tile-mortgaged::after {
   content: attr(data-mortgaged-label);
   position: absolute;
   inset: auto 2px 18px 2px;
-  background: rgba(220, 38, 38, 0.88);
+  background: rgba(220, 38, 38, 0.92);
   color: #fff;
-  font-size: 0.44rem;
+  font-size: 0.42rem;
   font-weight: 800;
   text-align: center;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   border-radius: 3px;
   pointer-events: none;
   z-index: 6;
 }
 
-/* Edge color bands oriented inward toward center pitch */
+/* Glossy League Color Bands oriented inward toward center pitch */
 .tile-band {
   width: 100%;
-  height: 11px;
-  border-radius: 3px;
+  height: 10px;
+  border-radius: 4px;
+  border: 1px solid #1E293B;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.36), transparent 58%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -363,7 +429,7 @@
 
 .board-tile.edge-left .tile-band,
 .board-tile.edge-right .tile-band {
-  width: 10px;
+  width: 9px;
   height: 100%;
   flex-direction: column;
 }
@@ -375,7 +441,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 2px;
+  padding: 1px 2px;
   text-align: center;
   min-width: 0;
   min-height: 0;
@@ -387,24 +453,23 @@
   justify-content: space-between;
   width: 100%;
   gap: 2px;
-  min-height: 14px;
+  min-height: 13px;
 }
 
 .tile-owner-initial-badge {
   margin-left: auto;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  border: 1.5px solid #ffffff;
+  border: 1.5px solid #1E293B;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 0.48rem;
-  font-weight: 800;
+  font-size: 0.45rem;
   line-height: 1;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .tile-bottom-meta {
@@ -415,28 +480,15 @@
   width: 100%;
 }
 
-.tile-upgrade-stars {
-  font-size: clamp(0.42rem, 0.68vw, 0.54rem);
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: #fbbf24;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-}
-
-.tile-upgrade-stars--mega {
-  color: #fef08a;
-  text-shadow: 0 0 6px #f59e0b;
-}
-
 .tile-rent-badge {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(217, 119, 6, 0.2));
-  border: 1px solid rgba(251, 191, 36, 0.7);
-  color: #fde68a;
+  background: linear-gradient(180deg, #fef08a, #fde047);
+  border: 1.5px solid #92400e;
+  color: #78350f;
   border-radius: 4px;
-  padding: 1px 4px;
+  padding: 0 3px;
   font-family: var(--font-mono);
-  font-size: clamp(0.4rem, 0.64vw, 0.52rem);
-  font-weight: 800;
+  font-size: clamp(0.38rem, 0.56vw, 0.48rem);
+  font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
   max-width: 100%;
@@ -444,21 +496,23 @@
   text-overflow: ellipsis;
 }
 
+/* Crisp Non-Breaking Club Labels */
 .tile-name {
-  font-family: var(--font-display);
-  font-size: clamp(0.5rem, 0.85vw, 0.68rem);
+  font-family: var(--font-ui);
+  font-size: clamp(0.44rem, 0.68vw, 0.6rem);
   font-weight: 700;
-  line-height: 1.05;
-  color: #f1f5f9;
-  word-break: break-word;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  line-height: 1.04;
+  color: #1E293B;
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  max-width: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tile-icon {
-  font-size: clamp(0.7rem, 1.15vw, 0.96rem);
+  font-size: clamp(0.68rem, 1.05vw, 0.9rem);
   line-height: 1;
 }
 
@@ -470,25 +524,26 @@
 }
 
 .club-crest-svg {
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.35));
 }
 
 .tile-price {
   font-family: var(--font-mono);
-  font-size: clamp(0.45rem, 0.72vw, 0.58rem);
-  color: #94a3b8;
+  font-size: clamp(0.42rem, 0.62vw, 0.54rem);
+  color: #475569;
   font-weight: 700;
 }
 
 .board-tile.corner-tile {
-  background: linear-gradient(145deg, #16263d, #0d1626);
+  background: linear-gradient(145deg, #fffbeb, #fef3c7);
   justify-content: center;
   align-items: center;
-  padding: 4px;
+  padding: 3px;
 }
 
 .board-tile.corner-tile .tile-name {
-  font-size: clamp(0.56rem, 0.95vw, 0.74rem);
+  font-size: clamp(0.48rem, 0.78vw, 0.66rem);
+  color: #1E293B;
 }
 
 /* Ownership jersey bar + Derby +25% */
@@ -498,6 +553,7 @@
   left: 0;
   right: 0;
   height: 3px;
+  border-radius: 0 0 6px 6px;
   z-index: 5;
   pointer-events: none;
 }
@@ -506,31 +562,30 @@
   padding: 1px 3px;
   border-radius: 3px;
   font-family: var(--font-display);
-  font-size: 0.42rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  background: rgba(245, 158, 11, 0.95);
-  color: #1c1917;
-  line-height: 1.1;
+  font-size: 0.4rem;
+  letter-spacing: 0.02em;
+  background: #fbbf24;
+  border: 1px solid #1E293B;
+  color: #1E293B;
+  line-height: 1.05;
   white-space: nowrap;
   animation: derbyGlow 2s ease-in-out infinite;
 }
 
-/* Upgrade pips (Tier 1..4 = green bars, Tier 5 = gold Mega Stadium star) */
 .upgrade-pip {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 1px;
   background: #22c55e;
-  border: 1px solid rgba(0, 0, 0, 0.5);
+  border: 1px solid #1E293B;
 }
 
 .upgrade-pip--mega {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #fbbf24;
-  box-shadow: 0 0 6px #fbbf24;
+  background: #fde047;
+  border: 1px solid #1E293B;
 }
 
 /* Tokens Layer inside each tile */
@@ -544,32 +599,41 @@
   gap: 2px;
   padding: 2px;
   pointer-events: none;
-  z-index: 6;
+  z-index: 8;
 }
 
 .board-token {
-  width: clamp(18px, 2.2vw, 24px);
-  height: clamp(18px, 2.2vw, 24px);
+  width: clamp(18px, 2vw, 24px);
+  height: clamp(18px, 2vw, 24px);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 2px solid #ffffff;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
-  transition: transform 0.18s ease;
+  border: 2px solid #1E293B;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+  transition: transform 0.25s ease;
+}
+
+@media (max-width: 1023px) {
+  .board-stage {
+    padding: 12px 6px;
+  }
+  .board-stage.is-25d .monopoly-board {
+    transform: rotateX(14deg) rotateZ(-2deg) scale(0.95);
+  }
 }
 
 @media (max-width: 720px) {
   .monopoly-board {
-    --board-size: min(96vw, 560px);
+    --board-size: min(94vw, 520px);
     padding: 3px;
-    gap: 1px;
+    gap: 1.5px;
   }
   .board-center {
-    padding: 8px;
+    padding: 7px;
   }
   .center-decks-dice {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 5px;
   }
   .card-deck {
     display: none;

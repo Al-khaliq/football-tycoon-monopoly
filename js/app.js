@@ -17,8 +17,16 @@ import { UIRenderer } from './uiRenderer.js';
 
 const LOCAL_MATCHES_KEY = 'football_tycoon_monopoly_matches_v1';
 const LOCAL_HOF_KEY = 'football_tycoon_monopoly_hof_v1';
+const CAM_MODE_KEY = 'football_tycoon_cam_v1';
 
 const ui = new UIRenderer();
+let cameraMode = (() => {
+  try {
+    return localStorage.getItem(CAM_MODE_KEY) === '2d' ? '2d' : '2.5d';
+  } catch {
+    return '2.5d';
+  }
+})();
 
 let boardDataset = normalizeBoardDataset(null, null);
 let apiAvailable = false;
@@ -360,6 +368,17 @@ function bindGlobalEvents() {
     ui.updateSoundButton(next);
   });
 
+  // 2.5D / 2D Camera Toggle
+  document.getElementById('btnToggleCamera')?.addEventListener('click', () => {
+    cameraMode = cameraMode === '2.5d' ? '2d' : '2.5d';
+    try {
+      localStorage.setItem(CAM_MODE_KEY, cameraMode);
+    } catch {
+      // ignore storage errors
+    }
+    ui.setCameraMode(cameraMode);
+  });
+
   // Start Match
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {
     const matchName = document.getElementById('inputMatchName').value;
@@ -433,6 +452,7 @@ function bindGlobalEvents() {
 async function bootstrap() {
   bindGlobalEvents();
   ui.applyStaticTranslations();
+  ui.setCameraMode(cameraMode);
   renderLobbyLineup();
   ui.updateSoundButton(soundFX.isEnabled());
   await loadBoardFromApiOrFallback();
