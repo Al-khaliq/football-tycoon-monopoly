@@ -145,6 +145,8 @@ const DICT = {
     'board.mortgaged': 'DIGADAI',
     'board.derbyBadge': 'DERBY +25%',
     'board.megaBadge': '★5 MEGA',
+    'board.rentBadge': 'SEWA €{amt}M',
+    'board.rentUtilBadge': 'SEWA {mult}x🎲',
 
     // Certificate & Portfolio
     'cert.modalTitle': 'Sertifikat Kepemilikan Klub',
@@ -188,7 +190,9 @@ const DICT = {
 
     'event.chanceKicker': 'BULETIN VAR & FIFA',
     'event.communityKicker': 'RUANG GANTI & SPONSOR',
+    'event.checkingVar': 'MEMERIKSA VAR...',
     'event.confirmBtn': 'Konfirmasi Keputusan ({name})',
+    'event.botTimer': 'Otomatis lanjut dalam 2.2 dtk...',
 
     'penalty.title': 'Adu Penalti',
     'penalty.prize': 'Hadiah: €{amt}M',
@@ -385,6 +389,8 @@ const DICT = {
     'board.mortgaged': 'MORTGAGED',
     'board.derbyBadge': 'DERBY +25%',
     'board.megaBadge': '★5 MEGA',
+    'board.rentBadge': 'RENT €{amt}M',
+    'board.rentUtilBadge': 'RENT {mult}x🎲',
 
     'cert.modalTitle': 'Club Ownership Certificate',
     'cert.backPortfolio': '← Portfolio',
@@ -426,7 +432,9 @@ const DICT = {
 
     'event.chanceKicker': 'VAR & FIFA BULLETIN',
     'event.communityKicker': 'DRESSING ROOM & SPONSORS',
+    'event.checkingVar': 'CHECKING VAR...',
     'event.confirmBtn': 'Confirm Ruling ({name})',
+    'event.botTimer': 'Auto-continuing in 2.2s...',
 
     'penalty.title': 'Penalty Shootout',
     'penalty.prize': 'Prize: €{amt}M',

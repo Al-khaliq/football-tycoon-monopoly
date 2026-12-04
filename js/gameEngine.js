@@ -878,6 +878,30 @@ export class FootballMonopolyEngine {
     return rent;
   }
 
+  /**
+   * Returns current display rent metadata for owned board tiles.
+   */
+  getTileDisplayRent(tile, asset) {
+    if (!tile || !asset || asset.ownerId === null || asset.mortgaged) {
+      return null;
+    }
+    if (tile.tile_type === 'club') {
+      const rent = this._calculateRent(tile, asset, asset.ownerId, 7);
+      return { kind: 'fixed', amount: rent };
+    }
+    if (tile.tile_type === 'transport') {
+      const rent = this._calculateRent(tile, asset, asset.ownerId, 7);
+      return { kind: 'fixed', amount: rent };
+    }
+    if (tile.tile_type === 'stadium_utility') {
+      const ownedMedia = LEAGUE_GROUPS.media.positions.filter(
+        (p) => this.state.boardState[p]?.ownerId === asset.ownerId && !this.state.boardState[p]?.mortgaged
+      ).length;
+      return { kind: 'multiplier', multiplier: ownedMedia >= 2 ? 10 : 4 };
+    }
+    return null;
+  }
+
   _completePurchase(player, tile, customPrice = null) {
     const price = customPrice !== null ? customPrice : tile.purchase_price;
     if (player.cash < price) return false;

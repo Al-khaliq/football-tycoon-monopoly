@@ -27,6 +27,49 @@ export function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
+export function hexToRgba(hex, alpha) {
+  const clean = String(hex || '#10b981').replace('#', '');
+  const full = clean.length === 3
+    ? clean.split('').map((c) => c + c).join('')
+    : clean.padEnd(6, '0').slice(0, 6);
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return `rgba(16, 185, 129, ${alpha})`;
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function getManagerInitials(name) {
+  const words = String(name || 'M').trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return words[0].slice(0, 2).toUpperCase();
+}
+
+export function getCardSentiment(card) {
+  if (!card) return 'neutral';
+  switch (card.action_type) {
+    case 'collect':
+    case 'get_out_of_jail':
+    case 'collect_from_all':
+    case 'penalty_shootout':
+      return 'positive';
+    case 'pay':
+    case 'go_to_jail':
+    case 'pay_all':
+    case 'pay_per_upgrade':
+      return 'negative';
+    case 'move_rel':
+      return card.action_value >= 0 ? 'positive' : 'negative';
+    case 'move_to':
+      return card.target_position === 0 ? 'positive' : 'neutral';
+    default:
+      return 'neutral';
+  }
+}
+
 export function renderTokenSvg(tokenId, size = 16) {
   const s = Number(size);
   const paths = {
@@ -82,6 +125,8 @@ export class UIRenderer {
       btnManageClubs: document.getElementById('btnManageClubs'),
       btnProposeTrade: document.getElementById('btnProposeTrade'),
       monopolyBoard: document.getElementById('monopolyBoard'),
+      deckCommunity: document.getElementById('deckCommunity'),
+      deckChance: document.getElementById('deckChance'),
       jackpotAmount: document.getElementById('jackpotAmount'),
       dice1: document.getElementById('dice1'),
       dice2: document.getElementById('dice2'),
@@ -403,9 +448,12 @@ export class UIRenderer {
       tileEl.innerHTML = `
         ${hasBand ? `<div class="tile-band" style="background:${tile.badge_color};"></div>` : ''}
         <div class="tile-content">
+          <div class="tile-top-badges"></div>
           <span class="tile-name">${escapeHtml(tile.short_name)}</span>
           ${visualHtml}
-          ${priceText ? `<span class="tile-price">${priceText}</span>` : ''}
+          <div class="tile-bottom-meta">
+            ${priceText ? `<span class="tile-price" data-base-price="${escapeHtml(priceText)}">${priceText}</span>` : ''}
+          </div>
         </div>
         <div class="tile-tokens-tray"></div>
       `;
@@ -499,7 +547,7 @@ export class UIRenderer {
         }
 
         return `
-          <div class="player-card ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}">
+          <div class="player-card ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-player-id="${p.id}">
             ${floatHtml}
             <div class="player-card-top">
               <div class="player-ident">
@@ -526,6 +574,13 @@ export class UIRenderer {
       })
       .join('');
 
+    // Portfolio Hover Highlight on Left Player Cards
+    this.el.playersPanel.querySelectorAll('.player-card[data-player-id]').forEach((card) => {
+      const pid = card.dataset.playerId;
+      card.addEventListener('mouseenter', () => this.highlightOwnerTiles(pid));
+      card.addEventListener('mouseleave', () => this.clearOwnerTileHighlight());
+    });
+
     // Touchline Controls
     const isHumanTurn = Boolean(currentPlayer && currentPlayer.type === 'human' && state.status === 'active');
     this.el.btnRollDice.disabled = !(isHumanTurn && state.phase === 'awaiting_roll');
@@ -538,7 +593,7 @@ export class UIRenderer {
     this.el.btnPayBail.disabled = !(showJailRow && currentPlayer.cash >= 50);
     this.el.btnUseAppeal.classList.toggle('hidden', !(showJailRow && currentPlayer.appealCards > 0));
 
-    // Sync Board Tiles (Jersey color bar, Star level ★1..★5, DERBY +25%, Tokens)
+    // Sync Board Tiles (Owner border & tint, initials badge, Derby +25%, gold ★ stars, dynamic rent)
     for (const tile of engine.tiles) {
       const tileEl = this.tileElements.get(tile.position);
       if (!tileEl) continue;
@@ -548,29 +603,70 @@ export class UIRenderer {
       tileEl.classList.toggle('tile-mortgaged', Boolean(asset?.mortgaged));
       tileEl.dataset.mortgagedLabel = t('board.mortgaged');
 
-      // Remove old dynamic ownership badges
-      tileEl.querySelectorAll('.tile-owner-jersey-bar, .tile-star-badge, .tile-derby-badge').forEach((n) => n.remove());
+      const topBadges = tileEl.querySelector('.tile-top-badges');
+      const bottomMeta = tileEl.querySelector('.tile-bottom-meta');
+      tileEl.querySelectorAll('.tile-owner-jersey-bar').forEach((n) => n.remove());
+      if (topBadges) topBadges.innerHTML = '';
 
-      if (asset && asset.ownerId !== null && state.players[asset.ownerId]) {
-        const owner = state.players[asset.ownerId];
+      const isOwnable = ['club', 'transport', 'stadium_utility'].includes(tile.tile_type);
+      const owner = asset && asset.ownerId !== null ? state.players[asset.ownerId] : null;
+
+      if (isOwnable && owner) {
+        tileEl.classList.add('tile-owned');
+        tileEl.dataset.ownerId = String(owner.id);
+        tileEl.style.setProperty('--owner-color', owner.color);
+        tileEl.style.setProperty('--owner-tint-strong', hexToRgba(owner.color, 0.24));
+        tileEl.style.setProperty('--owner-tint-soft', hexToRgba(owner.color, 0.08));
+
         const bar = document.createElement('div');
         bar.className = 'tile-owner-jersey-bar';
         bar.style.background = owner.color;
         tileEl.appendChild(bar);
 
-        const upg = asset.upgrades || 0;
-        if (upg > 0) {
-          const starBadge = document.createElement('span');
-          starBadge.className = `tile-star-badge ${upg === 5 ? 'tile-star-badge--mega' : ''}`;
-          starBadge.textContent = upg === 5 ? t('board.megaBadge') : `★${upg}`;
-          tileEl.appendChild(starBadge);
+        if (topBadges) {
+          if (tile.tile_type === 'club' && engine.isDerbyActive(owner.id, tile.league_group)) {
+            const derbyBadge = document.createElement('span');
+            derbyBadge.className = 'tile-derby-badge';
+            derbyBadge.textContent = t('board.derbyBadge');
+            topBadges.appendChild(derbyBadge);
+          }
+
+          const initBadge = document.createElement('span');
+          initBadge.className = 'tile-owner-initial-badge';
+          initBadge.style.background = owner.color;
+          initBadge.textContent = getManagerInitials(owner.name);
+          initBadge.title = owner.name;
+          topBadges.appendChild(initBadge);
         }
 
-        if (tile.tile_type === 'club' && engine.isDerbyActive(asset.ownerId, tile.league_group)) {
-          const derbyBadge = document.createElement('span');
-          derbyBadge.className = 'tile-derby-badge';
-          derbyBadge.textContent = t('board.derbyBadge');
-          tileEl.appendChild(derbyBadge);
+        if (bottomMeta) {
+          const upg = asset.upgrades || 0;
+          const starsHtml = upg > 0
+            ? `<span class="tile-upgrade-stars ${upg === 5 ? 'tile-upgrade-stars--mega' : ''}" title="${escapeHtml(getLocalizedUpgradeLabel(upg))}">${'★'.repeat(upg)}</span>`
+            : '';
+
+          const rentMeta = engine.getTileDisplayRent(tile, asset);
+          let rentHtml = '';
+          if (rentMeta) {
+            const rentText = rentMeta.kind === 'fixed'
+              ? t('board.rentBadge', { amt: rentMeta.amount })
+              : t('board.rentUtilBadge', { mult: rentMeta.multiplier });
+            rentHtml = `<span class="tile-rent-badge">${escapeHtml(rentText)}</span>`;
+          } else {
+            rentHtml = `<span class="tile-price">€${tile.purchase_price}M</span>`;
+          }
+
+          bottomMeta.innerHTML = `${starsHtml}${rentHtml}`;
+        }
+      } else {
+        tileEl.classList.remove('tile-owned', 'tile-owner-highlight');
+        delete tileEl.dataset.ownerId;
+        tileEl.style.removeProperty('--owner-color');
+        tileEl.style.removeProperty('--owner-tint-strong');
+        tileEl.style.removeProperty('--owner-tint-soft');
+
+        if (bottomMeta && isOwnable) {
+          bottomMeta.innerHTML = `<span class="tile-price">€${tile.purchase_price}M</span>`;
         }
       }
 
@@ -618,6 +714,20 @@ export class UIRenderer {
       `
       )
       .join('');
+  }
+
+  highlightOwnerTiles(ownerId) {
+    if (!this.el.monopolyBoard) return;
+    this.el.monopolyBoard.classList.add('board-hover-dim');
+    this.tileElements.forEach((tileEl) => {
+      tileEl.classList.toggle('tile-owner-highlight', tileEl.dataset.ownerId === String(ownerId));
+    });
+  }
+
+  clearOwnerTileHighlight() {
+    if (!this.el.monopolyBoard) return;
+    this.el.monopolyBoard.classList.remove('board-hover-dim');
+    this.tileElements.forEach((tileEl) => tileEl.classList.remove('tile-owner-highlight'));
   }
 
   _renderCenterPrompt(engine, handlers) {
@@ -1050,26 +1160,115 @@ export class UIRenderer {
     return new Promise((resolve) => {
       const locCard = getLocalizedCard(card);
       const isCommunity = card.deck === 'community';
+      const isVarDeck = card.deck === 'chance';
+      const sentiment = getCardSentiment(card);
+      const isBot = player.type === 'bot';
+
+      // Measure source deck center relative to viewport center for smooth deck-to-center flight
+      const deckEl = isCommunity ? this.el.deckCommunity : this.el.deckChance;
+      let flyX = isCommunity ? -180 : 180;
+      let flyY = 0;
+      if (deckEl) {
+        const rect = deckEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          flyX = Math.round(rect.left + rect.width / 2 - window.innerWidth / 2);
+          flyY = Math.round(rect.top + rect.height / 2 - window.innerHeight / 2);
+        }
+      }
+
+      const dialog = this.el.eventCardModal.querySelector('.modal-dialog');
+      dialog?.classList.add('modal-dialog--3d-card');
+
       this.el.eventCardModalBody.innerHTML = `
-        <div class="event-card-sheet ${isCommunity ? 'event-card-sheet--community' : ''}">
-          <span class="event-card-kicker">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
-          <h2 style="margin:6px 0 8px; font-family:var(--font-display);">${escapeHtml(locCard.title)}</h2>
-          <p style="color:#cbd5e1; margin:0 0 16px;">${escapeHtml(locCard.description)}</p>
-          <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
-            ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
-          </button>
+        <div class="card-draw-stage">
+          <div id="cardFlyWrapper" class="card-fly-wrapper" style="--fly-x:${flyX}px; --fly-y:${flyY}px; --fly-scale:0.3;">
+            <div id="card3dInner" class="card-3d-inner">
+              <!-- Card Back -->
+              <div class="card-face card-face--back ${isVarDeck ? 'card-back--chance' : ''}">
+                <div class="card-back-emblem">${isVarDeck ? '📺' : '💼'}</div>
+                <div class="card-back-title">${escapeHtml(isVarDeck ? t('center.deckChance') : t('center.deckCommunity'))}</div>
+                <div class="muted-hint">${escapeHtml(player.name)}</div>
+                <div id="varScanOverlay" class="var-scan-overlay hidden">
+                  <div class="var-scanline"></div>
+                  <div class="var-scan-text">${escapeHtml(t('event.checkingVar'))}</div>
+                </div>
+              </div>
+
+              <!-- Card Front (Revealed at rotateY(180deg)) -->
+              <div class="card-face card-face--front">
+                <div class="card-front-header card-header--${sentiment}">
+                  <span class="event-card-kicker" style="margin-bottom:4px;">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
+                  <h2 style="margin:2px 0 0; font-family:var(--font-display); font-size:1.55rem; color:#fff;">${escapeHtml(locCard.title)}</h2>
+                </div>
+                <div class="card-front-body">
+                  <p style="color:#e2e8f0; margin:0 0 16px; font-size:0.95rem;">${escapeHtml(locCard.description)}</p>
+                  <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
+                    ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
+                  </button>
+                  ${isBot ? `
+                    <div class="bot-countdown-wrap">
+                      <span class="muted-hint">${escapeHtml(t('event.botTimer'))}</span>
+                      <div class="bot-countdown-track">
+                        <div id="botCountdownFill" class="bot-countdown-fill"></div>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       `;
+
       this.el.eventCardModal.classList.remove('hidden');
 
+      let settled = false;
+      const timers = [];
       const close = () => {
+        if (settled) return;
+        settled = true;
+        timers.forEach((id) => clearTimeout(id));
+        dialog?.classList.remove('modal-dialog--3d-card');
         this.el.eventCardModal.classList.add('hidden');
         resolve();
       };
 
       this.el.eventCardModalBody.querySelector('#btnConfirmEventCard')?.addEventListener('click', close);
-      if (player.type === 'bot') {
-        setTimeout(close, 1300);
+
+      // Step 1: Fly card from deck to center
+      soundFX.playCardDraw();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          this.el.eventCardModalBody.querySelector('#cardFlyWrapper')?.classList.add('is-landed');
+        });
+      });
+
+      const flyDuration = 520;
+      const varScanDuration = isVarDeck ? 600 : 0;
+
+      // Step 2: Optional 0.6s VAR scanline before flip
+      if (isVarDeck) {
+        timers.push(setTimeout(() => {
+          this.el.eventCardModalBody.querySelector('#varScanOverlay')?.classList.remove('hidden');
+          soundFX.playVarBeep();
+        }, flyDuration));
+      }
+
+      // Step 3: 3D Flip rotateY(180deg)
+      timers.push(setTimeout(() => {
+        this.el.eventCardModalBody.querySelector('#varScanOverlay')?.classList.add('hidden');
+        this.el.eventCardModalBody.querySelector('#card3dInner')?.classList.add('is-flipped');
+        soundFX.playCardFlip();
+      }, flyDuration + varScanDuration));
+
+      // Step 4: Bot 2.2s readability countdown after flip completes
+      if (isBot) {
+        const flipFinishDelay = flyDuration + varScanDuration + 560;
+        timers.push(setTimeout(() => {
+          this.el.eventCardModalBody.querySelector('#botCountdownFill')?.classList.add('is-running');
+        }, flipFinishDelay));
+
+        timers.push(setTimeout(close, flipFinishDelay + 2200));
       }
     });
   }

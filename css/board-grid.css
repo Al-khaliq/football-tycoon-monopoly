@@ -243,8 +243,29 @@
   justify-content: space-between;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.18s ease, filter 0.18s ease;
   padding: 2px;
+}
+
+.board-tile.tile-owned {
+  border: 2px solid var(--owner-color, #10b981);
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--owner-tint-strong, rgba(16, 185, 129, 0.22)),
+    var(--owner-tint-soft, rgba(16, 185, 129, 0.08)) 72%,
+    #0c1626 100%
+  );
+}
+
+.monopoly-board.board-hover-dim .board-tile:not(.tile-owner-highlight) {
+  opacity: 0.34;
+  filter: saturate(0.45);
+}
+
+.board-tile.tile-owner-highlight {
+  z-index: 10;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 18px var(--owner-color, #fbbf24);
+  transform: scale(1.035);
 }
 
 .board-tile:hover {
@@ -311,6 +332,7 @@
 }
 
 .tile-content {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -320,6 +342,69 @@
   text-align: center;
   min-width: 0;
   min-height: 0;
+}
+
+.tile-top-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 2px;
+  min-height: 14px;
+}
+
+.tile-owner-initial-badge {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.48rem;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.tile-bottom-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+}
+
+.tile-upgrade-stars {
+  font-size: clamp(0.42rem, 0.68vw, 0.54rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #fbbf24;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.tile-upgrade-stars--mega {
+  color: #fef08a;
+  text-shadow: 0 0 6px #f59e0b;
+}
+
+.tile-rent-badge {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(217, 119, 6, 0.2));
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: clamp(0.4rem, 0.64vw, 0.52rem);
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tile-name {
@@ -369,55 +454,28 @@
   font-size: clamp(0.56rem, 0.95vw, 0.74rem);
 }
 
-/* Ownership jersey color bar + facility star badge + Derby +25% */
+/* Ownership jersey bar + Derby +25% */
 .tile-owner-jersey-bar {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  height: 3px;
   z-index: 5;
   pointer-events: none;
-}
-
-.tile-star-badge {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  padding: 1px 4px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.46rem;
-  font-weight: 800;
-  background: rgba(16, 185, 129, 0.92);
-  color: #022c22;
-  z-index: 5;
-  pointer-events: none;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-}
-
-.tile-star-badge--mega {
-  background: linear-gradient(135deg, #fde047, #f59e0b);
-  color: #451a03;
 }
 
 .tile-derby-badge {
-  position: absolute;
-  bottom: 5px;
-  left: 2px;
-  right: 2px;
-  text-align: center;
-  padding: 1px 2px;
+  padding: 1px 3px;
   border-radius: 3px;
   font-family: var(--font-display);
-  font-size: 0.44rem;
+  font-size: 0.42rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  background: rgba(245, 158, 11, 0.94);
+  letter-spacing: 0.03em;
+  background: rgba(245, 158, 11, 0.95);
   color: #1c1917;
-  z-index: 5;
-  pointer-events: none;
+  line-height: 1.1;
+  white-space: nowrap;
   animation: derbyGlow 2s ease-in-out infinite;
 }
 
