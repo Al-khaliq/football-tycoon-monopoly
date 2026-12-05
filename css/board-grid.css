@@ -130,13 +130,13 @@
 
 @media (min-width: 1024px) {
   .monopoly-board {
-    --board-size: min(calc(100vh - 88px), calc(100vw - 600px));
+    --board-size: min(calc(100vh - 72px), calc(100vw - 320px));
   }
 }
 
-/* 2.5D Monopoly GO! Tabletop Angle (scaled to keep all 4 corners unclipped in 100vh) */
+/* 2.5D Monopoly GO! Tabletop Angle */
 .board-stage.is-25d .monopoly-board {
-  transform: rotateX(22deg) rotateZ(-4deg) scale(0.84) translateY(-14px);
+  transform: rotateX(18deg) rotateZ(-3deg) scale(0.86) translateY(-10px);
   box-shadow:
     -3px 6px 0 #1E293B,
     -6px 12px 0 #0f172a,
@@ -146,7 +146,7 @@
 
 .board-stage.is-2d .monopoly-board {
   transform: rotateX(0deg) rotateZ(0deg) scale(1);
-  box-shadow: 6px 6px 0px #0f172a;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.72), 0 0 0 3px #60A5FA;
 }
 
 /* Billboarded Upright Tokens & Mini 3D Stadiums in 2.5D */
@@ -157,7 +157,7 @@
 }
 
 /* ==========================================================================
-   Center Checkered Champions Turf Pitch (Cols 2..11, Rows 2..11)
+   Center Pitch Command Hub (OpolyX-Inspired inside 9x9 Board Center)
    ========================================================================== */
 .board-center {
   grid-column: 2 / 11;
@@ -165,17 +165,18 @@
   position: relative;
   border-radius: 14px;
   overflow: hidden;
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
   background:
     repeating-conic-gradient(
       rgba(255, 255, 255, 0.045) 0% 25%,
       rgba(0, 0, 0, 0.045) 0% 50%
-    ) 0 0 / 48px 48px,
+    ) 0 0 / 44px 44px,
     radial-gradient(circle at center, #16a34a 0%, #15803d 68%, #0f5732 100%);
-  border: 3px solid #1E293B;
+  border: 2.5px solid #1E293B;
 }
 
 .pitch-markings {
@@ -222,119 +223,217 @@
 
 .center-top-strip {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
+.center-round-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1E1B4B 0%, #312E81 100%);
+  border: 2px solid #60A5FA;
+  color: #E0F2FE;
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #0F172A;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.center-round-pill:hover {
+  filter: brightness(1.12);
+}
+
+.center-round-pill:active {
+  transform: translateY(2px);
+}
+
+.center-round-pill strong {
+  color: #FEF08A;
+}
+
+.center-round-pill.is-blitz strong {
+  color: #FDA4AF;
+}
+
 .jackpot-box {
-  background: #141416;
-  border: 2px solid #fbbf24;
-  border-radius: 10px;
-  padding: 4px 9px;
-  box-shadow: 3px 3px 0 #1E293B;
+  background: rgba(15, 23, 42, 0.84);
+  border: 2px solid #FACC15;
+  border-radius: 12px;
+  padding: 3px 9px;
+  box-shadow: 0 3px 0 #1E293B;
 }
 
 .jackpot-label {
   display: block;
-  font-size: 0.56rem;
+  font-size: 0.54rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   color: #fde047;
 }
 
 .jackpot-value {
   font-family: var(--font-mono);
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   color: #fff;
 }
 
 .center-decks-dice {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(68px, 0.8fr) auto minmax(68px, 0.8fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* Angled 3D-Stacked Card Decks */
 .card-deck {
-  padding: 10px 6px;
+  padding: 7px 5px;
   border-radius: 12px;
   text-align: center;
-  border: 2.5px solid #1E293B;
-  background: linear-gradient(155deg, #1e293b, #0f172a);
-  box-shadow: 3px 3px 0 #e2e8f0, 6px 6px 0 #1E293B;
+  border: 2px solid #1E293B;
+  background: linear-gradient(160deg, #2563EB, #1E3A8A);
+  box-shadow: 2px 3px 0 #e2e8f0, 4px 5px 0 #1E293B;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .card-deck--community {
-  border-color: #38bdf8;
-  transform: rotate(-6deg);
+  border-color: #60A5FA;
+  transform: rotate(-4deg);
 }
 
 .card-deck--chance {
-  border-color: #fbbf24;
-  transform: rotate(6deg);
+  border-color: #FACC15;
+  transform: rotate(4deg);
 }
 
 .deck-icon {
-  font-size: 1.15rem;
+  font-size: 1rem;
 }
 
 .deck-name {
   font-family: var(--font-display);
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
 }
 
-.dice-arena {
+.center-primary-actions {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.center-primary-actions .jail-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.center-commentary-box {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1.5px solid rgba(96, 165, 250, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.center-commentary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.center-comm-title {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #E0F2FE;
 }
 
-.dice-pair {
+.sticker-bar {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
-.dice-result-badge {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  padding: 3px 9px;
+.sticker-btn {
+  border: 1.5px solid #BAE6FD;
   border-radius: 999px;
-  background: #141416;
-  border: 2px solid #F1F5F9;
-  color: #f8fafc;
-  white-space: nowrap;
+  padding: 2px 7px;
+  background: linear-gradient(180deg, #7DD3FC 0%, #0EA5E9 100%);
+  color: #FFFFFF;
+  font-family: var(--font-ui);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
+  box-shadow: 0 2px 0 #0284C7;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.sticker-btn:hover {
+  filter: brightness(1.1);
+}
+
+.sticker-btn:active {
+  transform: translateY(2px);
+}
+
+.center-commentary-box .match-log-feed {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
 }
 
 .center-action-banner {
   position: relative;
-  z-index: 2;
-  background: rgba(20, 20, 22, 0.9);
-  border: 2px solid #F1F5F9;
-  border-radius: 12px;
-  padding: 7px 10px;
+  z-index: 3;
+  background: linear-gradient(180deg, #1E1B4B 0%, #1E3A8A 100%);
+  border: 2px solid #60A5FA;
+  border-radius: 999px;
+  padding: 5px 12px;
   text-align: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.5);
 }
 
 .center-action-banner p {
   margin: 0;
-  font-size: 0.74rem;
-  color: #f1f5f9;
+  font-size: 0.73rem;
+  font-weight: 800;
+  color: #FEF08A;
 }
 
 .center-decision-buttons {
-  margin-top: 6px;
   display: flex;
   justify-content: center;
   flex-wrap: wrap;

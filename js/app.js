@@ -23,9 +23,9 @@ const CAM_MODE_KEY = 'football_tycoon_cam_v1';
 const ui = new UIRenderer();
 let cameraMode = (() => {
   try {
-    return localStorage.getItem(CAM_MODE_KEY) === '2d' ? '2d' : '2.5d';
+    return localStorage.getItem(CAM_MODE_KEY) === '2.5d' ? '2.5d' : '2d';
   } catch {
-    return '2.5d';
+    return '2d';
   }
 })();
 
@@ -33,6 +33,10 @@ let boardDataset = normalizeBoardDataset(null, null);
 let apiAvailable = false;
 let engine = null;
 let boardCamera = null;
+let blitzEnabled = false;
+let blitzSecondsLeft = 30;
+let blitzLastSignature = '';
+let blitzIntervalId = null;
 
 // Default 4-manager lobby lineup
 let playerCount = 4;
@@ -259,9 +263,65 @@ function handleBoardTileClick(pos) {
   if (!engine) return;
   engine.selectTile(pos);
   const tile = engine.tiles[pos];
-  if (tile && ['club', 'transport', 'stadium_utility'].includes(tile.tile_type)) {
+  if (tile) {
     ui.openTileCertificateModal(engine, pos, getActionHandlers());
   }
+}
+
+function updateTurnTimerDisplay() {
+  const pill = document.getElementById('btnToggleTurnTimer');
+  const valEl = document.getElementById('centerTimerValue');
+  if (!valEl) return;
+  if (!blitzEnabled) {
+    pill?.classList.remove('is-blitz');
+    valEl.textContent = t('center.timerRelax');
+    return;
+  }
+  pill?.classList.add('is-blitz');
+  const sec = Math.max(0, blitzSecondsLeft);
+  const formatted = `0:${String(sec).padStart(2, '0')}`;
+  valEl.textContent = t('center.timerBlitz', { t: formatted });
+}
+
+function resetBlitzClockForState() {
+  if (!engine?.state) return;
+  const sig = `${engine.state.turnNumber}:${engine.state.currentTurn}:${engine.state.phase}`;
+  if (sig !== blitzLastSignature) {
+    blitzLastSignature = sig;
+    blitzSecondsLeft = 30;
+  }
+  updateTurnTimerDisplay();
+}
+
+function startBlitzTicker() {
+  if (blitzIntervalId) clearInterval(blitzIntervalId);
+  blitzIntervalId = setInterval(() => {
+    if (!blitzEnabled || !engine?.state || engine.state.status !== 'active') return;
+    const player = engine.getCurrentPlayer();
+    if (!player || player.type !== 'human') return;
+    const hasOpenModal = Array.from(document.querySelectorAll('.modal-backdrop, .pass-curtain')).some(
+      (el) => !el.classList.contains('hidden')
+    );
+    if (hasOpenModal) return;
+
+    if (!['awaiting_roll', 'awaiting_buy_decision', 'awaiting_end_turn'].includes(engine.state.phase)) {
+      return;
+    }
+
+    blitzSecondsLeft -= 1;
+    updateTurnTimerDisplay();
+
+    if (blitzSecondsLeft <= 0) {
+      blitzSecondsLeft = 30;
+      if (engine.state.phase === 'awaiting_roll') {
+        engine.rollTurnDice();
+      } else if (engine.state.phase === 'awaiting_buy_decision') {
+        engine.declineAndAuctionCurrentTile();
+      } else if (engine.state.phase === 'awaiting_end_turn') {
+        engine.endTurn();
+      }
+    }
+  }, 1000);
 }
 
 function createEngine() {
@@ -275,7 +335,10 @@ function createEngine() {
     tiles: boardDataset.tiles,
     cards: boardDataset.cards,
     callbacks: {
-      onStateChange: () => ui.renderGameState(engine, handlers),
+      onStateChange: () => {
+        ui.renderGameState(engine, handlers);
+        resetBlitzClockForState();
+      },
       onAnimateDice: (dice) => ui.animateDice(dice),
       onStepHop: ({ position }) => ui.pulseTileHop(position),
       onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),
@@ -418,8 +481,34 @@ function bindGlobalEvents() {
   document.getElementById('btnManageClubs')?.addEventListener('click', () => {
     if (engine) ui.openPortfolioModal(engine, getActionHandlers());
   });
+  document.getElementById('btnOpenBarter')?.addEventListener('click', () => {
+    if (engine) ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'deals');
+  });
   document.getElementById('btnProposeTrade')?.addEventListener('click', () => {
-    if (engine) ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer));
+    if (engine) ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'scout');
+  });
+  document.getElementById('btnBorrowLoan')?.addEventListener('click', () => {
+    const res = engine?.borrowFederationLoan();
+    if (res) ui.showToast(res.message, res.ok ? 'info' : 'warn');
+  });
+  document.getElementById('btnRepayLoan')?.addEventListener('click', () => {
+    const res = engine?.repayFederationLoanEarly();
+    if (res) ui.showToast(res.message, res.ok ? 'info' : 'warn');
+  });
+  document.getElementById('btnToggleTurnTimer')?.addEventListener('click', () => {
+    blitzEnabled = !blitzEnabled;
+    blitzSecondsLeft = 30;
+    updateTurnTimerDisplay();
+  });
+  document.querySelectorAll('.sticker-btn[data-sticker]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!engine?.state) return;
+      const target = engine.getCurrentPlayer() || engine.getActivePlayers()[0];
+      if (!target) return;
+      ui.triggerSpeechBubble(target.id, btn.dataset.sticker);
+      soundFX.playCardFlip();
+      ui.renderGameState(engine, getActionHandlers());
+    });
   });
 
   // Header & Lobby Navigation
@@ -460,13 +549,16 @@ function bindGlobalEvents() {
       ui.buildBoardTiles(engine.tiles, handleBoardTileClick);
       ui.renderGameState(engine, getActionHandlers());
     }
+    updateTurnTimerDisplay();
   });
 }
 
 async function bootstrap() {
   bindGlobalEvents();
+  startBlitzTicker();
   ui.applyStaticTranslations();
   ui.setCameraMode(cameraMode);
+  updateTurnTimerDisplay();
   renderLobbyLineup();
   ui.updateSoundButton(soundFX.isEnabled());
   await loadBoardFromApiOrFallback();

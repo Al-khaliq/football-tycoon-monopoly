@@ -24,6 +24,9 @@ import { soundFX } from './soundFX.js';
 const PASS_GO_BONUS = 200;
 const JAIL_BAIL_COST = 50;
 const JACKPOT_SEED = 100;
+export const FEDERATION_LOAN_PRINCIPAL = 500;
+export const FEDERATION_LOAN_INSTALLMENT = 120;
+export const FEDERATION_LOAN_LAPS = 5;
 
 /**
  * Unbiased 1..6 die roll using Web Crypto API rejection sampling.
@@ -146,6 +149,8 @@ export class FootballMonopolyEngine {
       appealCards: 0,
       buffCards: [],
       scoutPackUsedThisTurn: false,
+      loanTaken: false,
+      loanLapsRemaining: 0,
       bankrupt: false,
       doublesCount: 0,
       stats: {
@@ -220,6 +225,8 @@ export class FootballMonopolyEngine {
       appealCards: Number(p.appealCards ?? 0),
       buffCards: Array.isArray(p.buffCards) ? p.buffCards.slice() : [],
       scoutPackUsedThisTurn: Boolean(p.scoutPackUsedThisTurn),
+      loanTaken: Boolean(p.loanTaken),
+      loanLapsRemaining: Number(p.loanLapsRemaining ?? 0),
       bankrupt: Boolean(p.bankrupt),
       doublesCount: Number(p.doublesCount ?? 0),
       stats: p.stats || { clubsBought: 0, rentCollected: 0, rentPaid: 0, penaltiesWon: 0 },
@@ -726,6 +733,7 @@ export class FootballMonopolyEngine {
         soundFX.playRefereeWhistle();
         this._log('', 'deal', 'log.doublesEscape', { name: player.name });
         await this._movePlayerSteps(player, total);
+        if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
         await this._resolveLanding(player, this.tiles[player.position], total, false);
         return;
       }
@@ -738,6 +746,7 @@ export class FootballMonopolyEngine {
         player.jailed = false;
         player.jailTurns = 0;
         await this._movePlayerSteps(player, total);
+        if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
         await this._resolveLanding(player, this.tiles[player.position], total, false);
         return;
       }
@@ -768,6 +777,7 @@ export class FootballMonopolyEngine {
     }
 
     await this._movePlayerSteps(player, total);
+    if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
     await this._resolveLanding(player, this.tiles[player.position], total, isDoubles);
   }
 
@@ -788,6 +798,22 @@ export class FootballMonopolyEngine {
         soundFX.playCashRegister();
         this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
         this._log('', 'deal', 'log.passGo', { name: player.name, amt: PASS_GO_BONUS });
+
+        if (player.loanLapsRemaining > 0) {
+          player.loanLapsRemaining -= 1;
+          const survived = this._chargePlayer(player, FEDERATION_LOAN_INSTALLMENT, null, 'Dana Talangan Federasi');
+          if (!survived) return false;
+          if (player.loanLapsRemaining === 0) {
+            this._log('', 'deal', 'log.loanCleared', { name: player.name, amt: FEDERATION_LOAN_INSTALLMENT });
+            this._checkSoloVictory();
+          } else {
+            this._log('', 'var', 'log.loanInstallment', {
+              name: player.name,
+              amt: FEDERATION_LOAN_INSTALLMENT,
+              left: player.loanLapsRemaining,
+            });
+          }
+        }
       }
 
       soundFX.playTokenHop();
@@ -798,6 +824,75 @@ export class FootballMonopolyEngine {
 
     this.state.selectedTilePos = player.position;
     this._notifyUpdate();
+    return true;
+  }
+
+  borrowFederationLoan(playerId = null) {
+    if (!this.state || this.state.status !== 'active') {
+      return { ok: false, message: t('loan.unavailable') };
+    }
+    if (['rolling', 'moving', 'in_auction', 'in_penalty'].includes(this.state.phase)) {
+      return { ok: false, message: t('loan.unavailable') };
+    }
+    const current = this.getCurrentPlayer();
+    const player = playerId !== null ? this.state.players[playerId] : current;
+    if (!player || !current || player.id !== current.id || player.bankrupt) {
+      return { ok: false, message: t('loan.onlyActive') };
+    }
+    if (player.loanTaken) {
+      return { ok: false, message: t('loan.alreadyUsed') };
+    }
+
+    player.loanTaken = true;
+    player.loanLapsRemaining = FEDERATION_LOAN_LAPS;
+    player.cash += FEDERATION_LOAN_PRINCIPAL;
+    soundFX.playCashRegister();
+    this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
+    this._log('', 'deal', 'log.loanBorrowed', {
+      name: player.name,
+      amt: FEDERATION_LOAN_PRINCIPAL,
+      inst: FEDERATION_LOAN_INSTALLMENT,
+      laps: FEDERATION_LOAN_LAPS,
+    });
+    this._notifyUpdate();
+    this._emit('onAutoSave', { action: 'save', state: this.state });
+    return { ok: true, message: t('loan.borrowedToast', { amt: FEDERATION_LOAN_PRINCIPAL }) };
+  }
+
+  repayFederationLoanEarly(playerId = null) {
+    if (!this.state || this.state.status !== 'active') {
+      return { ok: false, message: t('loan.unavailable') };
+    }
+    const current = this.getCurrentPlayer();
+    const player = playerId !== null ? this.state.players[playerId] : current;
+    if (!player || !current || player.id !== current.id || player.bankrupt) {
+      return { ok: false, message: t('loan.onlyActive') };
+    }
+    if (!player.loanLapsRemaining || player.loanLapsRemaining <= 0) {
+      return { ok: false, message: t('loan.noDebt') };
+    }
+    const totalOwed = player.loanLapsRemaining * FEDERATION_LOAN_INSTALLMENT;
+    if (player.cash < totalOwed) {
+      return { ok: false, message: t('loan.needCashPayoff', { amt: totalOwed }) };
+    }
+
+    player.cash -= totalOwed;
+    player.loanLapsRemaining = 0;
+    soundFX.playCashRegister();
+    this._log('', 'deal', 'log.loanCleared', { name: player.name, amt: totalOwed });
+    this._notifyUpdate();
+    this._checkSoloVictory();
+    return { ok: true, message: t('loan.clearedToast') };
+  }
+
+  _checkSoloVictory() {
+    if (!this.state || this.state.status === 'finished') return false;
+    const remaining = this.getActivePlayers();
+    if (remaining.length === 1 && (remaining[0].loanLapsRemaining || 0) <= 0) {
+      this._finishMatch(remaining[0], 'Last Tycoon Standing');
+      return true;
+    }
+    return false;
   }
 
   _sendPlayerToJail(player, fallbackText, i18nKey = null, i18nParams = null) {
@@ -1339,7 +1434,8 @@ export class FootballMonopolyEngine {
         const target = card.target_position ?? 0;
         const steps = (target - player.position + 40) % 40;
         if (steps > 0) {
-          await this._movePlayerSteps(player, steps);
+          const moved = await this._movePlayerSteps(player, steps);
+          if (!moved) return;
         } else if (target === 0) {
           player.cash += PASS_GO_BONUS;
           soundFX.playCashRegister();
@@ -1352,7 +1448,8 @@ export class FootballMonopolyEngine {
       }
 
       case 'move_rel': {
-        await this._movePlayerSteps(player, card.action_value);
+        const moved = await this._movePlayerSteps(player, card.action_value);
+        if (!moved) return;
         delegatedLanding = true;
         await this._resolveLanding(player, this.tiles[player.position], diceTotal, bonusTurnEligible);
         break;
@@ -1524,7 +1621,22 @@ export class FootballMonopolyEngine {
 
     const remaining = this.getActivePlayers();
     if (remaining.length === 1) {
-      this._finishMatch(remaining[0], 'Last Tycoon Standing');
+      if ((remaining[0].loanLapsRemaining || 0) > 0) {
+        this._log('', 'alert', 'log.victoryBlockedByLoan', {
+          name: remaining[0].name,
+          laps: remaining[0].loanLapsRemaining,
+        });
+        this._notifyUpdate();
+        if (this.getCurrentPlayer()?.id === player.id) {
+          this.endTurn();
+        }
+      } else {
+        this._finishMatch(remaining[0], 'Last Tycoon Standing');
+      }
+    } else if (remaining.length === 0) {
+      this.state.status = 'finished';
+      this.state.phase = 'finished';
+      this._notifyUpdate();
     } else {
       this._notifyUpdate();
       if (this.getCurrentPlayer()?.id === player.id) {

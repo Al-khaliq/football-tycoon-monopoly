@@ -2,109 +2,7 @@
    Football Tycoon Monopoly — 3D Dice Cube, Token Hop & Pass-Device Curtain
    ========================================================================== */
 
-/* 3D Dice Cube */
-.dice-scene {
-  width: 44px;
-  height: 44px;
-  perspective: 260px;
-}
-
-.dice-cube {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dice-cube.rolling {
-  animation: diceTumble 0.65s linear infinite;
-}
-
-.cube-face {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(145deg, #ffffff, #e2e8f0);
-  border: 1.5px solid #94a3b8;
-  border-radius: 9px;
-  box-shadow: inset 0 0 8px rgba(15, 23, 42, 0.14);
-  display: grid;
-  padding: 6px;
-  gap: 2px;
-}
-
-.pip {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #0f172a;
-  align-self: center;
-  justify-self: center;
-}
-
-/* Face layouts */
-.face-1 {
-  transform: rotateY(0deg) translateZ(22px);
-  place-items: center;
-}
-.face-1 .pip {
-  width: 10px;
-  height: 10px;
-  background: #dc2626;
-}
-
-.face-2 {
-  transform: rotateY(90deg) translateZ(22px);
-  grid-template-columns: 1fr 1fr;
-}
-.face-2 .pip:nth-child(2) { grid-column: 2; grid-row: 2; }
-
-.face-3 {
-  transform: rotateY(180deg) translateZ(22px);
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-}
-.face-3 .pip:nth-child(1) { grid-column: 1; grid-row: 1; }
-.face-3 .pip:nth-child(2) { grid-column: 2; grid-row: 2; }
-.face-3 .pip:nth-child(3) { grid-column: 3; grid-row: 3; }
-
-.face-4 {
-  transform: rotateY(-90deg) translateZ(22px);
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.face-5 {
-  transform: rotateX(90deg) translateZ(22px);
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-}
-.face-5 .pip:nth-child(1) { grid-column: 1; grid-row: 1; }
-.face-5 .pip:nth-child(2) { grid-column: 3; grid-row: 1; }
-.face-5 .pip:nth-child(3) { grid-column: 2; grid-row: 2; }
-.face-5 .pip:nth-child(4) { grid-column: 1; grid-row: 3; }
-.face-5 .pip:nth-child(5) { grid-column: 3; grid-row: 3; }
-
-.face-6 {
-  transform: rotateX(-90deg) translateZ(22px);
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(3, 1fr);
-}
-
-/* Exact target face orientations */
-.dice-cube[data-face="1"] { transform: rotateX(0deg) rotateY(0deg); }
-.dice-cube[data-face="2"] { transform: rotateX(0deg) rotateY(-90deg); }
-.dice-cube[data-face="3"] { transform: rotateX(0deg) rotateY(180deg); }
-.dice-cube[data-face="4"] { transform: rotateX(0deg) rotateY(90deg); }
-.dice-cube[data-face="5"] { transform: rotateX(-90deg) rotateY(0deg); }
-.dice-cube[data-face="6"] { transform: rotateX(90deg) rotateY(0deg); }
-
-@keyframes diceTumble {
-  0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
-  50% { transform: rotateX(220deg) rotateY(160deg) rotateZ(90deg); }
-  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
-}
+/* 2.5D dice rules are defined in css/dice-25d.css */
 
 /* Step-by-step Token Hop */
 .board-token.token-hop {
@@ -256,10 +154,11 @@
   opacity: 1;
 }
 
+/* 20 Unique Comic-Illustrated Event Cards */
 .card-3d-inner {
   position: relative;
   width: 100%;
-  min-height: 270px;
+  min-height: 340px;
   transform-style: preserve-3d;
   transition: transform 0.58s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -429,41 +328,91 @@
   }
 }
 
-/* Illustrated Tactical Clipboard / Parchment Event Cards + Comic Banners */
-.card-face--clipboard {
-  background: linear-gradient(170deg, #fef9c3 0%, #fef3c7 55%, #fde68a 100%);
+/* Bespoke Comic-Illustrated 20 Event Cards (58% Art + Dark Title + Cream Rule Box) */
+.card-face--comic {
+  background: #FFFBEB;
   color: #1E293B;
   border: 3px solid #1E293B;
+  border-radius: 18px;
+  overflow: hidden;
   box-shadow: 6px 6px 0px #1E293B;
+  display: flex;
+  flex-direction: column;
 }
 
-.card-face--clipboard .card-front-body {
-  color: #1E293B;
-}
+.card-face--comic.comic-theme--gold { border-color: #1E293B; background: #FACC15; }
+.card-face--comic.comic-theme--red  { border-color: #1E293B; background: #F43F5E; }
+.card-face--comic.comic-theme--blue { border-color: #1E293B; background: #38BDF8; }
+.card-face--comic.comic-theme--green{ border-color: #1E293B; background: #22C55E; }
 
-.card-clipboard-clip {
-  width: 68px;
-  height: 14px;
-  margin: 0 auto 6px;
-  border-radius: 8px;
-  background: #94a3b8;
+.comic-card-inner-frame {
+  margin: 7px;
   border: 2.5px solid #1E293B;
-  box-shadow: 0 2px 0 #1E293B;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #FFFBEB;
+  display: flex;
+  flex-direction: column;
 }
 
-.comic-banner-tag {
-  display: inline-block;
+.comic-art-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 320 / 168;
+  border-bottom: 3px solid #1E293B;
+  overflow: hidden;
+}
+
+.event-art-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.comic-deck-chip {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1.5px solid #FFFFFF;
+  color: #FEF08A;
+  font-family: var(--font-ui);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.comic-title-banner {
+  background: #0F172A;
+  color: #FFFFFF;
+  padding: 8px 12px;
+  text-align: center;
+  border-bottom: 3px solid #1E293B;
+}
+
+.comic-title-banner h2 {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  letter-spacing: 0.06em;
-  padding: 3px 14px;
-  border-radius: 10px;
-  border: 2.5px solid #1E293B;
-  box-shadow: 3px 3px 0px #1E293B;
-  transform: rotate(-2deg);
-  margin-bottom: 6px;
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #FEF08A;
 }
 
-.comic-banner--great { background: #4ade80; color: #052e16; }
-.comic-banner--foul  { background: #fb7185; color: #ffffff; }
-.comic-banner--bonus { background: #fde047; color: #1E293B; }
+.comic-rule-box {
+  background: linear-gradient(180deg, #FEF9C3 0%, #FFFBEB 100%);
+  padding: 12px 14px 14px;
+  text-align: center;
+}
+
+.comic-rule-box p {
+  color: #1E293B;
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.38;
+}

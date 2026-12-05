@@ -11,6 +11,7 @@ import {
   renderCartoonKeeperSvg,
 } from './cartoonArt.js';
 import { renderBrandLogoSvg, renderClubCrestSvg } from './clubCrests.js';
+import { getEventCardMeta, renderEventCardArtSvg } from './eventCardArt.js';
 import { renderGlossyIconSvg } from './glossyIcons.js';
 import {
   formatLogEntry,
@@ -124,6 +125,13 @@ export class UIRenderer {
       jailActionsRow: document.getElementById('jailActionsRow'),
       btnManageClubs: document.getElementById('btnManageClubs'),
       btnProposeTrade: document.getElementById('btnProposeTrade'),
+      btnOpenBarter: document.getElementById('btnOpenBarter'),
+      btnBorrowLoan: document.getElementById('btnBorrowLoan'),
+      btnRepayLoan: document.getElementById('btnRepayLoan'),
+      loanStatusBadge: document.getElementById('loanStatusBadge'),
+      centerRoundLabel: document.getElementById('centerRoundLabel'),
+      centerTimerValue: document.getElementById('centerTimerValue'),
+      btnToggleTurnTimer: document.getElementById('btnToggleTurnTimer'),
       boardStage: document.getElementById('boardStage'),
       btnToggleCamera: document.getElementById('btnToggleCamera'),
       cameraModeLabel: document.getElementById('cameraModeLabel'),
@@ -131,6 +139,8 @@ export class UIRenderer {
       deckCommunity: document.getElementById('deckCommunity'),
       deckChance: document.getElementById('deckChance'),
       jackpotAmount: document.getElementById('jackpotAmount'),
+      diceUnit1: document.getElementById('diceUnit1'),
+      diceUnit2: document.getElementById('diceUnit2'),
       dice1: document.getElementById('dice1'),
       dice2: document.getElementById('dice2'),
       diceResultBadge: document.getElementById('diceResultBadge'),
@@ -509,18 +519,38 @@ export class UIRenderer {
   }
 
   animateDice({ d1, d2, total, isDoubles }) {
-    const { dice1, dice2, diceResultBadge } = this.el;
-    dice1.classList.add('rolling');
-    dice2.classList.add('rolling');
-    diceResultBadge.textContent = t('center.rollingDice');
+    const { diceUnit1, diceUnit2, dice1, dice2, diceResultBadge } = this.el;
+    const units = [diceUnit1, diceUnit2].filter(Boolean);
 
+    diceResultBadge.textContent = t('center.rollingDice');
+    units.forEach((u) => {
+      u.classList.remove('is-bouncing', 'is-settling');
+      void u.offsetWidth;
+      u.classList.add('is-tumbling');
+    });
+
+    // Stage 2: High bounce with squash-and-stretch + reveal target orthographic face
     setTimeout(() => {
-      dice1.classList.remove('rolling');
-      dice2.classList.remove('rolling');
       dice1.dataset.face = String(d1);
       dice2.dataset.face = String(d2);
+      units.forEach((u) => {
+        u.classList.remove('is-tumbling');
+        u.classList.add('is-bouncing');
+      });
+    }, 320);
+
+    // Stage 3: Crisp 2.5D orthographic settle
+    setTimeout(() => {
+      units.forEach((u) => {
+        u.classList.remove('is-bouncing');
+        u.classList.add('is-settling');
+      });
       diceResultBadge.textContent = `${d1} + ${d2} = ${total}${isDoubles ? ` • ${t('center.doubles')}` : ''}`;
-    }, 640);
+    }, 620);
+
+    setTimeout(() => {
+      units.forEach((u) => u.classList.remove('is-settling'));
+    }, 860);
   }
 
   pulseTileHop(position) {
@@ -550,6 +580,9 @@ export class UIRenderer {
     }
     this.el.jackpotAmount.textContent = state.settings.jackpotEnabled ? `€${state.jackpotPot}M` : t('center.off');
     this.el.activeTurnPill.textContent = `${t('hud.turn')} ${state.turnNumber}`;
+    if (this.el.centerRoundLabel) {
+      this.el.centerRoundLabel.textContent = t('center.roundLabel', { n: state.turnNumber });
+    }
 
     // Localized Breaking News Ticker
     const headlines = state.gameLog.slice(0, 5).map((g) => formatLogEntry(g, engine.tiles)).join('  ★  ');
@@ -614,6 +647,7 @@ export class UIRenderer {
             <div class="player-meta-chips">
               <span class="meta-chip">${escapeHtml(t('player.tile', { n: p.position }))}</span>
               ${p.jailed ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.redCard', { n: p.jailTurns }))}</span>` : ''}
+              ${p.loanLapsRemaining > 0 ? `<span class="meta-chip meta-chip--jail">🏦 ${p.loanLapsRemaining}/5</span>` : ''}
               ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">${renderGlossyIconSvg('shield', 11)} ${escapeHtml(t('player.appeal', { n: p.appealCards }))}</span>` : ''}
               ${p.bankrupt ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.bankrupt'))}</span>` : ''}
             </div>
@@ -634,12 +668,46 @@ export class UIRenderer {
       card.addEventListener('mouseleave', () => this.clearOwnerTileHighlight());
     });
 
-    // Touchline Controls
+    // Center Contextual Touchline & Management Controls
     const isHumanTurn = Boolean(currentPlayer && currentPlayer.type === 'human' && state.status === 'active');
-    this.el.btnRollDice.disabled = !(isHumanTurn && state.phase === 'awaiting_roll');
-    this.el.btnEndTurn.disabled = !(isHumanTurn && state.phase === 'awaiting_end_turn');
-    this.el.btnManageClubs.disabled = !isHumanTurn || ['rolling', 'moving', 'in_auction', 'in_penalty'].includes(state.phase);
-    this.el.btnProposeTrade.disabled = !isHumanTurn || ['rolling', 'moving', 'in_auction', 'in_penalty'].includes(state.phase);
+    const isBusy = ['rolling', 'moving', 'in_auction', 'in_penalty'].includes(state.phase);
+    const canRoll = isHumanTurn && state.phase === 'awaiting_roll';
+    const canEnd = isHumanTurn && state.phase === 'awaiting_end_turn';
+
+    this.el.btnRollDice.disabled = !canRoll;
+    this.el.btnRollDice.classList.toggle('hidden', !canRoll);
+    this.el.btnEndTurn.disabled = !canEnd;
+    this.el.btnEndTurn.classList.toggle('hidden', !canEnd);
+
+    this.el.btnManageClubs.disabled = !isHumanTurn || isBusy;
+    this.el.btnProposeTrade.disabled = !isHumanTurn || isBusy;
+    if (this.el.btnOpenBarter) {
+      this.el.btnOpenBarter.disabled = !isHumanTurn || isBusy;
+    }
+
+    // Federation Bailout Loan Panel
+    if (this.el.loanStatusBadge && this.el.btnBorrowLoan) {
+      const lapsLeft = currentPlayer?.loanLapsRemaining || 0;
+      const loanTaken = Boolean(currentPlayer?.loanTaken);
+      if (lapsLeft > 0) {
+        const payoffCost = lapsLeft * 120;
+        this.el.loanStatusBadge.textContent = t('loan.statusActive', { left: lapsLeft });
+        this.el.btnBorrowLoan.disabled = true;
+        if (this.el.btnRepayLoan) {
+          this.el.btnRepayLoan.classList.toggle('hidden', !(isHumanTurn && !isBusy));
+          this.el.btnRepayLoan.disabled = (currentPlayer?.cash || 0) < payoffCost;
+          this.el.btnRepayLoan.textContent = t('loan.repayBtn', { amt: payoffCost });
+        }
+      } else if (loanTaken) {
+        this.el.loanStatusBadge.textContent = t('loan.statusCleared');
+        this.el.btnBorrowLoan.disabled = true;
+        this.el.btnRepayLoan?.classList.add('hidden');
+      } else {
+        this.el.loanStatusBadge.textContent = t('loan.statusAvailable');
+        this.el.btnBorrowLoan.disabled = !(isHumanTurn && !isBusy);
+        this.el.btnRepayLoan?.classList.add('hidden');
+      }
+    }
 
     const showJailRow = Boolean(isHumanTurn && currentPlayer?.jailed && state.phase === 'awaiting_roll');
     this.el.jailActionsRow.classList.toggle('hidden', !showJailRow);
@@ -767,10 +835,12 @@ export class UIRenderer {
 
     this._renderCenterPrompt(engine, handlers);
 
-    const inspectedPos = state.selectedTilePos ?? currentPlayer?.position ?? 0;
-    const inspectedTile = engine.tiles[inspectedPos];
-    this.el.tileInspector.innerHTML = this.renderCertificateHtml(engine, inspectedTile, true);
-    this._bindCertificateButtons(this.el.tileInspector, engine, inspectedTile, handlers);
+    if (this.el.tileInspector) {
+      const inspectedPos = state.selectedTilePos ?? currentPlayer?.position ?? 0;
+      const inspectedTile = engine.tiles[inspectedPos];
+      this.el.tileInspector.innerHTML = this.renderCertificateHtml(engine, inspectedTile, true);
+      this._bindCertificateButtons(this.el.tileInspector, engine, inspectedTile, handlers);
+    }
 
     this.el.matchLogFeed.innerHTML = state.gameLog
       .map(
@@ -1153,12 +1223,12 @@ export class UIRenderer {
     this.el.auctionModal.classList.add('hidden');
   }
 
-  openTradeModal(engine, onSubmitTrade) {
+  openTradeModal(engine, onSubmitTrade, initialTab = 'scout') {
     const proposer = engine.getCurrentPlayer();
     const partners = engine.getActivePlayers().filter((p) => p.id !== proposer.id);
     if (!proposer) return;
 
-    let activeTab = 'scout';
+    let activeTab = initialTab === 'deals' && partners.length > 0 ? 'deals' : 'scout';
     let selectedPartnerId = partners.length > 0 ? partners[0].id : null;
 
     const renderBody = () => {
@@ -1204,6 +1274,9 @@ export class UIRenderer {
       const myAssets = engine.getOwnedPositions(proposer.id).filter((pos) => (engine.state.boardState[pos]?.upgrades || 0) === 0);
       const theirAssets = engine.getOwnedPositions(partner.id).filter((pos) => (engine.state.boardState[pos]?.upgrades || 0) === 0);
 
+      const maxOfferCash = Math.min(1000, Math.max(0, proposer.cash));
+      const maxReqCash = Math.min(1000, Math.max(0, partner.cash));
+
       content.innerHTML = `
         <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
           <select id="selectTradePartner" class="select-input" style="max-width:240px;">
@@ -1215,8 +1288,9 @@ export class UIRenderer {
           <div class="trade-box">
             <strong>${escapeHtml(t('trade.offers', { name: proposer.name, cash: proposer.cash }))}</strong>
             <label class="field-group" style="margin-top:8px;">
-              <span class="field-label">${escapeHtml(t('trade.cashLabel'))}</span>
-              <input id="inputOfferCash" type="number" class="text-input" min="0" max="${proposer.cash}" value="0" />
+              <span class="field-label">${escapeHtml(t('trade.cashLabel'))} (€0M–€${maxOfferCash}M)</span>
+              <input id="rangeOfferCash" type="range" min="0" max="${maxOfferCash}" step="10" value="0" />
+              <input id="inputOfferCash" type="number" class="text-input" min="0" max="${maxOfferCash}" value="0" />
             </label>
             <div class="trade-asset-list">
               ${myAssets.length === 0 ? `<span class="muted-empty">${escapeHtml(t('trade.noAssets'))}</span>` : myAssets.map((pos) => {
@@ -1234,8 +1308,9 @@ export class UIRenderer {
           <div class="trade-box">
             <strong>${escapeHtml(t('trade.sends', { name: partner.name, cash: partner.cash }))}</strong>
             <label class="field-group" style="margin-top:8px;">
-              <span class="field-label">${escapeHtml(t('trade.cashLabel'))}</span>
-              <input id="inputRequestCash" type="number" class="text-input" min="0" max="${partner.cash}" value="0" />
+              <span class="field-label">${escapeHtml(t('trade.cashLabel'))} (€0M–€${maxReqCash}M)</span>
+              <input id="rangeRequestCash" type="range" min="0" max="${maxReqCash}" step="10" value="0" />
+              <input id="inputRequestCash" type="number" class="text-input" min="0" max="${maxReqCash}" value="0" />
             </label>
             <div class="trade-asset-list">
               ${theirAssets.length === 0 ? `<span class="muted-empty">${escapeHtml(t('trade.noAssets'))}</span>` : theirAssets.map((pos) => {
@@ -1256,6 +1331,15 @@ export class UIRenderer {
         </div>
       `;
 
+      const offerNumEl = content.querySelector('#inputOfferCash');
+      const offerRangeEl = content.querySelector('#rangeOfferCash');
+      const reqNumEl = content.querySelector('#inputRequestCash');
+      const reqRangeEl = content.querySelector('#rangeRequestCash');
+      offerRangeEl?.addEventListener('input', () => { if (offerNumEl) offerNumEl.value = offerRangeEl.value; });
+      offerNumEl?.addEventListener('input', () => { if (offerRangeEl) offerRangeEl.value = String(Math.min(maxOfferCash, Math.max(0, Number(offerNumEl.value || 0)))); });
+      reqRangeEl?.addEventListener('input', () => { if (reqNumEl) reqNumEl.value = reqRangeEl.value; });
+      reqNumEl?.addEventListener('input', () => { if (reqRangeEl) reqRangeEl.value = String(Math.min(maxReqCash, Math.max(0, Number(reqNumEl.value || 0)))); });
+
       content.querySelector('#selectTradePartner')?.addEventListener('change', (e) => {
         selectedPartnerId = Number(e.target.value);
         renderBody();
@@ -1264,18 +1348,62 @@ export class UIRenderer {
       content.querySelector('#btnSubmitTrade')?.addEventListener('click', () => {
         const offerPositions = Array.from(content.querySelectorAll('.chk-offer-pos:checked')).map((c) => Number(c.value));
         const requestPositions = Array.from(content.querySelectorAll('.chk-req-pos:checked')).map((c) => Number(c.value));
-        const offerCash = Math.max(0, Number(content.querySelector('#inputOfferCash').value || 0));
-        const requestCash = Math.max(0, Number(content.querySelector('#inputRequestCash').value || 0));
+        const offerCash = Math.min(maxOfferCash, Math.max(0, Number(offerNumEl?.value || 0)));
+        const requestCash = Math.min(maxReqCash, Math.max(0, Number(reqNumEl?.value || 0)));
 
-        const res = onSubmitTrade({
+        if (offerPositions.length === 0 && requestPositions.length === 0 && offerCash === 0 && requestCash === 0) {
+          this.showToast(t('trade.emptyOffer'), 'warn');
+          return;
+        }
+
+        const offer = {
           fromPlayerId: proposer.id,
           toPlayerId: partner.id,
           offerPositions,
           offerCash,
           requestPositions,
           requestCash,
-        });
+        };
 
+        // Pass-and-Play Human opponent review step
+        if (partner.type === 'human') {
+          const offerNames = offerPositions.map((p) => getLocalizedTile(engine.tiles[p]).name).join(', ') || '—';
+          const reqNames = requestPositions.map((p) => getLocalizedTile(engine.tiles[p]).name).join(', ') || '—';
+          content.innerHTML = `
+            <div class="trade-box" style="text-align:center; padding:18px;">
+              <h3 style="margin:0 0 8px; font-family:var(--font-display);">${escapeHtml(t('trade.reviewTitle'))}</h3>
+              <p class="muted-empty" style="margin-bottom:14px;">${escapeHtml(t('trade.reviewHandoff', { name: partner.name, from: proposer.name }))}</p>
+              <div class="trade-columns" style="text-align:left;">
+                <div class="trade-box">
+                  <strong>${escapeHtml(proposer.name)} &rarr;</strong>
+                  <div>💶 €${offerCash}M</div>
+                  <div class="muted-hint">${escapeHtml(offerNames)}</div>
+                </div>
+                <div class="trade-box">
+                  <strong>${escapeHtml(partner.name)} &rarr;</strong>
+                  <div>💶 €${requestCash}M</div>
+                  <div class="muted-hint">${escapeHtml(reqNames)}</div>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:center; gap:10px; margin-top:14px;">
+                <button type="button" class="btn btn-primary" id="btnAcceptHumanTrade">${escapeHtml(t('trade.acceptBtn'))}</button>
+                <button type="button" class="btn btn-danger" id="btnRejectHumanTrade">${escapeHtml(t('trade.rejectBtn'))}</button>
+              </div>
+            </div>
+          `;
+          content.querySelector('#btnAcceptHumanTrade')?.addEventListener('click', () => {
+            const res = onSubmitTrade(offer);
+            this.showToast(res.message, res.ok ? 'info' : 'warn');
+            if (res.ok) this.el.tradeModal.classList.add('hidden');
+          });
+          content.querySelector('#btnRejectHumanTrade')?.addEventListener('click', () => {
+            this.showToast(t('trade.rejectedHuman', { name: partner.name }), 'warn');
+            this.el.tradeModal.classList.add('hidden');
+          });
+          return;
+        }
+
+        const res = onSubmitTrade(offer);
         this.showToast(res.message, res.ok ? 'info' : 'warn');
         if (res.ok) {
           this.el.tradeModal.classList.add('hidden');
@@ -1325,31 +1453,30 @@ export class UIRenderer {
                 </div>
               </div>
 
-              <!-- Card Front (Illustrated Tactical Clipboard / Parchment + Comic Banner) -->
-              <div class="card-face card-face--front card-face--clipboard">
-                <div class="card-front-header card-header--${sentiment}">
-                  <div class="card-clipboard-clip"></div>
-                  <div class="comic-banner-tag ${sentiment === 'positive' ? 'comic-banner--great' : sentiment === 'negative' ? 'comic-banner--foul' : 'comic-banner--bonus'}">
-                    ${escapeHtml(sentiment === 'positive' ? t('comic.great') : sentiment === 'negative' ? t('comic.foul') : t('comic.bonus'))}
+              <!-- Card Front (20 Unique Comic-Illustrated Event Cards) -->
+              <div class="card-face card-face--front card-face--comic comic-theme--${getEventCardMeta(card).theme}">
+                <div class="comic-card-inner-frame">
+                  <div class="comic-art-window">
+                    ${renderEventCardArtSvg(card)}
+                    <span class="comic-deck-chip">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
                   </div>
-                  <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.06em; color:#fef08a;">
-                    ${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}
+                  <div class="comic-title-banner">
+                    <h2>${escapeHtml(locCard.title)}</h2>
                   </div>
-                  <h2 style="margin:2px 0 0; font-family:var(--font-display); font-size:1.5rem; color:#fff;">${escapeHtml(locCard.title)}</h2>
-                </div>
-                <div class="card-front-body">
-                  <p style="color:#1E293B; margin:0 0 16px; font-size:0.95rem; font-weight:800;">${escapeHtml(locCard.description)}</p>
-                  <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
-                    ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
-                  </button>
-                  ${isBot ? `
-                    <div class="bot-countdown-wrap">
-                      <span style="color:#475569; font-size:0.78rem; font-weight:800;">${escapeHtml(t('event.botTimer'))}</span>
-                      <div class="bot-countdown-track">
-                        <div id="botCountdownFill" class="bot-countdown-fill"></div>
+                  <div class="comic-rule-box">
+                    <p>${escapeHtml(locCard.description)}</p>
+                    <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
+                      ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
+                    </button>
+                    ${isBot ? `
+                      <div class="bot-countdown-wrap">
+                        <span style="color:#475569; font-size:0.78rem; font-weight:800;">${escapeHtml(t('event.botTimer'))}</span>
+                        <div class="bot-countdown-track">
+                          <div id="botCountdownFill" class="bot-countdown-fill"></div>
+                        </div>
                       </div>
-                    </div>
-                  ` : ''}
+                    ` : ''}
+                  </div>
                 </div>
               </div>
             </div>
