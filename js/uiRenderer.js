@@ -147,6 +147,8 @@ export class UIRenderer {
       centerPromptText: document.getElementById('centerPromptText'),
       centerDecisionButtons: document.getElementById('centerDecisionButtons'),
       tileInspector: document.getElementById('tileInspector'),
+      liveCommentaryOneLine: document.getElementById('liveCommentaryOneLine'),
+      matchHistoryModal: document.getElementById('matchHistoryModal'),
       matchLogFeed: document.getElementById('matchLogFeed'),
       passDeviceCurtain: document.getElementById('passDeviceCurtain'),
       curtainTokenBadge: document.getElementById('curtainTokenBadge'),
@@ -276,10 +278,15 @@ export class UIRenderer {
     if (this.el.boardStage) {
       this.el.boardStage.classList.toggle('is-25d', is25d);
       this.el.boardStage.classList.toggle('is-2d', !is25d);
+      this.el.boardStage.classList.toggle('is-follow', mode === 'follow');
     }
-    if (this.el.cameraModeLabel) {
-      this.el.cameraModeLabel.textContent = is25d ? t('hud.cam25d') : t('hud.cam2d');
-    }
+    document.querySelectorAll('.camera-pov-btn[data-pov]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.pov === mode);
+    });
+  }
+
+  openMatchHistoryModal() {
+    this.el.matchHistoryModal?.classList.remove('hidden');
   }
 
   showToast(message, kind = 'info') {
@@ -842,16 +849,23 @@ export class UIRenderer {
       this._bindCertificateButtons(this.el.tileInspector, engine, inspectedTile, handlers);
     }
 
-    this.el.matchLogFeed.innerHTML = state.gameLog
-      .map(
-        (entry) => `
-        <div class="log-entry log-entry--${escapeHtml(entry.type)}">
-          <time>${escapeHtml(entry.time)}</time>
-          <div>${escapeHtml(formatLogEntry(entry, engine.tiles))}</div>
-        </div>
-      `
-      )
-      .join('');
+    if (this.el.liveCommentaryOneLine) {
+      const latest = state.gameLog[0] ? formatLogEntry(state.gameLog[0], engine.tiles) : t('hud.tickerWelcome');
+      this.el.liveCommentaryOneLine.textContent = latest;
+    }
+
+    if (this.el.matchLogFeed) {
+      this.el.matchLogFeed.innerHTML = state.gameLog
+        .map(
+          (entry) => `
+          <div class="log-entry log-entry--${escapeHtml(entry.type)}">
+            <time>${escapeHtml(entry.time)}</time>
+            <div>${escapeHtml(formatLogEntry(entry, engine.tiles))}</div>
+          </div>
+        `
+        )
+        .join('');
+    }
   }
 
   highlightOwnerTiles(ownerId) {

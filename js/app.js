@@ -3,7 +3,7 @@
  */
 
 import { normalizeBoardDataset, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
-import { BoardCameraController } from './boardCamera.js';
+import { BoardCameraController, POV_MODES } from './boardCamera.js';
 import { FootballMonopolyEngine } from './gameEngine.js';
 import { onLangChange, t } from './i18n.js';
 import {
@@ -23,7 +23,8 @@ const CAM_MODE_KEY = 'football_tycoon_cam_v1';
 const ui = new UIRenderer();
 let cameraMode = (() => {
   try {
-    return localStorage.getItem(CAM_MODE_KEY) === '2.5d' ? '2.5d' : '2d';
+    const stored = localStorage.getItem(CAM_MODE_KEY);
+    return POV_MODES.includes(stored) ? stored : '2d';
   } catch {
     return '2d';
   }
@@ -338,9 +339,18 @@ function createEngine() {
       onStateChange: () => {
         ui.renderGameState(engine, handlers);
         resetBlitzClockForState();
+        const cur = engine.getCurrentPlayer();
+        if (cur && boardCamera?.povMode === 'follow') {
+          boardCamera.followTilePosition(cur.position);
+        }
       },
       onAnimateDice: (dice) => ui.animateDice(dice),
-      onStepHop: ({ position }) => ui.pulseTileHop(position),
+      onStepHop: ({ position }) => {
+        ui.pulseTileHop(position);
+        if (boardCamera?.povMode === 'follow') {
+          boardCamera.followTilePosition(position);
+        }
+      },
       onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),
       onShowEventCard: (payload) => ui.showEventCardModal(payload),
       onOpenPenalty: (payload) => ui.openPenaltyModal(payload),
@@ -434,26 +444,34 @@ function bindGlobalEvents() {
     ui.updateSoundButton(next);
   });
 
-  // Pan & Zoom + 2.5D / 2D Camera Controls
+  // Turntable, 3-POV & Center-Anchored Zoom Camera Controls
   boardCamera = new BoardCameraController(
     document.getElementById('boardStage'),
-    document.getElementById('boardViewport')
+    document.getElementById('boardViewport'),
+    document.getElementById('monopolyBoard'),
+    { initialPov: cameraMode }
   );
+  document.querySelectorAll('.camera-pov-btn[data-pov]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cameraMode = btn.dataset.pov;
+      try {
+        localStorage.setItem(CAM_MODE_KEY, cameraMode);
+      } catch {
+        // ignore storage errors
+      }
+      boardCamera?.setPovMode(cameraMode);
+      ui.setCameraMode(cameraMode);
+      if (cameraMode === 'follow' && engine?.getCurrentPlayer()) {
+        boardCamera?.followTilePosition(engine.getCurrentPlayer().position);
+      }
+    });
+  });
+  document.getElementById('btnRotateLeft')?.addEventListener('click', () => boardCamera?.rotateLeft());
+  document.getElementById('btnRotateRight')?.addEventListener('click', () => boardCamera?.rotateRight());
   document.getElementById('btnZoomIn')?.addEventListener('click', () => boardCamera?.zoomIn());
   document.getElementById('btnZoomOut')?.addEventListener('click', () => boardCamera?.zoomOut());
   document.getElementById('btnZoomReset')?.addEventListener('click', () => boardCamera?.resetView());
-
-  // 2.5D / 2D Camera Toggle
-  document.getElementById('btnToggleCamera')?.addEventListener('click', () => {
-    cameraMode = cameraMode === '2.5d' ? '2d' : '2.5d';
-    try {
-      localStorage.setItem(CAM_MODE_KEY, cameraMode);
-    } catch {
-      // ignore storage errors
-    }
-    ui.setCameraMode(cameraMode);
-    boardCamera?.resetView();
-  });
+  document.getElementById('btnExpandMatchLog')?.addEventListener('click', () => ui.openMatchHistoryModal());
 
   // Start Match
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {

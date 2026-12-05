@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=7" />
-  <link rel="stylesheet" href="css/board-grid.css?v=7" />
-  <link rel="stylesheet" href="css/animations.css?v=7" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=7" />
-  <link rel="stylesheet" href="css/minigames.css?v=7" />
+  <link rel="stylesheet" href="css/theme.css?v=8" />
+  <link rel="stylesheet" href="css/board-grid.css?v=8" />
+  <link rel="stylesheet" href="css/animations.css?v=8" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=8" />
+  <link rel="stylesheet" href="css/minigames.css?v=8" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -222,12 +222,18 @@
 
         <section id="boardStage" class="board-stage is-2d" aria-label="Football Monopoly Board">
           <div class="camera-hud-bar" role="toolbar" aria-label="Camera Controls">
+            <div class="pov-pill-group" role="group" aria-label="Camera POV">
+              <button type="button" class="camera-pov-btn active" data-pov="2d" data-i18n="hud.pov2dShort" data-i18n-title="hud.cam2d" title="2D Broadcast">2D</button>
+              <button type="button" class="camera-pov-btn" data-pov="25d" data-i18n="hud.pov25dShort" data-i18n-title="hud.cam25d" title="2.5D Stadium">2.5D</button>
+              <button type="button" class="camera-pov-btn" data-pov="follow" data-i18n="hud.povFollowShort" data-i18n-title="hud.camFollow" title="Ikuti Giliran">Ikuti</button>
+            </div>
+            <span class="hud-bar-divider" aria-hidden="true"></span>
+            <button id="btnRotateLeft" type="button" class="camera-hud-btn camera-hud-btn--icon" data-i18n-title="hud.rotLeft" title="Putar Kiri 90Â°" aria-label="Rotate Left">&#8634;</button>
+            <button id="btnRotateRight" type="button" class="camera-hud-btn camera-hud-btn--icon" data-i18n-title="hud.rotRight" title="Putar Kanan 90Â°" aria-label="Rotate Right">&#8635;</button>
+            <span class="hud-bar-divider" aria-hidden="true"></span>
             <button id="btnZoomOut" type="button" class="camera-hud-btn camera-hud-btn--icon" data-i18n-title="hud.zoomOut" title="Perkecil Tampilan" aria-label="Zoom Out">&minus;</button>
-            <button id="btnZoomReset" type="button" class="camera-hud-btn" data-i18n="hud.zoomReset" data-i18n-title="hud.zoomReset" title="Reset View">Reset View</button>
+            <button id="btnZoomReset" type="button" class="camera-hud-btn" data-i18n="hud.zoomReset" data-i18n-title="hud.zoomReset" title="Reset">Reset</button>
             <button id="btnZoomIn" type="button" class="camera-hud-btn camera-hud-btn--icon" data-i18n-title="hud.zoomIn" title="Perbesar Tampilan" aria-label="Zoom In">+</button>
-            <button id="btnToggleCamera" type="button" class="camera-hud-btn camera-hud-btn--mode" title="Switch 2.5D / 2D Camera">
-              &#127909; <span id="cameraModeLabel">2D</span>
-            </button>
           </div>
           <div id="boardViewport" class="board-viewport">
             <div class="board-perspective-wrap">
@@ -239,106 +245,109 @@
                 <div class="pitch-halfway-line"></div>
               </div>
 
-              <div class="center-top-strip">
-                <button id="btnToggleTurnTimer" type="button" class="center-round-pill" title="Toggle Blitz 0:30 / Santai Timer">
-                  <span id="centerRoundLabel">Ronde 1</span> &bull; <strong id="centerTimerValue">Santai</strong>
-                </button>
-                <div id="centerBrandLogo" class="center-brand-logo"></div>
-                <div class="jackpot-box">
-                  <span class="jackpot-label" data-i18n="center.potLabel">POT PRA-MUSIM</span>
-                  <strong id="jackpotAmount" class="jackpot-value">&euro;100M</strong>
-                </div>
-              </div>
-
-              <div class="center-decks-dice">
-                <div id="deckCommunity" class="card-deck card-deck--community" title="Dressing Room & Sponsors">
-                  <span class="deck-icon">&#128188;</span>
-                  <span class="deck-name" data-i18n="center.deckCommunity">RUANG GANTI</span>
+              <div class="board-center-hud">
+                <div class="center-top-strip">
+                  <div id="centerBrandLogo" class="center-brand-logo"></div>
+                  <button id="btnToggleTurnTimer" type="button" class="center-round-pill" title="Toggle Blitz 0:30 / Santai Timer">
+                    <span id="centerRoundLabel">Ronde 1</span> &bull; <strong id="centerTimerValue">Santai</strong>
+                  </button>
                 </div>
 
-                <div class="dice-arena">
-                  <div class="dice-pair">
-                    <div id="diceUnit1" class="dice-unit">
-                      <div class="dice-shadow"></div>
-                      <svg class="dice-swoosh" viewBox="0 0 72 72" aria-hidden="true">
-                        <path d="M10 42 Q8 16 32 10" fill="none" stroke="#FEF08A" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
-                        <path d="M62 28 Q64 54 40 62" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 6"/>
-                      </svg>
-                      <div class="dice-scene">
-                        <div class="dice-ortho-tilt">
-                          <div id="dice1" class="dice-cube" data-face="1">
-                            <div class="cube-face face-1"><span class="pip"></span></div>
-                            <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="center-decks-dice">
+                  <div class="center-flank">
+                    <div id="deckCommunity" class="card-deck card-deck--community" title="Dressing Room & Sponsors">
+                      <span class="deck-icon">&#128188;</span>
+                      <span class="deck-name" data-i18n="center.deckCommunity">RUANG GANTI</span>
+                    </div>
+                  </div>
+
+                  <div class="dice-arena">
+                    <div class="dice-pair">
+                      <div id="diceUnit1" class="dice-unit">
+                        <div class="dice-shadow"></div>
+                        <svg class="dice-swoosh" viewBox="0 0 72 72" aria-hidden="true">
+                          <path d="M10 42 Q8 16 32 10" fill="none" stroke="#FEF08A" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
+                          <path d="M62 28 Q64 54 40 62" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 6"/>
+                        </svg>
+                        <div class="dice-scene">
+                          <div class="dice-ortho-tilt">
+                            <div id="dice1" class="dice-cube" data-face="1">
+                              <div class="cube-face face-1"><span class="pip"></span></div>
+                              <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div id="diceUnit2" class="dice-unit">
+                        <div class="dice-shadow"></div>
+                        <svg class="dice-swoosh" viewBox="0 0 72 72" aria-hidden="true">
+                          <path d="M12 28 Q16 8 42 12" fill="none" stroke="#FEF08A" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
+                          <path d="M60 44 Q56 64 30 60" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 6"/>
+                        </svg>
+                        <div class="dice-scene">
+                          <div class="dice-ortho-tilt">
+                            <div id="dice2" class="dice-cube" data-face="1">
+                              <div class="cube-face face-1"><span class="pip"></span></div>
+                              <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                              <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
+                    <div id="diceResultBadge" class="dice-result-badge" data-i18n="center.readyDice">Siap Kick-Off</div>
+                  </div>
 
-                    <div id="diceUnit2" class="dice-unit">
-                      <div class="dice-shadow"></div>
-                      <svg class="dice-swoosh" viewBox="0 0 72 72" aria-hidden="true">
-                        <path d="M12 28 Q16 8 42 12" fill="none" stroke="#FEF08A" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
-                        <path d="M60 44 Q56 64 30 60" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 6"/>
-                      </svg>
-                      <div class="dice-scene">
-                        <div class="dice-ortho-tilt">
-                          <div id="dice2" class="dice-cube" data-face="1">
-                            <div class="cube-face face-1"><span class="pip"></span></div>
-                            <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                            <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-                          </div>
-                        </div>
-                      </div>
+                  <div class="center-flank">
+                    <div id="deckChance" class="card-deck card-deck--chance" title="VAR & FIFA Bulletin">
+                      <span class="deck-icon">&#128250;</span>
+                      <span class="deck-name" data-i18n="center.deckChance">BULETIN VAR</span>
+                    </div>
+                    <div class="jackpot-box">
+                      <span class="jackpot-label" data-i18n="center.potLabel">POT PRA-MUSIM</span>
+                      <strong id="jackpotAmount" class="jackpot-value">&euro;100M</strong>
                     </div>
                   </div>
-                  <div id="diceResultBadge" class="dice-result-badge" data-i18n="center.readyDice">Siap Kick-Off</div>
                 </div>
 
-                <div id="deckChance" class="card-deck card-deck--chance" title="VAR & FIFA Bulletin">
-                  <span class="deck-icon">&#128250;</span>
-                  <span class="deck-name" data-i18n="center.deckChance">BULETIN VAR</span>
-                </div>
-              </div>
-
-              <div class="center-primary-actions">
-                <button id="btnRollDice" type="button" class="btn btn-primary btn-lg" data-i18n="hud.rollDice">
-                  &#127922; Lempar Dadu Laga
-                </button>
-                <div id="jailActionsRow" class="jail-actions hidden">
-                  <button id="btnPayBail" type="button" class="btn btn-warning btn-sm" data-i18n="hud.payBail">Bayar Denda &euro;50M</button>
-                  <button id="btnUseAppeal" type="button" class="btn btn-accent btn-sm hidden" data-i18n="hud.useAppeal">Pakai Kartu Banding</button>
-                </div>
-                <div id="centerDecisionButtons" class="center-decision-buttons hidden"></div>
-                <button id="btnEndTurn" type="button" class="btn btn-danger btn-sm hidden" disabled data-i18n="hud.endTurn">
-                  Akhiri Giliran &#10145;
-                </button>
-              </div>
-
-              <div class="center-commentary-box">
-                <div class="center-commentary-bar">
-                  <div class="center-comm-title">
-                    <span data-i18n="hud.commentaryTitle">Komentar Laga</span>
-                    <span class="live-badge" data-i18n="hud.liveBadge">LANGSUNG</span>
+                <div class="center-actions-stack">
+                  <div class="center-primary-actions">
+                    <button id="btnRollDice" type="button" class="btn btn-primary btn-lg" data-i18n="hud.rollDice">
+                      &#127922; Lempar Dadu Laga
+                    </button>
+                    <div id="jailActionsRow" class="jail-actions hidden">
+                      <button id="btnPayBail" type="button" class="btn btn-warning btn-sm" data-i18n="hud.payBail">Bayar Denda &euro;50M</button>
+                      <button id="btnUseAppeal" type="button" class="btn btn-accent btn-sm hidden" data-i18n="hud.useAppeal">Pakai Kartu Banding</button>
+                    </div>
+                    <div id="centerDecisionButtons" class="center-decision-buttons hidden"></div>
+                    <button id="btnEndTurn" type="button" class="btn btn-danger btn-sm hidden" disabled data-i18n="hud.endTurn">
+                      Akhiri Giliran &#10145;
+                    </button>
                   </div>
+                  <div id="centerActionBanner" class="center-action-banner">
+                    <p id="centerPromptText">Klik petak mana saja di papan untuk melihat Sertifikat Kepemilikan Klub.</p>
+                  </div>
+                </div>
+
+                <div class="center-commentary-strip">
+                  <span class="live-badge" data-i18n="hud.liveBadge">LANGSUNG</span>
+                  <span id="liveCommentaryOneLine" class="commentary-one-line">Selamat datang di Football Tycoon Monopoly!</span>
                   <div class="sticker-bar" role="group" aria-label="Football Reaction Stickers">
-                    <button type="button" class="sticker-btn" data-sticker="bubble.goal" data-i18n="center.stickerGoal">&#9917; GOL!</button>
-                    <button type="button" class="sticker-btn" data-sticker="bubble.redCard" data-i18n="center.stickerVar">&#128997; VAR!</button>
-                    <button type="button" class="sticker-btn" data-sticker="bubble.ouch" data-i18n="center.stickerOuch">&#128561; AMPUN!</button>
-                    <button type="button" class="sticker-btn" data-sticker="bubble.boss" data-i18n="center.stickerBoss">&#129297; SULTAN!</button>
+                    <button type="button" class="sticker-btn" data-sticker="bubble.goal" title="GOL!">&#9917;</button>
+                    <button type="button" class="sticker-btn" data-sticker="bubble.redCard" title="VAR!">&#128997;</button>
+                    <button type="button" class="sticker-btn" data-sticker="bubble.ouch" title="AMPUN!">&#128561;</button>
+                    <button type="button" class="sticker-btn" data-sticker="bubble.boss" title="SULTAN!">&#129297;</button>
                   </div>
+                  <button id="btnExpandMatchLog" type="button" class="sticker-btn sticker-btn--expand" data-i18n-title="hud.expandLog" title="Riwayat Komentar Laga" aria-label="Expand Match History">&#128220;</button>
                 </div>
-                <div id="matchLogFeed" class="match-log-feed"></div>
-              </div>
-
-              <div id="centerActionBanner" class="center-action-banner">
-                <p id="centerPromptText">Klik petak mana saja di papan untuk melihat Sertifikat Kepemilikan Klub.</p>
               </div>
               </div>
             </div>
@@ -424,13 +433,26 @@
       </div>
     </div>
 
+    <!-- MODAL: MATCH COMMENTARY HISTORY -->
+    <div id="matchHistoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-md">
+        <button type="button" class="modal-close" data-close-modal="matchHistoryModal" aria-label="Close">&times;</button>
+        <div class="modal-header-bar">
+          <h2 data-i18n="hud.historyTitle">&#128220; Riwayat Komentar Laga</h2>
+          <span class="live-badge" data-i18n="hud.liveBadge">LANGSUNG</span>
+        </div>
+        <div id="matchLogFeed" class="match-log-feed match-log-feed--modal"></div>
+      </div>
+    </div>
+
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=7"></script>
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
+
 
 
 

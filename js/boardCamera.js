@@ -1,14 +1,17 @@
 /**
- * Interactive Pan & Zoom Camera Controller for the Football Tycoon Monopoly board.
- * Attaches GPU-accelerated translate3d + scale controls to #boardViewport inside #boardStage,
- * keeping 2.5D tabletop perspective transforms separate on #monopolyBoard.
+ * Locked-Center Turntable & 3-POV Camera Controller for Football Tycoon Monopoly.
+ * Supports:
+ *  - 3 POV Modes: '2d' (2D Broadcast), '25d' (2.5D Stadium), 'follow' (Dynamic Follow Turn)
+ *  - Smooth Board Rotation (↺ -90°, ↻ +90°, and circular pointer drag around board center)
+ *  - Center-Anchored Zoom (0.85x to 1.65x) via wheel or +/-/Reset buttons
  */
 
-export const MIN_ZOOM = 0.65;
-export const MAX_ZOOM = 1.85;
+export const MIN_ZOOM = 0.85;
+export const MAX_ZOOM = 1.65;
 export const DEFAULT_ZOOM = 1.0;
 export const ZOOM_STEP = 0.15;
 export const DRAG_THRESHOLD_PX = 5;
+export const POV_MODES = ['2d', '25d', 'follow'];
 
 export function clampZoom(value, min = MIN_ZOOM, max = MAX_ZOOM) {
   const num = Number(value);
@@ -22,123 +25,174 @@ export function didExceedDragThreshold(startX, startY, endX, endY, threshold = D
   return Math.hypot(dx, dy) > threshold;
 }
 
+/**
+ * Compute base rotation (deg) so a tile's board edge faces the bottom of the screen.
+ * 0..9 (bottom) -> 0°, 10..19 (left) -> -90°, 20..29 (top) -> -180°, 30..39 (right) -> 90°
+ */
+export function getFollowAngleForPosition(position) {
+  const pos = ((Number(position) || 0) % 40 + 40) % 40;
+  if (pos < 10) return 0;
+  if (pos < 20) return -90;
+  if (pos < 30) return 180;
+  return 90;
+}
+
+/**
+ * Move from currentDeg to targetBaseDeg along the shortest angular path (<= 180°).
+ */
+export function shortestRotationTarget(currentDeg, targetBaseDeg) {
+  const cur = Number(currentDeg) || 0;
+  const delta = (((targetBaseDeg - cur) % 360) + 540) % 360 - 180;
+  return Number((cur + delta).toFixed(2));
+}
+
 export class BoardCameraController {
-  constructor(stageEl, viewportEl, options = {}) {
+  constructor(stageEl, viewportEl, boardEl, options = {}) {
     this.stage = stageEl;
     this.viewport = viewportEl;
-    this.onZoomChange = typeof options.onZoomChange === 'function' ? options.onZoomChange : null;
+    this.board = boardEl;
+    this.onCameraChange = typeof options.onCameraChange === 'function' ? options.onCameraChange : null;
 
-    this.panX = 0;
-    this.panY = 0;
+    this.povMode = POV_MODES.includes(options.initialPov) ? options.initialPov : '2d';
     this.zoom = DEFAULT_ZOOM;
+    this.rotation = 0;
 
-    this._pointers = new Map();
     this._isDragging = false;
     this._dragStartX = 0;
     this._dragStartY = 0;
-    this._panStartX = 0;
-    this._panStartY = 0;
+    this._dragStartAngle = 0;
+    this._startRotation = 0;
     this._suppressNextClick = false;
     this._pinchStartDist = 0;
     this._pinchStartZoom = DEFAULT_ZOOM;
-    this._resetTimer = null;
+    this._pointers = new Map();
 
     this._bindEvents();
     this.applyTransform(false);
   }
 
-  getMaxPan() {
-    if (!this.stage) return { x: 320, y: 260 };
+  getStageCenter() {
+    if (!this.stage) return { x: 400, y: 350 };
     const rect = this.stage.getBoundingClientRect();
-    const scaleFactor = Math.max(1, this.zoom);
     return {
-      x: Math.max(220, rect.width * 0.45 * scaleFactor),
-      y: Math.max(180, rect.height * 0.45 * scaleFactor),
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
     };
   }
 
-  clampPan(x, y) {
-    const max = this.getMaxPan();
-    return {
-      x: Math.min(max.x, Math.max(-max.x, x)),
-      y: Math.min(max.y, Math.max(-max.y, y)),
-    };
-  }
-
-  applyTransform(animate = false) {
-    if (!this.viewport) return;
-    if (animate) {
-      this.viewport.classList.add('is-resetting');
-      clearTimeout(this._resetTimer);
-      this._resetTimer = setTimeout(() => {
-        this.viewport?.classList.remove('is-resetting');
-      }, 340);
-    } else {
-      this.viewport.classList.remove('is-resetting');
+  applyTransform(animate = true) {
+    if (this.stage) {
+      this.stage.classList.toggle('is-2d', this.povMode === '2d');
+      this.stage.classList.toggle('is-25d', this.povMode === '25d' || this.povMode === 'follow');
+      this.stage.classList.toggle('is-follow', this.povMode === 'follow');
+      this.stage.dataset.pov = this.povMode;
     }
 
-    const clamped = this.clampPan(this.panX, this.panY);
-    this.panX = clamped.x;
-    this.panY = clamped.y;
+    if (this.viewport) {
+      this.viewport.classList.toggle('is-smooth', animate);
+      this.viewport.style.transform = `scale(${this.zoom.toFixed(3)})`;
+    }
 
-    this.viewport.style.transform = `translate3d(${this.panX.toFixed(1)}px, ${this.panY.toFixed(1)}px, 0) scale(${this.zoom.toFixed(3)})`;
-    if (this.onZoomChange) {
-      this.onZoomChange(this.zoom);
+    if (this.board) {
+      this.board.classList.toggle('is-smooth-turn', animate);
+      this.board.style.setProperty('--board-rot', `${this.rotation.toFixed(2)}deg`);
+      const tiltX = this.povMode === '2d' ? '0deg' : this.povMode === 'follow' ? '26deg' : '32deg';
+      const fitScale = this.povMode === '2d' ? '1' : this.povMode === 'follow' ? '0.88' : '0.85';
+      this.board.style.setProperty('--board-tilt-x', tiltX);
+      this.board.style.setProperty('--board-fit-scale', fitScale);
+    }
+
+    if (this.onCameraChange) {
+      this.onCameraChange({
+        povMode: this.povMode,
+        zoom: this.zoom,
+        rotation: this.rotation,
+      });
     }
   }
 
-  zoomBy(delta, animate = true) {
-    this.setZoom(this.zoom + delta, animate);
+  setPovMode(mode) {
+    if (!POV_MODES.includes(mode)) return;
+    this.povMode = mode;
+    if (mode !== 'follow') {
+      // Snap cleanly back to cardinal upright or keep user rotation
+      this.rotation = shortestRotationTarget(this.rotation, Math.round(this.rotation / 90) * 90);
+    }
+    this.applyTransform(true);
   }
 
-  setZoom(nextZoom, animate = false, focalClientX = null, focalClientY = null) {
-    const prevZoom = this.zoom;
-    const targetZoom = clampZoom(nextZoom);
-    if (targetZoom === prevZoom) return;
+  cyclePovMode() {
+    const idx = POV_MODES.indexOf(this.povMode);
+    const next = POV_MODES[(idx + 1) % POV_MODES.length];
+    this.setPovMode(next);
+    return next;
+  }
 
-    if (focalClientX !== null && focalClientY !== null && this.stage) {
-      const rect = this.stage.getBoundingClientRect();
-      const offsetX = focalClientX - (rect.left + rect.width / 2);
-      const offsetY = focalClientY - (rect.top + rect.height / 2);
-      const ratio = targetZoom / prevZoom;
-      this.panX = offsetX - (offsetX - this.panX) * ratio;
-      this.panY = offsetY - (offsetY - this.panY) * ratio;
+  followTilePosition(position) {
+    if (this.povMode !== 'follow') return;
+    const baseAngle = getFollowAngleForPosition(position);
+    const nextRot = shortestRotationTarget(this.rotation, baseAngle);
+    if (Math.abs(nextRot - this.rotation) > 0.1) {
+      this.rotation = nextRot;
+      this.applyTransform(true);
     }
+  }
 
-    this.zoom = targetZoom;
+  rotateBy(deltaDeg) {
+    this.rotation = Number((this.rotation + deltaDeg).toFixed(2));
+    this.applyTransform(true);
+  }
+
+  rotateLeft() {
+    this.rotateBy(-90);
+  }
+
+  rotateRight() {
+    this.rotateBy(90);
+  }
+
+  setZoom(nextZoom, animate = false) {
+    const target = clampZoom(nextZoom);
+    if (target === this.zoom) return;
+    this.zoom = target;
     this.applyTransform(animate);
   }
 
   zoomIn() {
-    this.zoomBy(ZOOM_STEP, true);
+    this.setZoom(this.zoom + ZOOM_STEP, true);
   }
 
   zoomOut() {
-    this.zoomBy(-ZOOM_STEP, true);
+    this.setZoom(this.zoom - ZOOM_STEP, true);
   }
 
   resetView() {
-    this.panX = 0;
-    this.panY = 0;
     this.zoom = DEFAULT_ZOOM;
+    this.rotation = shortestRotationTarget(this.rotation, 0);
     this.applyTransform(true);
+  }
+
+  _pointerAngleDeg(clientX, clientY) {
+    const center = this.getStageCenter();
+    return (Math.atan2(clientY - center.y, clientX - center.x) * 180) / Math.PI;
   }
 
   _bindEvents() {
     if (!this.stage || !this.viewport) return;
 
-    // Prevent wheel page scroll & zoom around cursor
+    // Center-anchored mouse wheel zoom
     this.stage.addEventListener(
       'wheel',
       (e) => {
         if (e.target.closest('.camera-hud-bar')) return;
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.08 : 0.92;
-        this.setZoom(this.zoom * factor, false, e.clientX, e.clientY);
+        this.setZoom(this.zoom * factor, false);
       },
       { passive: false }
     );
 
+    // Circular drag-to-rotate around center axis (locked center, never drifts off-screen)
     this.stage.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (e.target.closest('.camera-hud-bar') || e.target.closest('button')) return;
@@ -149,11 +203,10 @@ export class BoardCameraController {
         this._isDragging = true;
         this._dragStartX = e.clientX;
         this._dragStartY = e.clientY;
-        this._panStartX = this.panX;
-        this._panStartY = this.panY;
+        this._dragStartAngle = this._pointerAngleDeg(e.clientX, e.clientY);
+        this._startRotation = this.rotation;
         this._suppressNextClick = false;
         this.stage.classList.add('is-dragging');
-        this.viewport.classList.remove('is-resetting');
       } else if (this._pointers.size === 2) {
         this._isDragging = false;
         this._suppressNextClick = true;
@@ -166,7 +219,7 @@ export class BoardCameraController {
         try {
           this.stage.setPointerCapture(e.pointerId);
         } catch {
-          // Ignore synthetic events without active pointer
+          // Ignore synthetic events
         }
       }
     });
@@ -178,10 +231,7 @@ export class BoardCameraController {
       if (this._pointers.size === 2) {
         const pts = [...this._pointers.values()];
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-        const midX = (pts[0].x + pts[1].x) / 2;
-        const midY = (pts[0].y + pts[1].y) / 2;
-        const nextZoom = this._pinchStartZoom * (dist / this._pinchStartDist);
-        this.setZoom(nextZoom, false, midX, midY);
+        this.setZoom(this._pinchStartZoom * (dist / this._pinchStartDist), false);
         return;
       }
 
@@ -189,10 +239,10 @@ export class BoardCameraController {
       if (didExceedDragThreshold(this._dragStartX, this._dragStartY, e.clientX, e.clientY)) {
         this._suppressNextClick = true;
       }
-      const dx = e.clientX - this._dragStartX;
-      const dy = e.clientY - this._dragStartY;
-      this.panX = this._panStartX + dx;
-      this.panY = this._panStartY + dy;
+
+      const curAngle = this._pointerAngleDeg(e.clientX, e.clientY);
+      const rawDelta = (((curAngle - this._dragStartAngle) % 360) + 540) % 360 - 180;
+      this.rotation = Number((this._startRotation + rawDelta).toFixed(2));
       this.applyTransform(false);
     });
 
@@ -209,15 +259,15 @@ export class BoardCameraController {
         this._isDragging = true;
         this._dragStartX = remaining.x;
         this._dragStartY = remaining.y;
-        this._panStartX = this.panX;
-        this._panStartY = this.panY;
+        this._dragStartAngle = this._pointerAngleDeg(remaining.x, remaining.y);
+        this._startRotation = this.rotation;
       }
     };
 
     this.stage.addEventListener('pointerup', endPointer);
     this.stage.addEventListener('pointercancel', endPointer);
 
-    // Block accidental tile inspection clicks right after a drag (> 5px)
+    // Block tile inspection click when pointer dragged > 5px
     this.stage.addEventListener(
       'click',
       (e) => {
