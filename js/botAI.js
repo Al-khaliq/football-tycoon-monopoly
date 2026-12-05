@@ -386,6 +386,38 @@ export function decideBotFreeKickMarker(bot) {
 }
 
 /**
+ * Safety watchdog for bot turns so transient modal/timer failures never stall play.
+ */
+export function createBotTurnWatchdog(onTimeout, timeoutMs = 8000) {
+  let timerId = null;
+  let cleared = false;
+
+  const arm = () => {
+    if (cleared) return;
+    if (timerId !== null) {
+      clearTimeout(timerId);
+    }
+    timerId = setTimeout(() => {
+      timerId = null;
+      if (cleared) return;
+      cleared = true;
+      onTimeout();
+    }, timeoutMs);
+  };
+
+  const clear = () => {
+    cleared = true;
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+  };
+
+  arm();
+  return { arm, reset: arm, clear };
+}
+
+/**
  * F. Blind Auction / Lelang Gelap sealed bid.
  * Normal: 70%-110% of base price.
  * Agak Jago: 105%-135% (up to 155% if completing a league monopoly).

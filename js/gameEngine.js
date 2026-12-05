@@ -4,8 +4,9 @@
  * upgrades (with 50% discount coupon), buffCards, and all 6 mini-games.
  */
 
-import { LEAGUE_GROUPS } from './boardData.js';
+import { FALLBACK_CARDS, LEAGUE_GROUPS } from './boardData.js';
 import {
+  createBotTurnWatchdog,
   decideBotAuctionBid,
   decideBotJailAction,
   decideBotManagementActions,
@@ -25,9 +26,18 @@ const PASS_GO_BONUS = 200;
 const JAIL_BAIL_COST = 50;
 const JACKPOT_SEED = 100;
 const TARGET_WEALTH_GOAL = 5000;
+const BOT_WATCHDOG_MS = 8000;
 export const FEDERATION_LOAN_PRINCIPAL = 500;
 export const FEDERATION_LOAN_INSTALLMENT = 120;
 export const FEDERATION_LOAN_LAPS = 5;
+
+function normalizeEventDeckKey(typeOrDeck) {
+  const key = String(typeOrDeck || '').trim().toLowerCase();
+  if (['community', 'federation', 'ruang_ganti', 'dressing_room'].includes(key)) {
+    return 'community';
+  }
+  return 'chance';
+}
 
 /**
  * Unbiased 1..6 die roll using Web Crypto API rejection sampling.
@@ -72,6 +82,8 @@ export class FootballMonopolyEngine {
     this.state = null;
     this.activeAuction = null;
     this._botTimer = null;
+    this._botWatchdog = null;
+    this._turnGeneration = 0;
   }
 
   _emit(name, payload) {
@@ -122,6 +134,26 @@ export class FootballMonopolyEngine {
     this.state.latestTicker = rendered;
   }
 
+  _clearBotWatchdog() {
+    if (this._botWatchdog) {
+      this._botWatchdog.clear();
+      this._botWatchdog = null;
+    }
+  }
+
+  _armBotWatchdog(bot, turnGen) {
+    this._clearBotWatchdog();
+    if (!bot || bot.type !== 'bot' || !this.state || this.state.status !== 'active') return;
+    this._botWatchdog = createBotTurnWatchdog(() => {
+      if (!this.state || this.state.status !== 'active') return;
+      if (turnGen !== this._turnGeneration) return;
+      if (this.getCurrentPlayer()?.id !== bot.id) return;
+      console.warn(`[BotWatchdog] Recovering stalled turn for bot "${bot.name}"`);
+      this._emit('onForceCloseModals');
+      this.endTurn({ force: true });
+    }, BOT_WATCHDOG_MS);
+  }
+
   _delay(ms) {
     return new Promise((resolve) => {
       this._botTimer = setTimeout(resolve, ms);
@@ -129,6 +161,8 @@ export class FootballMonopolyEngine {
   }
 
   destroy() {
+    this._turnGeneration += 1;
+    this._clearBotWatchdog();
     if (this._botTimer) {
       clearTimeout(this._botTimer);
       this._botTimer = null;
@@ -179,8 +213,12 @@ export class FootballMonopolyEngine {
       },
     }));
 
-    const chanceDeck = shuffleArray(this.cards.filter((c) => c.deck === 'chance').map((c) => c.id));
-    const communityDeck = shuffleArray(this.cards.filter((c) => c.deck === 'community').map((c) => c.id));
+    const chanceDeck = shuffleArray(
+      this.cards.filter((c) => normalizeEventDeckKey(c.deck) === 'chance').map((c) => c.id)
+    );
+    const communityDeck = shuffleArray(
+      this.cards.filter((c) => normalizeEventDeckKey(c.deck) === 'community').map((c) => c.id)
+    );
 
     this.state = {
       matchCode: generateMatchCode(),
@@ -190,6 +228,12 @@ export class FootballMonopolyEngine {
       currentTurn: 0,
       lastBigMatchTurn: 0,
       phase: 'awaiting_roll',
+      turnPhase: 'roll_ready',
+      isMoving: false,
+      isResolvingCard: false,
+      activeModal: null,
+      hasRolled: false,
+      doublesCount: 0,
       players,
       boardState,
       jackpotPot: settings.jackpotEnabled ? JACKPOT_SEED : 0,
@@ -268,6 +312,12 @@ export class FootballMonopolyEngine {
       currentTurn: Number(savedMatch.current_turn || 0),
       lastBigMatchTurn: Number(settings.lastBigMatchTurn || 0),
       phase: savedMatch.status === 'finished' ? 'finished' : 'awaiting_roll',
+      turnPhase: savedMatch.status === 'finished' ? 'finished' : 'roll_ready',
+      isMoving: false,
+      isResolvingCard: false,
+      activeModal: null,
+      hasRolled: false,
+      doublesCount: 0,
       players,
       boardState,
       jackpotPot: Number(settings.jackpotPot ?? (settings.jackpotEnabled !== false ? JACKPOT_SEED : 0)),
@@ -279,8 +329,8 @@ export class FootballMonopolyEngine {
         passCurtainEnabled: settings.passCurtainEnabled !== false,
       },
       decks: settings.decks || {
-        chance: shuffleArray(this.cards.filter((c) => c.deck === 'chance').map((c) => c.id)),
-        community: shuffleArray(this.cards.filter((c) => c.deck === 'community').map((c) => c.id)),
+        chance: shuffleArray(this.cards.filter((c) => normalizeEventDeckKey(c.deck) === 'chance').map((c) => c.id)),
+        community: shuffleArray(this.cards.filter((c) => normalizeEventDeckKey(c.deck) === 'community').map((c) => c.id)),
       },
       lastDice: { d1: 1, d2: 1, total: 2, isDoubles: false },
       selectedTilePos: 39,
@@ -789,9 +839,10 @@ export class FootballMonopolyEngine {
   }
 
   async _prepareTurnStart(showCurtain) {
+    const turnGen = this._turnGeneration;
     if (!this.state || this.state.status === 'finished') return;
     await this._maybeTriggerBigMatch();
-    if (!this.state || this.state.status === 'finished') return;
+    if (turnGen !== this._turnGeneration || !this.state || this.state.status === 'finished') return;
 
     const player = this.getCurrentPlayer();
     if (!player || player.bankrupt) {
@@ -816,9 +867,18 @@ export class FootballMonopolyEngine {
   }
 
   async _executeBotTurn(bot) {
+    const turnGen = this._turnGeneration;
+    this._armBotWatchdog(bot, turnGen);
     try {
       await this._delay(650);
-      if (!this.state || this.state.status === 'finished' || this.getCurrentPlayer()?.id !== bot.id) return;
+      if (
+        turnGen !== this._turnGeneration ||
+        !this.state ||
+        this.state.status !== 'active' ||
+        this.getCurrentPlayer()?.id !== bot.id
+      ) {
+        return;
+      }
 
       if (bot.jailed) {
         const jailDecision = decideBotJailAction(this._aiState(), bot);
@@ -831,13 +891,26 @@ export class FootballMonopolyEngine {
         }
       }
 
+      if (
+        turnGen !== this._turnGeneration ||
+        !this.state ||
+        this.state.status !== 'active' ||
+        this.getCurrentPlayer()?.id !== bot.id
+      ) {
+        return;
+      }
+
+      this._botWatchdog?.reset();
       await this.rollTurnDice();
     } catch (err) {
       console.error('[BotTurn]', err);
-      if (this.state && this.state.status === 'active' && this.getCurrentPlayer()?.id === bot.id) {
-        this.state.phase = 'awaiting_end_turn';
-        this._notifyUpdate();
-        this.endTurn();
+      if (
+        turnGen === this._turnGeneration &&
+        this.state &&
+        this.state.status === 'active' &&
+        this.getCurrentPlayer()?.id === bot.id
+      ) {
+        this.endTurn({ force: true });
       }
     }
   }
@@ -847,6 +920,9 @@ export class FootballMonopolyEngine {
     const player = this.getCurrentPlayer();
     if (!player || player.bankrupt) return;
 
+    const turnGen = this._turnGeneration;
+    this.state.hasRolled = true;
+    this.state.turnPhase = 'resolving';
     this.state.phase = 'rolling';
     this._notifyUpdate();
 
@@ -861,7 +937,7 @@ export class FootballMonopolyEngine {
       this._emit('onAnimateDice', { d1, d2, total, isDoubles });
       await this._delay(820);
 
-      if (!this.state || this.state.status === 'finished') return;
+      if (turnGen !== this._turnGeneration || !this.state || this.state.status === 'finished') return;
 
       this._log('', isDoubles ? 'deal' : 'normal', 'log.rolled', {
         name: player.name,
@@ -877,10 +953,11 @@ export class FootballMonopolyEngine {
           player.jailed = false;
           player.jailTurns = 0;
           player.doublesCount = 0;
+          this.state.doublesCount = 0;
           soundFX.playRefereeWhistle();
           this._log('', 'deal', 'log.doublesEscape', { name: player.name });
           await this._movePlayerSteps(player, total);
-          if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+          if (turnGen !== this._turnGeneration || !this.state || this.state.status === 'finished' || player.bankrupt) return;
           await this._resolveLanding(player, this.tiles[player.position], total, false);
           return;
         }
@@ -893,94 +970,127 @@ export class FootballMonopolyEngine {
           player.jailed = false;
           player.jailTurns = 0;
           await this._movePlayerSteps(player, total);
-          if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+          if (turnGen !== this._turnGeneration || !this.state || this.state.status === 'finished' || player.bankrupt) return;
           await this._resolveLanding(player, this.tiles[player.position], total, false);
           return;
         }
 
         this._log('', 'var', 'log.jailStay', { name: player.name, turns: player.jailTurns });
+        this.state.turnPhase = 'action_ready';
         this.state.phase = 'awaiting_end_turn';
         this._notifyUpdate();
         if (player.type === 'bot') {
-          await this._finishBotTurn(player, false);
+          await this._finishBotTurn(player, false, turnGen);
         }
         return;
       }
 
       if (isDoubles) {
         player.doublesCount += 1;
+        this.state.doublesCount = player.doublesCount;
         if (player.doublesCount >= 3) {
           soundFX.playRefereeWhistle();
           this._sendPlayerToJail(player, '', 'log.threeDoubles', { name: player.name });
+          this.state.turnPhase = 'action_ready';
           this.state.phase = 'awaiting_end_turn';
           this._notifyUpdate();
           if (player.type === 'bot') {
-            await this._finishBotTurn(player, false);
+            await this._finishBotTurn(player, false, turnGen);
           }
           return;
         }
       } else {
         player.doublesCount = 0;
+        this.state.doublesCount = 0;
       }
 
       await this._movePlayerSteps(player, total);
-      if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+      if (turnGen !== this._turnGeneration || !this.state || this.state.status === 'finished' || player.bankrupt) return;
       await this._resolveLanding(player, this.tiles[player.position], total, isDoubles);
     } catch (err) {
       console.error('[rollTurnDice]', err);
+      if (
+        turnGen === this._turnGeneration &&
+        this.state &&
+        this.state.status === 'active' &&
+        player?.type === 'bot' &&
+        this.getCurrentPlayer()?.id === player.id
+      ) {
+        this.endTurn({ force: true });
+      }
     } finally {
-      if (this.state && this.state.status === 'active' && ['rolling', 'moving'].includes(this.state.phase)) {
-        this.state.phase = player && !player.bankrupt ? 'awaiting_end_turn' : 'awaiting_roll';
-        this._notifyUpdate();
+      if (
+        turnGen === this._turnGeneration &&
+        this.state &&
+        this.state.status === 'active' &&
+        ['rolling', 'moving'].includes(this.state.phase)
+      ) {
+        this.state.isMoving = false;
+        this.state.isResolvingCard = false;
+        this.state.activeModal = null;
+        if (player?.type === 'bot' && !player.bankrupt && this.getCurrentPlayer()?.id === player.id) {
+          this.endTurn({ force: true });
+        } else {
+          this.state.phase = player && !player.bankrupt ? 'awaiting_end_turn' : 'awaiting_roll';
+          this.state.turnPhase = this.state.phase === 'awaiting_roll' ? 'roll_ready' : 'action_ready';
+          this._notifyUpdate();
+        }
       }
     }
   }
 
   async _movePlayerSteps(player, steps) {
+    this.state.isMoving = true;
     this.state.phase = 'moving';
     this._notifyUpdate();
 
     const dir = steps >= 0 ? 1 : -1;
     const count = Math.abs(steps);
 
-    for (let i = 0; i < count; i += 1) {
-      const prev = player.position;
-      const next = (prev + dir + 40) % 40;
-      player.position = next;
+    try {
+      for (let i = 0; i < count; i += 1) {
+        const prev = player.position;
+        const next = (prev + dir + 40) % 40;
+        player.position = next;
 
-      if (dir > 0 && next === 0) {
-        player.cash += PASS_GO_BONUS;
-        this._emitCashDelta(player, PASS_GO_BONUS);
-        soundFX.playCashRegister();
-        this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
-        this._log('', 'deal', 'log.passGo', { name: player.name, amt: PASS_GO_BONUS });
+        if (dir > 0 && next === 0) {
+          player.cash += PASS_GO_BONUS;
+          this._emitCashDelta(player, PASS_GO_BONUS);
+          soundFX.playCashRegister();
+          this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
+          this._log('', 'deal', 'log.passGo', { name: player.name, amt: PASS_GO_BONUS });
 
-        if (player.loanLapsRemaining > 0) {
-          player.loanLapsRemaining -= 1;
-          const survived = this._chargePlayer(player, FEDERATION_LOAN_INSTALLMENT, null, 'Dana Talangan Federasi');
-          if (!survived) return false;
-          if (player.loanLapsRemaining === 0) {
-            this._log('', 'deal', 'log.loanCleared', { name: player.name, amt: FEDERATION_LOAN_INSTALLMENT });
-            this._checkSoloVictory();
-          } else {
-            this._log('', 'var', 'log.loanInstallment', {
-              name: player.name,
-              amt: FEDERATION_LOAN_INSTALLMENT,
-              left: player.loanLapsRemaining,
-            });
+          if (player.loanLapsRemaining > 0) {
+            player.loanLapsRemaining -= 1;
+            const survived = this._chargePlayer(player, FEDERATION_LOAN_INSTALLMENT, null, 'Dana Talangan Federasi');
+            if (!survived) return false;
+            if (player.loanLapsRemaining === 0) {
+              this._log('', 'deal', 'log.loanCleared', { name: player.name, amt: FEDERATION_LOAN_INSTALLMENT });
+              this._checkSoloVictory();
+            } else {
+              this._log('', 'var', 'log.loanInstallment', {
+                name: player.name,
+                amt: FEDERATION_LOAN_INSTALLMENT,
+                left: player.loanLapsRemaining,
+              });
+            }
           }
         }
+
+        soundFX.playTokenHop();
+        this._emit('onStepHop', { playerId: player.id, position: next });
+        this._notifyUpdate();
+        await this._delay(155);
       }
 
-      soundFX.playTokenHop();
-      this._emit('onStepHop', { playerId: player.id, position: next });
+      this.state.selectedTilePos = player.position;
       this._notifyUpdate();
-      await this._delay(155);
+      return true;
+    } finally {
+      if (this.state) {
+        this.state.isMoving = false;
+      }
     }
-
-    this.state.selectedTilePos = player.position;
-    this._notifyUpdate();
-    return true;
   }
 
   borrowFederationLoan(playerId = null) {
@@ -1214,15 +1324,26 @@ export class FootballMonopolyEngine {
         case 'chance':
         case 'var':
         case 'community':
-        case 'federation': {
-          const deckName = (tile.tile_type === 'chance' || tile.tile_type === 'var') ? 'chance' : 'community';
+        case 'federation':
+        case 'ruang_ganti':
+        case 'dressing_room': {
+          const deckName = normalizeEventDeckKey(tile.tile_type);
           const card = this._drawEventCard(deckName);
           if (card) {
+            this._botWatchdog?.reset();
+            this.state.isResolvingCard = true;
+            this.state.activeModal = 'event_card';
             try {
               await this._emit('onShowEventCard', { card, player });
             } catch (modalErr) {
               console.error('[EventCardModal]', modalErr);
+            } finally {
+              if (this.state) {
+                this.state.isResolvingCard = false;
+                this.state.activeModal = null;
+              }
             }
+            this._botWatchdog?.reset();
             const delegated = await this._applyEventCard(player, card, diceTotal, bonusTurnEligible);
             if (delegated || player.bankrupt || this.state.status === 'finished') {
               handledNextState = true;
@@ -1396,7 +1517,13 @@ export class FootballMonopolyEngine {
     if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
     if (this._checkTargetWealthVictory()) return;
 
+    this.state.isMoving = false;
+    this.state.isResolvingCard = false;
+    this.state.activeModal = null;
+
     if (bonusTurnEligible && !player.jailed) {
+      this.state.hasRolled = false;
+      this.state.turnPhase = 'roll_ready';
       this.state.phase = 'awaiting_roll';
       this._log('', 'deal', 'log.bonusRoll', { name: player.name });
       this._notifyUpdate();
@@ -1406,6 +1533,7 @@ export class FootballMonopolyEngine {
       return;
     }
 
+    this.state.turnPhase = 'action_ready';
     this.state.phase = 'awaiting_end_turn';
     this._notifyUpdate();
 
@@ -1414,10 +1542,14 @@ export class FootballMonopolyEngine {
     }
   }
 
-  async _finishBotTurn(bot, canRollAgain) {
+  async _finishBotTurn(bot, canRollAgain, expectedTurnGen = this._turnGeneration) {
     if (!this.state || this.state.status === 'finished' || bot.bankrupt) return;
+    this._botWatchdog?.reset();
     try {
       await this._delay(450);
+      if (expectedTurnGen !== this._turnGeneration || !this.state || this.state.status !== 'active' || this.getCurrentPlayer()?.id !== bot.id) {
+        return;
+      }
 
       // Bot Gacha Scout Pack
       const packTier = decideBotScoutPack(this._aiState(), bot);
@@ -1438,6 +1570,9 @@ export class FootballMonopolyEngine {
       });
 
       for (const act of mgmtActions) {
+        if (expectedTurnGen !== this._turnGeneration || !this.state || this.state.status !== 'active' || this.getCurrentPlayer()?.id !== bot.id) {
+          return;
+        }
         if (act.type === 'unmortgage') this.unmortgageTile(act.pos);
         if (act.type === 'upgrade') this.upgradeTile(act.pos);
         await this._delay(240);
@@ -1445,9 +1580,22 @@ export class FootballMonopolyEngine {
     } catch (err) {
       console.error('[FinishBotTurn]', err);
     } finally {
-      if (!canRollAgain && this.state && this.state.status === 'active' && this.getCurrentPlayer()?.id === bot.id) {
+      if (
+        !canRollAgain &&
+        expectedTurnGen === this._turnGeneration &&
+        this.state &&
+        this.state.status === 'active' &&
+        this.getCurrentPlayer()?.id === bot.id
+      ) {
         await this._delay(350);
-        this.endTurn();
+        if (
+          expectedTurnGen === this._turnGeneration &&
+          this.state &&
+          this.state.status === 'active' &&
+          this.getCurrentPlayer()?.id === bot.id
+        ) {
+          this.endTurn({ force: true });
+        }
       }
     }
   }
@@ -1582,9 +1730,14 @@ export class FootballMonopolyEngine {
     if (!tile || activePlayers.length === 0) return;
 
     this.state.phase = 'in_auction';
+    this.state.activeModal = 'blind_auction';
+    this._clearBotWatchdog();
     this._notifyUpdate();
 
     const result = await this._emit('onOpenBlindAuction', { tile });
+    if (this.state) {
+      this.state.activeModal = null;
+    }
     if (result && result.winnerId !== null && result.winnerId !== undefined) {
       const winner = this.state.players[result.winnerId];
       if (winner) {
@@ -1604,20 +1757,41 @@ export class FootballMonopolyEngine {
     }
 
     const currentPlayer = this.getCurrentPlayer();
+    if (currentPlayer?.type === 'bot' && this.state?.status === 'active') {
+      this._armBotWatchdog(currentPlayer, this._turnGeneration);
+    }
     await this._afterLandingResolved(currentPlayer, bonusTurnAfter);
   }
 
   _drawEventCard(deckName) {
-    const queue = this.state.decks[deckName];
-    if (!queue || queue.length === 0) {
-      this.state.decks[deckName] = shuffleArray(
-        this.cards.filter((c) => c.deck === deckName).map((c) => c.id)
-      );
+    const normalizedDeck = normalizeEventDeckKey(deckName);
+    if (!this.state.decks) {
+      this.state.decks = { chance: [], community: [] };
     }
-    const cardId = this.state.decks[deckName].shift();
-    if (cardId === undefined) return null;
-    this.state.decks[deckName].push(cardId);
-    return this.cards.find((c) => c.id === cardId) || null;
+
+    const poolFromCards = this.cards.filter((c) => normalizeEventDeckKey(c.deck) === normalizedDeck);
+    const fallbackPool = FALLBACK_CARDS.filter((c) => normalizeEventDeckKey(c.deck) === normalizedDeck);
+    const activePool = poolFromCards.length > 0 ? poolFromCards : fallbackPool;
+
+    let queue = this.state.decks[normalizedDeck];
+    if (!Array.isArray(queue) || queue.length === 0) {
+      queue = shuffleArray(activePool.map((c) => c.id));
+      this.state.decks[normalizedDeck] = queue;
+    }
+
+    const cardId = queue.shift();
+    let card = activePool.find((c) => c.id === cardId) || fallbackPool.find((c) => c.id === cardId) || null;
+    if (!card) {
+      queue = shuffleArray(activePool.map((c) => c.id));
+      this.state.decks[normalizedDeck] = queue;
+      const retryId = queue.shift();
+      card = activePool.find((c) => c.id === retryId) || activePool[0] || fallbackPool[0] || null;
+    }
+
+    if (card) {
+      this.state.decks[normalizedDeck].push(card.id);
+    }
+    return card;
   }
 
   async _applyEventCard(player, card, diceTotal, bonusTurnEligible = false) {
@@ -1898,8 +2072,14 @@ export class FootballMonopolyEngine {
   }
 
   _finishMatch(winner, winReason) {
+    this._turnGeneration += 1;
+    this._clearBotWatchdog();
     this.state.status = 'finished';
     this.state.phase = 'finished';
+    this.state.turnPhase = 'finished';
+    this.state.isMoving = false;
+    this.state.isResolvingCard = false;
+    this.state.activeModal = null;
     this.state.winnerName = winner.name;
 
     soundFX.playCrowdCheer();
@@ -1988,13 +2168,17 @@ export class FootballMonopolyEngine {
     return { ok: true, message: t('msg.tradeSigned') };
   }
 
-  endTurn() {
+  endTurn({ force = false } = {}) {
     if (!this.state || this.state.status === 'finished') return;
-    if (['rolling', 'moving', 'in_auction', 'in_penalty'].includes(this.state.phase)) return;
+    if (!force && ['rolling', 'moving', 'in_auction', 'in_penalty'].includes(this.state.phase)) return;
+
+    this._turnGeneration += 1;
+    this._clearBotWatchdog();
 
     const current = this.getCurrentPlayer();
     if (current) {
       current.scoutPackUsedThisTurn = false;
+      current.doublesCount = 0;
     }
 
     const totalPlayers = this.state.players.length;
@@ -2022,7 +2206,18 @@ export class FootballMonopolyEngine {
     }
 
     this.state.currentTurn = nextIdx;
+    this.state.isMoving = false;
+    this.state.isResolvingCard = false;
+    this.state.activeModal = null;
+    this.state.hasRolled = false;
+    this.state.doublesCount = 0;
+    this.state.turnPhase = 'roll_ready';
     this.state.phase = 'awaiting_roll';
+    this._pendingBonusTurn = false;
+    if (this.state.players[nextIdx]) {
+      this.state.players[nextIdx].doublesCount = 0;
+    }
+
     this._notifyUpdate();
     this._emit('onAutoSave', { action: 'save', state: this.state });
     this._prepareTurnStart(true);

@@ -74,8 +74,12 @@ export function formatCompactCash(amount) {
 function getSpecialTileIcon(tile) {
   switch (tile.tile_type) {
     case 'start': return '⚽';
-    case 'chance': return '📺';
-    case 'community': return '💼';
+    case 'chance':
+    case 'var': return '📺';
+    case 'community':
+    case 'federation':
+    case 'ruang_ganti':
+    case 'dressing_room': return '💼';
     case 'tax': return '💸';
     case 'jail': return '🟥';
     case 'free_parking': return '⛳';
@@ -180,6 +184,7 @@ export class UIRenderer {
     this.tileElements = new Map();
     this._pendingCashDeltas = [];
     this._activeSpeechBubbles = new Map();
+    this._activeModalClosers = new Set();
     this._confettiRaf = null;
     this.guideSlideIndex = 0;
 
@@ -950,11 +955,30 @@ export class UIRenderer {
       });
     });
 
-    // Center Contextual Touchline & Management Controls
+    // Center Contextual Touchline & Management Controls (Self-healing fail-safe)
     const isHumanTurn = Boolean(currentPlayer && currentPlayer.type === 'human' && state.status === 'active');
-    const isBusy = ['rolling', 'moving', 'in_auction', 'in_penalty'].includes(state.phase);
-    const canRoll = isHumanTurn && state.phase === 'awaiting_roll';
-    const canEnd = isHumanTurn && state.phase === 'awaiting_end_turn';
+    const hasBlockingModal = typeof document !== 'undefined' && ['auctionModal', 'eventCardModal', 'penaltyModal', 'miniGameModal', 'post-match-modal', 'passDeviceCurtain']
+      .some((id) => {
+        const modalEl = document.getElementById(id);
+        return modalEl && !modalEl.classList.contains('hidden');
+      });
+    const isActivelyAnimating = Boolean(
+      state.isMoving ||
+      state.isResolvingCard ||
+      ['rolling', 'in_auction', 'in_penalty'].includes(state.phase)
+    );
+    const isBusy = isActivelyAnimating;
+    const awaitingDecision = isHumanTurn && state.phase === 'awaiting_buy_decision';
+
+    let canRoll = false;
+    let canEnd = false;
+    if (isHumanTurn && !hasBlockingModal && !isActivelyAnimating && !awaitingDecision) {
+      if (state.phase === 'awaiting_roll' || (!state.hasRolled && state.phase !== 'awaiting_end_turn')) {
+        canRoll = true;
+      } else {
+        canEnd = true;
+      }
+    }
 
     this.el.btnRollDice.disabled = !canRoll;
     this.el.btnRollDice.classList.toggle('hidden', !canRoll);
@@ -1180,11 +1204,11 @@ export class UIRenderer {
         player: player.name,
         diff: player.difficulty,
       });
-    } else if (state.phase === 'awaiting_roll') {
+    } else if (state.phase === 'awaiting_roll' || (!state.hasRolled && state.phase !== 'awaiting_end_turn' && !state.isMoving && !state.isResolvingCard)) {
       this.el.centerPromptText.textContent = player?.jailed
         ? t('center.jailedPrompt', { player: player.name })
         : t('center.rollPrompt', { player: player?.name });
-    } else if (state.phase === 'awaiting_end_turn') {
+    } else if (state.phase === 'awaiting_end_turn' || state.hasRolled) {
       this.el.centerPromptText.textContent = t('center.managePrompt', { player: player?.name });
     } else {
       this.el.centerPromptText.textContent = t('center.defaultPrompt');
@@ -1696,6 +1720,23 @@ export class UIRenderer {
     this.el.tradeModal.classList.remove('hidden');
   }
 
+  closeTransientModals() {
+    for (const closeFn of Array.from(this._activeModalClosers)) {
+      try {
+        closeFn();
+      } catch (err) {
+        console.error('[closeTransientModals]', err);
+      }
+    }
+    this._activeModalClosers.clear();
+    this.el.eventCardModal?.classList.add('hidden');
+    this.el.penaltyModal?.classList.add('hidden');
+    this.el.auctionModal?.classList.add('hidden');
+    if (typeof document !== 'undefined') {
+      document.getElementById('miniGameModal')?.classList.add('hidden');
+    }
+  }
+
   showEventCardModal({ card, player }) {
     return new Promise((resolve) => {
       if (!card || !player || !this.el.eventCardModal || !this.el.eventCardModalBody) {
@@ -1704,7 +1745,9 @@ export class UIRenderer {
       }
 
       const locCard = getLocalizedCard(card) || {};
-      const isCommunity = card.deck === 'community' || card.deck === 'federation';
+      const isCommunity = ['community', 'federation', 'ruang_ganti', 'dressing_room'].includes(
+        String(card.deck || '').toLowerCase()
+      );
       const isVarDeck = !isCommunity;
       const isBot = player.type === 'bot';
       const cardTitle = locCard.title || card.title || (isVarDeck ? t('center.deckChance') : t('center.deckCommunity'));
@@ -1717,10 +1760,12 @@ export class UIRenderer {
         if (settled) return;
         settled = true;
         timers.forEach((id) => clearTimeout(id));
+        this._activeModalClosers.delete(close);
         dialog?.classList.remove('modal-dialog--3d-card');
         this.el.eventCardModal?.classList.add('hidden');
         resolve();
       };
+      this._activeModalClosers.add(close);
 
       try {
         dialog?.classList.add('modal-dialog--3d-card');
@@ -1782,8 +1827,8 @@ export class UIRenderer {
           });
         });
 
-        const flyDuration = 360;
-        const varScanDuration = isVarDeck ? 520 : 0;
+        const flyDuration = isBot ? 260 : 360;
+        const varScanDuration = isVarDeck ? (isBot ? 360 : 520) : 0;
 
         // Step 2: Optional VAR scanline before flip
         if (isVarDeck) {
@@ -1800,14 +1845,14 @@ export class UIRenderer {
           soundFX.playCardFlip();
         }, flyDuration + varScanDuration));
 
-        // Step 4: Bot 2.0s auto-close countdown after flip completes
+        // Step 4: Bot 1.6s auto-close countdown after flip completes
         if (isBot) {
-          const flipFinishDelay = flyDuration + varScanDuration + 520;
+          const flipFinishDelay = flyDuration + varScanDuration + 420;
           timers.push(setTimeout(() => {
             this.el.eventCardModalBody.querySelector('#botCountdownFill')?.classList.add('is-running');
           }, flipFinishDelay));
 
-          timers.push(setTimeout(close, flipFinishDelay + 2000));
+          timers.push(setTimeout(close, flipFinishDelay + 1600));
         }
       } catch (err) {
         console.error('[showEventCardModal]', err);

@@ -439,6 +439,7 @@ function createEngine() {
       onStepHop: ({ position }) => ui.pulseTileHop(position),
       onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),
       onShowEventCard: (payload) => ui.showEventCardModal(payload),
+      onForceCloseModals: () => ui.closeTransientModals(),
       onOpenPenalty: (payload) => ui.openPenaltyModal(payload),
       onOpenVarRoulette: (payload) => openVarRouletteModal(payload),
       onOpenBigMatch: (payload) => openBigMatchBettingModal({ engine, ...payload }),
