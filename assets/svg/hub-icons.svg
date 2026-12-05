@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60" fill="none">
+  <symbol id="icon-kickoff" viewBox="0 0 48 48">
+    <path d="M24 4L42 11V25C42 35 33 42 24 45C15 42 6 35 6 25V11L24 4Z" fill="#0F172A" stroke="#FACC15" stroke-width="2.5"/>
+    <circle cx="24" cy="24" r="9" fill="#F8FAFC" stroke="#090E1A" stroke-width="1.6"/>
+    <polygon points="24,18 29,22 27,28 21,28 19,22" fill="#0F172A"/>
+  </symbol>
+  <symbol id="icon-resume" viewBox="0 0 48 48">
+    <path d="M24 4L42 11V25C42 35 33 42 24 45C15 42 6 35 6 25V11L24 4Z" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+    <polygon points="20,16 33,24 20,32" fill="#38BDF8"/>
+  </symbol>
+  <symbol id="icon-guide" viewBox="0 0 48 48">
+    <path d="M24 4L42 11V25C42 35 33 42 24 45C15 42 6 35 6 25V11L24 4Z" fill="#0F172A" stroke="#10B981" stroke-width="2.5"/>
+    <rect x="14" y="16" width="20" height="16" rx="2" stroke="#10B981" stroke-width="2"/>
+    <line x1="24" y1="16" x2="24" y2="32" stroke="#10B981" stroke-width="1.6"/>
+    <circle cx="24" cy="24" r="3" stroke="#FACC15" stroke-width="1.6"/>
+  </symbol>
+  <symbol id="icon-leaderboard" viewBox="0 0 48 48">
+    <path d="M24 4L42 11V25C42 35 33 42 24 45C15 42 6 35 6 25V11L24 4Z" fill="#0F172A" stroke="#FACC15" stroke-width="2.5"/>
+    <path d="M17 15H31V22C31 26 28 29 24 29C20 29 17 26 17 22V15Z" fill="#FACC15"/>
+    <rect x="22" y="29" width="4" height="5" fill="#F59E0B"/>
+    <rect x="18" y="34" width="12" height="3" rx="1" fill="#FEF08A"/>
+  </symbol>
+  <symbol id="icon-settings" viewBox="0 0 48 48">
+    <path d="M24 4L42 11V25C42 35 33 42 24 45C15 42 6 35 6 25V11L24 4Z" fill="#0F172A" stroke="#94A3B8" stroke-width="2.5"/>
+    <circle cx="24" cy="24" r="5" stroke="#38BDF8" stroke-width="2.4"/>
+    <path d="M24 13V16M24 32V35M13 24H16M32 24H35M16.5 16.5L18.8 18.8M29.2 29.2L31.5 31.5M31.5 16.5L29.2 18.8M18.8 29.2L16.5 31.5" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <use href="#icon-kickoff" x="6" y="6" width="48" height="48"/>
+  <use href="#icon-resume" x="66" y="6" width="48" height="48"/>
+  <use href="#icon-guide" x="126" y="6" width="48" height="48"/>
+  <use href="#icon-leaderboard" x="186" y="6" width="48" height="48"/>
+  <use href="#icon-settings" x="246" y="6" width="48" height="48"/>
+</svg>

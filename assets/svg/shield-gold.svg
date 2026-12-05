@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 136" fill="none">
+  <defs>
+    <linearGradient id="sgOuter" x1="12" y1="8" x2="108" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="38%" stop-color="#F59E0B"/>
+      <stop offset="75%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </linearGradient>
+    <linearGradient id="sgInner" x1="60" y1="16" x2="60" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#060A14"/>
+    </linearGradient>
+    <linearGradient id="sgRibbon" x1="20" y1="42" x2="100" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FACC15" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 6L110 22V64C110 96 88 118 60 130C32 118 10 96 10 64V22L60 6Z" fill="url(#sgOuter)"/>
+  <path d="M60 12L103 26V64C103 92 84 112 60 123C36 112 17 92 17 64V26L60 12Z" fill="url(#sgInner)"/>
+  <path d="M60 16L98 28V63C98 88 81 106 60 117C39 106 22 88 22 63V28L60 16Z" fill="url(#sgRibbon)" stroke="rgba(250,204,21,0.45)" stroke-width="1.2"/>
+  <path d="M36 42L44 28L53 36L60 24L67 36L76 28L84 42H36Z" fill="url(#sgOuter)" stroke="#090E1A" stroke-width="1.5"/>
+  <path d="M60 52L74 68L60 88L46 68L60 52Z" fill="url(#sgOuter)" stroke="#FEF08A" stroke-width="1.5"/>
+  <path d="M26 94H94" stroke="rgba(250,204,21,0.45)" stroke-width="1.5"/>
+</svg>

@@ -586,16 +586,21 @@ export class UIRenderer {
           `
         ).join('');
 
+        const roleTierBadge = slot.type === 'bot'
+          ? (slot.difficulty === 'Agak Jago' ? t('lobby.diffJago') : t('lobby.diffNormal'))
+          : t('lobby.typeHuman');
+
         return `
-          <div class="player-slot-card player-slot-card--${idx}">
-            <div class="slot-avatar-pop" style="background:${slot.color};">
-              ${renderChibiPawnSvg(slot.token, slot.color, 64)}
+          <div class="player-slot-card player-slot-card--${idx}" style="--slot-jersey:${slot.color}; --slot-jersey-soft:${hexToRgba(slot.color, 0.28)};">
+            <div class="slot-fut-header">
+              <span class="slot-badge-label">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
+              <span class="slot-tier-tag">${escapeHtml(roleTierBadge)}</span>
             </div>
-            <div class="slot-top-row">
-              <span class="slot-badge-label" style="color:#ffffff;">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
-              <span class="slot-token-preview" style="background:${slot.color}; color:#ffffff;">
-                ${renderChibiPawnSvg(slot.token, slot.color, 24)}
-              </span>
+
+            <div class="slot-avatar-frame">
+              <div class="slot-avatar-pop" style="background:${slot.color};">
+                ${renderChibiPawnSvg(slot.token, slot.color, 64)}
+              </div>
             </div>
 
             <input
@@ -912,7 +917,7 @@ export class UIRenderer {
         }
 
         return `
-          <div class="player-card ${tierClass} ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-player-id="${p.id}">
+          <div class="player-card ${tierClass} ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-player-id="${p.id}" style="--player-color:${p.color};">
             <div class="player-card-top">
               <div class="player-ident">
                 <span class="player-mini-token" style="background:${p.color}; color:#fff;">
@@ -1952,43 +1957,105 @@ export class UIRenderer {
     if (!entries || entries.length === 0) {
       this.el.leaderboardModalBody.innerHTML = `<p class="muted-empty">${escapeHtml(t('hof.empty'))}</p>`;
     } else {
+      const getTierMeta = (rankIdx) => {
+        if (rankIdx === 0) return { label: t('hof.tierTop100'), cls: 'hof-tier-shield--top100', shield: './assets/svg/shield-gold.svg' };
+        if (rankIdx === 1) return { label: t('hof.tierElite1'), cls: 'hof-tier-shield--elite1', shield: './assets/svg/shield-elite.svg' };
+        if (rankIdx === 2) return { label: t('hof.tierGold1'), cls: 'hof-tier-shield--gold1', shield: './assets/svg/shield-gold.svg' };
+        return { label: t('hof.tierSilver1'), cls: 'hof-tier-shield--silver1', shield: './assets/svg/shield-elite.svg' };
+      };
+
+      const renderShowcase = (idx) => {
+        const entry = entries[idx] || entries[0];
+        const tier = getTierMeta(idx);
+        const wealth = Number(entry.total_wealth || 0);
+        const pct = Math.max(8, Math.min(100, Math.round((wealth / 10000) * 100)));
+        return `
+          <div class="hof-showcase-panel">
+            <span class="curtain-kicker">${escapeHtml(t('hof.showcaseKicker'))}</span>
+            <div class="hof-showcase-crest">
+              <img src="${tier.shield}" alt="" class="hof-showcase-shield-bg" width="108" height="118" />
+              <div class="hof-showcase-avatar">
+                <span class="player-mini-token" style="width:44px; height:44px; background:${escapeHtml(entry.team_color || '#10b981')}; color:#fff;">
+                  ${renderTokenSvg(entry.club_badge, 32, entry.team_color || '#10b981')}
+                </span>
+              </div>
+            </div>
+            <span class="hof-tier-shield ${tier.cls}">#${idx + 1} &bull; ${escapeHtml(tier.label)}</span>
+            <h3 style="margin:0; font-family:var(--font-display); font-size:1.55rem; letter-spacing:0.04em; text-transform:uppercase;">
+              ${escapeHtml(entry.manager_name)}
+            </h3>
+            <div class="hof-wealth" style="font-size:1.45rem;">€${wealth}M</div>
+            <div class="hof-progress-wrap">
+              <div class="hof-progress-label">
+                <span>${escapeHtml(t('hof.empireProgress'))}</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="hof-progress-track">
+                <div class="hof-progress-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+            <div class="hof-showcase-stats">
+              <div class="hof-stat-tile">
+                <span>${escapeHtml(t('hof.colClubs'))}</span>
+                <strong>${Number(entry.clubs_owned || 0)}</strong>
+              </div>
+              <div class="hof-stat-tile">
+                <span>${escapeHtml(t('hof.colTurns'))}</span>
+                <strong>${Number(entry.turns_played || 0)}</strong>
+              </div>
+              <div class="hof-stat-tile">
+                <span>${escapeHtml(t('hof.colDiff'))}</span>
+                <strong>${escapeHtml(entry.difficulty_mode || 'Normal')}</strong>
+              </div>
+              <div class="hof-stat-tile">
+                <span>${escapeHtml(t('hof.matchCodeLabel'))}</span>
+                <strong>${escapeHtml(entry.match_code || 'LOCAL')}</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
       this.el.leaderboardModalBody.innerHTML = `
-        <table class="hof-table">
-          <thead>
-            <tr>
-              <th>${escapeHtml(t('hof.colRank'))}</th>
-              <th>${escapeHtml(t('hof.colManager'))}</th>
-              <th>${escapeHtml(t('hof.colDiff'))}</th>
-              <th>${escapeHtml(t('hof.colClubs'))}</th>
-              <th>${escapeHtml(t('hof.colTurns'))}</th>
-              <th>${escapeHtml(t('hof.colWealth'))}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div class="fut-hof-grid">
+          <div class="hof-division-list" id="hofDivisionList">
             ${entries
-              .map(
-                (e, i) => `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td>
-                    <span style="display:inline-flex; align-items:center; gap:6px;">
-                      <span class="player-mini-token" style="width:20px; height:20px; background:${escapeHtml(e.team_color || '#10b981')}; color:#fff;">
-                        ${renderTokenSvg(e.club_badge, 15, e.team_color || '#10b981')}
-                      </span>
-                      <strong>${escapeHtml(e.manager_name)}</strong>
-                    </span>
-                  </td>
-                  <td>${escapeHtml(e.difficulty_mode)}</td>
-                  <td>${e.clubs_owned}</td>
-                  <td>${e.turns_played}</td>
-                  <td class="hof-wealth">€${e.total_wealth}M</td>
-                </tr>
-              `
-              )
+              .map((e, i) => {
+                const tier = getTierMeta(i);
+                return `
+                  <div class="hof-division-row ${i === 0 ? 'is-selected' : ''}" data-hof-idx="${i}">
+                    <span class="hof-tier-shield ${tier.cls}">#${i + 1} ${escapeHtml(tier.label)}</span>
+                    <div class="hof-row-main">
+                      <div class="hof-row-name">
+                        <span class="player-mini-token" style="width:22px; height:22px; background:${escapeHtml(e.team_color || '#10b981')}; color:#fff;">
+                          ${renderTokenSvg(e.club_badge, 16, e.team_color || '#10b981')}
+                        </span>
+                        <span>${escapeHtml(e.manager_name)}</span>
+                      </div>
+                      <div class="hof-row-meta">
+                        ${escapeHtml(e.difficulty_mode)} &bull; ${escapeHtml(t('hof.colClubs'))}: ${e.clubs_owned} &bull; ${escapeHtml(t('hof.colTurns'))}: ${e.turns_played}
+                      </div>
+                    </div>
+                    <div class="hof-wealth">€${e.total_wealth}M</div>
+                  </div>
+                `;
+              })
               .join('')}
-          </tbody>
-        </table>
+          </div>
+          <div id="hofShowcaseMount">${renderShowcase(0)}</div>
+        </div>
       `;
+
+      const listEl = this.el.leaderboardModalBody.querySelector('#hofDivisionList');
+      const mountEl = this.el.leaderboardModalBody.querySelector('#hofShowcaseMount');
+      listEl?.querySelectorAll('.hof-division-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const idx = Number(row.dataset.hofIdx || 0);
+          listEl.querySelectorAll('.hof-division-row').forEach((r) => r.classList.remove('is-selected'));
+          row.classList.add('is-selected');
+          if (mountEl) mountEl.innerHTML = renderShowcase(idx);
+        });
+      });
     }
     this.el.leaderboardModal.classList.remove('hidden');
   }

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="pcGold" x1="16" y1="10" x2="104" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="pcPitch" x1="60" y1="16" x2="60" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+  </defs>
+  <polygon points="60,6 106,24 106,66 60,114 14,66 14,24" fill="#0F172A" stroke="url(#pcGold)" stroke-width="3"/>
+  <polygon points="60,14 98,29 98,64 60,104 22,64 22,29" fill="url(#pcPitch)" stroke="rgba(56,189,248,0.45)" stroke-width="1.5"/>
+  <line x1="25" y1="58" x2="95" y2="58" stroke="rgba(255,255,255,0.4)" stroke-width="1.6"/>
+  <circle cx="60" cy="58" r="14" stroke="rgba(255,255,255,0.55)" stroke-width="1.8"/>
+  <circle cx="60" cy="58" r="4" fill="#FACC15"/>
+  <path d="M44 36L50 26L60 33L70 26L76 36H44Z" fill="url(#pcGold)"/>
+  <path d="M40 82H80" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+</svg>

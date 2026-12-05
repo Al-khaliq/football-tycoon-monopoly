@@ -620,8 +620,9 @@ function bindGlobalEvents() {
     ui.openHowToPlayModal(0);
   });
 
-  // Main Title Screen (#title-screen) Navigation
+  // Main Title Screen (#title-screen) Navigation & Bottom Console Dock
   document.getElementById('btnTitleNewMatch')?.addEventListener('click', () => ui.showView('lobby'));
+  document.getElementById('btnDockKickoff')?.addEventListener('click', () => ui.showView('lobby'));
   document.getElementById('btnLobbyBackToTitle')?.addEventListener('click', () => ui.showView('title'));
   document.getElementById('btnTitleContinue')?.addEventListener('click', async () => {
     await refreshSavedMatchesList();
@@ -643,8 +644,18 @@ function bindGlobalEvents() {
     await clearAllSavedMatches();
   });
   document.getElementById('btnTitleHowToPlay')?.addEventListener('click', () => ui.openHowToPlayModal(0));
+  document.getElementById('btnDockGuide')?.addEventListener('click', () => ui.openHowToPlayModal(0));
   document.getElementById('btnTitleHof')?.addEventListener('click', openLeaderboard);
+  document.getElementById('btnDockHof')?.addEventListener('click', openLeaderboard);
   document.getElementById('btnTitleOptions')?.addEventListener('click', () => openOptionsMenu('general'));
+
+  // Career Mode Top Tabs highlight switcher
+  document.querySelectorAll('.lobby-career-tabs .career-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.lobby-career-tabs .career-tab').forEach((el) => el.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
 
   // 5-Slide Interactive How to Play Modal (#how-to-play-modal)
   document.querySelectorAll('#guideStepTabs .guide-tab-btn').forEach((btn) => {

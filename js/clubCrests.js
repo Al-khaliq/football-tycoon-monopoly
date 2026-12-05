@@ -13,21 +13,21 @@ export function renderBrandLogoSvg({ compact = false } = {}) {
       <svg class="brand-logo-svg brand-logo-svg--compact" viewBox="0 0 250 56" width="210" height="46" role="img" aria-label="Football Tycoon Monopoly">
         <defs>
           <linearGradient id="logoShieldGradC" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#10b981"/>
-            <stop offset="100%" stop-color="#064e3b"/>
+            <stop offset="0%" stop-color="#06B6D4"/>
+            <stop offset="100%" stop-color="#0F172A"/>
           </linearGradient>
           <linearGradient id="logoGoldC" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#fde68a"/>
-            <stop offset="50%" stop-color="#f59e0b"/>
-            <stop offset="100%" stop-color="#b45309"/>
+            <stop offset="0%" stop-color="#FEF08A"/>
+            <stop offset="50%" stop-color="#FACC15"/>
+            <stop offset="100%" stop-color="#B45309"/>
           </linearGradient>
         </defs>
         <path d="M26 6 L46 12 L46 29 C46 40 36 47 26 51 C16 47 6 40 6 29 L6 12 Z" fill="url(#logoShieldGradC)" stroke="url(#logoGoldC)" stroke-width="2.2"/>
         <path d="M16 14 L19 8 L23 12 L26 6 L29 12 L33 8 L36 14 Z" fill="url(#logoGoldC)"/>
-        <circle cx="26" cy="31" r="10.5" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
-        <polygon points="26,25 31,29 29,35 23,35 21,29" fill="#0f172a"/>
-        <text x="58" y="27" font-family="'Oswald', sans-serif" font-weight="700" font-size="18" letter-spacing="1.2" fill="#f8fafc">FOOTBALL TYCOON</text>
-        <text x="58" y="44" font-family="'Oswald', sans-serif" font-weight="600" font-size="12" letter-spacing="2.8" fill="#fbbf24">MONOPOLY</text>
+        <circle cx="26" cy="31" r="10.5" fill="#F8FAFC" stroke="#090E1A" stroke-width="1.5"/>
+        <polygon points="26,25 31,29 29,35 23,35 21,29" fill="#090E1A"/>
+        <text x="58" y="27" font-family="'Barlow Condensed', 'Oswald', sans-serif" font-weight="800" font-size="19" letter-spacing="1.2" fill="#F8FAFC">FOOTBALL TYCOON</text>
+        <text x="58" y="44" font-family="'Barlow Condensed', 'Oswald', sans-serif" font-weight="700" font-size="12" letter-spacing="3.2" fill="#FACC15">MONOPOLY</text>
       </svg>
     `;
   }
@@ -36,14 +36,14 @@ export function renderBrandLogoSvg({ compact = false } = {}) {
     <svg class="brand-logo-svg" viewBox="0 0 360 76" width="320" height="68" role="img" aria-label="Football Tycoon Monopoly">
       <defs>
         <linearGradient id="logoShieldGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#10b981"/>
-          <stop offset="55%" stop-color="#047857"/>
-          <stop offset="100%" stop-color="#022c22"/>
+          <stop offset="0%" stop-color="#06B6D4"/>
+          <stop offset="55%" stop-color="#0E7490"/>
+          <stop offset="100%" stop-color="#090E1A"/>
         </linearGradient>
         <linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/>
-          <stop offset="50%" stop-color="#f59e0b"/>
-          <stop offset="100%" stop-color="#b45309"/>
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="50%" stop-color="#FACC15"/>
+          <stop offset="100%" stop-color="#B45309"/>
         </linearGradient>
       </defs>
       <!-- Stadium Shield -->
@@ -59,10 +59,10 @@ export function renderBrandLogoSvg({ compact = false } = {}) {
       <line x1="29" y1="40" x2="22.5" y2="38" stroke="#0f172a" stroke-width="1.4"/>
       <line x1="40.5" y1="48.5" x2="44.5" y2="54" stroke="#0f172a" stroke-width="1.4"/>
       <line x1="31.5" y1="48.5" x2="27.5" y2="54" stroke="#0f172a" stroke-width="1.4"/>
-      <!-- Bold Oswald Typography -->
-      <text x="78" y="37" font-family="'Oswald', sans-serif" font-weight="700" font-size="27" letter-spacing="1.4" fill="#f8fafc">FOOTBALL TYCOON</text>
-      <rect x="78" y="45" width="212" height="2" fill="url(#logoGold)" opacity="0.7"/>
-      <text x="78" y="65" font-family="'Oswald', sans-serif" font-weight="600" font-size="16" letter-spacing="4.6" fill="#fbbf24">MONOPOLY</text>
+      <!-- Bold Broadcast Typography -->
+      <text x="78" y="37" font-family="'Barlow Condensed', 'Oswald', sans-serif" font-weight="800" font-size="28" letter-spacing="1.4" fill="#F8FAFC">FOOTBALL TYCOON</text>
+      <rect x="78" y="45" width="212" height="2" fill="url(#logoGold)" opacity="0.8"/>
+      <text x="78" y="65" font-family="'Barlow Condensed', 'Oswald', sans-serif" font-weight="700" font-size="16" letter-spacing="4.8" fill="#FACC15">MONOPOLY</text>
     </svg>
   `;
 }

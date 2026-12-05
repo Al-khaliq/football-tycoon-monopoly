@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 136" fill="none">
+  <defs>
+    <linearGradient id="seOuter" x1="12" y1="8" x2="108" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="40%" stop-color="#38BDF8"/>
+      <stop offset="78%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#0E7490"/>
+    </linearGradient>
+    <linearGradient id="seInner" x1="60" y1="14" x2="60" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#162238"/>
+      <stop offset="100%" stop-color="#090E1A"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 6L110 22V64C110 96 88 118 60 130C32 118 10 96 10 64V22L60 6Z" fill="url(#seOuter)"/>
+  <path d="M60 12L103 26V64C103 92 84 112 60 123C36 112 17 92 17 64V26L60 12Z" fill="url(#seInner)"/>
+  <path d="M60 18L97 30V63C97 87 80 105 60 115C40 105 23 87 23 63V30L60 18Z" stroke="rgba(56,189,248,0.45)" stroke-width="1.5"/>
+  <polygon points="60,32 66,46 81,47 69,57 73,72 60,64 47,72 51,57 39,47 54,46" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.4"/>
+  <path d="M36 86L60 98L84 86" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44 96L60 105L76 96" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+</svg>

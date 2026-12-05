@@ -6,71 +6,118 @@
   <title>Football Tycoon Monopoly &mdash; Stadium Empire Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=19" />
-  <link rel="stylesheet" href="css/board-grid.css?v=19" />
-  <link rel="stylesheet" href="css/animations.css?v=19" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=19" />
-  <link rel="stylesheet" href="css/minigames.css?v=19" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css?v=20" />
+  <link rel="stylesheet" href="css/board-grid.css?v=20" />
+  <link rel="stylesheet" href="css/animations.css?v=20" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=20" />
+  <link rel="stylesheet" href="css/minigames.css?v=20" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
   <div id="appShell" class="app-shell">
 
     <!-- =================================================================== -->
-    <!-- VIEW 0: CONSOLE MAIN TITLE SCREEN (#title-screen)                   -->
+    <!-- VIEW 0: STADIUM BROADCAST HUB & CURVED CONSOLE DOCK (#title-screen) -->
     <!-- =================================================================== -->
     <section id="title-screen" class="title-screen" aria-label="Main Title Screen">
-      <div class="title-top-bar">
-        <div id="titleSyncBadge" class="title-sync-badge">
-          <span class="pulse-dot"></span>
-          <span id="titleSyncText" data-i18n="lobby.apiChecking">Memeriksa API...</span>
+      <header class="title-top-bar">
+        <div class="title-brand-wrap">
+          <div id="titleBrandLogo" class="title-brand-logo"></div>
         </div>
-        <div id="titleLangToggle" class="lang-toggle-mount"></div>
-      </div>
+        <div class="title-top-meta">
+          <div id="titleSyncBadge" class="title-sync-badge">
+            <span class="pulse-dot"></span>
+            <span id="titleSyncText" data-i18n="lobby.apiChecking">Memeriksa API...</span>
+          </div>
+          <span class="title-version-chip" data-i18n="title.footerVersion">SEASON 26 &bull; STADIUM BROADCAST</span>
+          <div id="titleLangToggle" class="lang-toggle-mount"></div>
+        </div>
+      </header>
 
       <div class="title-content-wrap">
         <div class="title-hero-block">
-          <div id="titleBrandLogo" class="title-brand-logo"></div>
+          <div class="title-crest-kicker">
+            <img src="./assets/svg/pitch-crest.svg" alt="" class="title-pitch-crest" width="42" height="42" decoding="async" />
+            <p class="title-tagline" data-i18n="title.tagline">
+              EDISI IMPERIUM STADION &bull; KUASAI LIGA NUSANTARA &amp; EROPA
+            </p>
+          </div>
           <h1 class="title-main-heading">FOOTBALL TYCOON <span class="text-gold">MONOPOLY</span></h1>
-          <p class="title-tagline" data-i18n="title.tagline">
-            EDISI IMPERIUM STADION &bull; KUASAI LIGA NUSANTARA &amp; EROPA
-          </p>
         </div>
 
-        <nav class="title-menu-nav" aria-label="Main Menu">
-          <button id="btnTitleNewMatch" type="button" class="title-menu-btn title-menu-btn--primary">
-            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
-            <span class="title-btn-text" data-i18n="title.newMatch">&#9917; MULAI LAGA BARU</span>
+        <!-- 5 Interactive Stadium Shield / Tactical Emblems Row -->
+        <nav class="title-emblem-row title-menu-nav" aria-label="Main Menu">
+          <button id="btnTitleNewMatch" type="button" class="title-emblem-card title-menu-btn title-menu-btn--primary">
+            <span class="title-emblem-ring">
+              <img src="./assets/svg/shield-gold.svg" alt="" class="title-emblem-bg" width="56" height="64" decoding="async" />
+              <svg class="title-emblem-icon" viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+                <circle cx="24" cy="24" r="14" fill="#F8FAFC" stroke="#090E1A" stroke-width="2.2"/>
+                <polygon points="24,14 32,20 29,30 19,30 16,20" fill="#090E1A"/>
+              </svg>
+            </span>
+            <span class="title-emblem-label" data-i18n="title.emblemKickoff">Mulai Laga</span>
           </button>
 
-          <button id="btnTitleContinue" type="button" class="title-menu-btn">
-            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
-            <span class="title-btn-text" data-i18n="title.continue">&#9654;&#65039; LANJUTKAN LAGA</span>
-            <span id="titleSavedBadge" class="title-saved-count hidden">0</span>
+          <button id="btnTitleContinue" type="button" class="title-emblem-card title-menu-btn">
+            <span class="title-emblem-ring">
+              <img src="./assets/svg/shield-elite.svg" alt="" class="title-emblem-bg" width="56" height="64" decoding="async" />
+              <svg class="title-emblem-icon" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
+                <polygon points="18,13 36,24 18,35" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.8"/>
+              </svg>
+              <span id="titleSavedBadge" class="title-saved-count hidden">0</span>
+            </span>
+            <span class="title-emblem-label" data-i18n="title.emblemContinue">Lanjutkan Laga</span>
           </button>
 
-          <button id="btnTitleHowToPlay" type="button" class="title-menu-btn">
-            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
-            <span class="title-btn-text" data-i18n="title.howToPlay">&#128214; CARA BERMAIN</span>
+          <button id="btnTitleHowToPlay" type="button" class="title-emblem-card title-menu-btn">
+            <span class="title-emblem-ring">
+              <img src="./assets/svg/pitch-crest.svg" alt="" class="title-emblem-bg" width="56" height="56" decoding="async" />
+              <svg class="title-emblem-icon" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
+                <rect x="11" y="14" width="26" height="20" rx="3" fill="rgba(15,23,42,0.85)" stroke="#10B981" stroke-width="2.2"/>
+                <line x1="24" y1="14" x2="24" y2="34" stroke="#10B981" stroke-width="1.8"/>
+                <circle cx="24" cy="24" r="4" stroke="#FACC15" stroke-width="1.8" fill="none"/>
+              </svg>
+            </span>
+            <span class="title-emblem-label" data-i18n="title.emblemGuide">Cara Bermain</span>
           </button>
 
-          <button id="btnTitleHof" type="button" class="title-menu-btn">
-            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
-            <span class="title-btn-text" data-i18n="title.hof">&#127942; PAPAN JUARA</span>
+          <button id="btnTitleHof" type="button" class="title-emblem-card title-menu-btn">
+            <span class="title-emblem-ring">
+              <img src="./assets/svg/shield-gold.svg" alt="" class="title-emblem-bg" width="56" height="64" decoding="async" />
+              <svg class="title-emblem-icon" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
+                <path d="M15 14H33V23C33 28 29 32 24 32C19 32 15 28 15 23V14Z" fill="#FACC15" stroke="#090E1A" stroke-width="1.6"/>
+                <rect x="21" y="32" width="6" height="5" fill="#F59E0B"/>
+                <rect x="17" y="37" width="14" height="3.5" rx="1" fill="#FEF08A"/>
+              </svg>
+            </span>
+            <span class="title-emblem-label" data-i18n="title.emblemHof">Papan Juara</span>
           </button>
 
-          <button id="btnTitleOptions" type="button" class="title-menu-btn">
-            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
-            <span class="title-btn-text" data-i18n="title.options">&#9881;&#65039; PENGATURAN</span>
+          <button id="btnTitleOptions" type="button" class="title-emblem-card title-menu-btn">
+            <span class="title-emblem-ring">
+              <img src="./assets/svg/shield-elite.svg" alt="" class="title-emblem-bg" width="56" height="64" decoding="async" />
+              <svg class="title-emblem-icon" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
+                <circle cx="24" cy="24" r="6" stroke="#38BDF8" stroke-width="2.6" fill="#090E1A"/>
+                <path d="M24 11V15M24 33V37M11 24H15M33 24H37M15 15L18 18M30 30L33 33M33 15L30 18M18 30L15 33" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="title-emblem-label" data-i18n="title.emblemSettings">Pengaturan</span>
           </button>
         </nav>
-
-        <footer class="title-footer-bar">
-          <span class="title-version-chip" data-i18n="title.footerVersion">v2.5 STADIUM EMPIRE</span>
-          <span id="titleFooterSync" class="title-footer-sync">Local &amp; Vercel Static Ready</span>
-        </footer>
       </div>
+
+      <!-- Bottom Curved Metallic Console Dock -->
+      <footer class="title-console-dock">
+        <div class="console-dock-inner">
+          <button id="btnDockGuide" type="button" class="btn btn-outline console-dock-tab" data-i18n="title.dockGuide">CARA BERMAIN</button>
+          <button id="btnDockKickoff" type="button" class="btn btn-hero-gold console-dock-primary" data-i18n="title.dockKickoff">KICK-OFF / MULAI LAGA</button>
+          <button id="btnDockHof" type="button" class="btn btn-outline console-dock-tab" data-i18n="title.dockHof">PAPAN JUARA</button>
+        </div>
+        <div class="title-footer-bar">
+          <span id="titleFooterSync" class="title-footer-sync">Local &amp; Vercel Static Ready</span>
+        </div>
+      </footer>
     </section>
 
     <!-- =================================================================== -->
@@ -81,9 +128,9 @@
         <div class="lobby-nav-left">
           <button id="btnLobbyBackToTitle" class="btn btn-ghost btn-sm" type="button" data-i18n="lobby.backToTitle">&#8592; Menu Utama</button>
           <div id="lobbyBrandLogo" class="lobby-brand-logo"></div>
-          <div class="lobby-badge-pill">
-            <span class="pulse-dot"></span>
-            <span data-i18n="lobby.badge">EDISI IMPERIUM STADION &bull; PASS-AND-PLAY + AI</span>
+          <div class="lobby-career-tabs" role="tablist" aria-label="Career Mode Hub">
+            <a href="#lobbySquadSection" id="tabLobbySquad" class="career-tab active" data-i18n="lobby.careerTabSquad">RUANG GANTI MANAJER</a>
+            <a href="#lobbyRulesSection" id="tabLobbyRules" class="career-tab" data-i18n="lobby.careerTabRules">KONFIGURASI LAGA</a>
           </div>
         </div>
         <div class="lobby-nav-right">
@@ -97,13 +144,17 @@
       </nav>
 
       <header class="lobby-hero">
+        <div class="lobby-badge-pill">
+          <span class="pulse-dot"></span>
+          <span data-i18n="lobby.badge">EDISI IMPERIUM STADION &bull; PASS-AND-PLAY + AI</span>
+        </div>
         <h1 class="lobby-title">FOOTBALL TYCOON <span class="text-gold">MONOPOLY</span></h1>
         <p class="lobby-subtitle" data-i18n="lobby.subtitle">
           Akuisisi klub top Indonesia &amp; Eropa, bangun fasilitas hingga Mega Stadion, menangkan lelang transfer, dan hadapi keputusan VAR.
         </p>
       </header>
 
-      <div class="lobby-deck-section">
+      <div id="lobbySquadSection" class="lobby-deck-section">
         <div class="lobby-deck-header">
           <div>
             <h2 data-i18n="lobby.lineupTitle">Ruang Ganti Manajer</h2>
@@ -121,7 +172,7 @@
         </div>
       </div>
 
-      <div class="lobby-grid lobby-bottom-grid">
+      <div id="lobbyRulesSection" class="lobby-grid lobby-bottom-grid">
         <div class="panel-card">
           <div class="panel-header">
             <div>
@@ -187,7 +238,7 @@
               <input id="toggleLobbySound" type="checkbox" checked />
             </label>
 
-            <button id="btnStartMatch" type="button" class="btn btn-primary btn-xl btn-block" data-i18n="lobby.startBtn">
+            <button id="btnStartMatch" type="button" class="btn btn-hero-gold btn-xl btn-block" data-i18n="lobby.startBtn">
               &#9917; MULAI PERTANDINGAN
             </button>
           </div>
@@ -435,9 +486,9 @@
       </div>
     </div>
 
-    <!-- MODAL: HALL OF FAME LEADERBOARD -->
+    <!-- MODAL: FUT DIVISION HALL OF FAME LEADERBOARD -->
     <div id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="modal-dialog modal-lg">
+      <div class="modal-dialog modal-xl fut-leaderboard-dialog">
         <button type="button" class="modal-close" data-close-modal="leaderboardModal" aria-label="Close">&times;</button>
         <div class="modal-header-bar">
           <h2>&#127942; Managers Hall of Fame</h2>
@@ -627,9 +678,10 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=19"></script>
+  <script type="module" src="js/app.js?v=20"></script>
 </body>
 </html>
+
 
 
 
