@@ -21,6 +21,11 @@
   50% { transform: translateY(-5px) scale(1.04); }
 }
 
+@keyframes activeMarkerBounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -4px); }
+}
+
 @keyframes pawnRingPulse {
   0%, 100% {
     box-shadow: 0 0 0 2px #FACC15, 0 0 10px rgba(250, 204, 21, 0.72), 0 3px 0 #854D0E;

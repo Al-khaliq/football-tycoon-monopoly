@@ -286,6 +286,7 @@ const DICT = {
     'board.megaBadge': '★5 MEGA',
     'board.rentBadge': 'SEWA €{amt}M',
     'board.rentUtilBadge': 'SEWA {mult}x🎲',
+    'board.activePawn': '▼ AKTIF',
 
     // Certificate & Portfolio
     'cert.modalTitle': 'Sertifikat Kepemilikan Klub',
@@ -808,6 +809,7 @@ const DICT = {
     'board.megaBadge': '★5 MEGA',
     'board.rentBadge': 'RENT €{amt}M',
     'board.rentUtilBadge': 'RENT {mult}x🎲',
+    'board.activePawn': '▼ TURN',
 
     'cert.modalTitle': 'Club Ownership Certificate',
     'cert.backPortfolio': '← Portfolio',

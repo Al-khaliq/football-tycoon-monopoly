@@ -518,9 +518,29 @@ html, body {
    Lobby View: Glossy Royal Blue Frames & Fanned-Out Vibrant Cards
    ========================================================================== */
 .lobby-view {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 18px 20px 56px;
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 18px clamp(16px, 3vw, 48px) 56px;
+  background-color: #090D18;
+  background-image:
+    linear-gradient(180deg, rgba(9, 13, 24, 0.62) 0%, rgba(9, 13, 24, 0.78) 100%),
+    url('../assets/bg-lobby-crowd.jpg'),
+    radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.16), transparent 60%),
+    linear-gradient(180deg, #0B1120 0%, #1E1B4B 100%);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.lobby-navbar,
+.lobby-hero,
+.lobby-deck-section,
+.lobby-bottom-grid {
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .lobby-navbar {
@@ -946,9 +966,15 @@ html, body {
   flex-direction: column;
   padding: 0;
   gap: 0;
-  background:
-    radial-gradient(circle at 60% 25%, rgba(56, 189, 248, 0.14), transparent 55%),
-    linear-gradient(180deg, #0B1120 0%, #1E1B4B 52%, #0F172A 100%);
+  background-color: #060C18;
+  background-image:
+    linear-gradient(180deg, rgba(6, 12, 24, 0.48) 0%, rgba(6, 12, 24, 0.62) 100%),
+    url('../assets/bg-stadium.jpg'),
+    radial-gradient(circle at 60% 25%, rgba(16, 185, 129, 0.24), transparent 55%),
+    linear-gradient(180deg, #061612 0%, #0A1E1B 55%, #060C18 100%);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
   color: #FFFFFF;
 }
 
@@ -1090,7 +1116,7 @@ html, body {
     display: grid;
     grid-template-columns: 285px 1fr;
     gap: 12px;
-    padding: 12px;
+    padding: 10px 12px;
     box-sizing: border-box;
   }
 

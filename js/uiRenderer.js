@@ -682,7 +682,7 @@ export class UIRenderer {
       tileEl.title = `${tile.name} (#${tile.position})`;
 
       const isOwnable = ['club', 'transport', 'stadium_utility'].includes(tile.tile_type);
-      const crestSvg = renderClubCrestSvg(tile.position, 28);
+      const crestSvg = renderClubCrestSvg(tile.position, 40);
       const fallbackIcon = getSpecialTileIcon(tile);
       const visualHtml = crestSvg
         ? `<div class="tile-crest-wrap">${crestSvg}</div>`
@@ -1011,10 +1011,13 @@ export class UIRenderer {
           } else if (bubble) {
             this._activeSpeechBubbles.delete(p.id);
           }
+          const activeMarkerHtml = isCurrent && !bubbleHtml
+            ? `<span class="pawn-active-marker">${escapeHtml(t('board.activePawn'))}</span>`
+            : '';
           return `
             <span class="pawn-figurine board-token ${isCurrent ? 'is-active' : ''}" style="--pawn-color:${p.color};" title="${escapeHtml(p.name)}">
-              ${bubbleHtml}
-              <span class="pawn-body-stand">${renderChibiPawnSvg(p.token, p.color, 26)}</span>
+              ${bubbleHtml || activeMarkerHtml}
+              <span class="pawn-body-stand">${renderChibiPawnSvg(p.token, p.color, 44)}</span>
               <span class="pawn-base-disc"></span>
               <span class="pawn-base-shadow"></span>
             </span>
