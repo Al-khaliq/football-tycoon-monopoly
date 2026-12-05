@@ -3,7 +3,6 @@
  */
 
 import { normalizeBoardDataset, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
-import { BoardCameraController, POV_MODES } from './boardCamera.js';
 import { FootballMonopolyEngine } from './gameEngine.js';
 import { onLangChange, t } from './i18n.js';
 import {
@@ -18,22 +17,12 @@ import { UIRenderer } from './uiRenderer.js';
 
 const LOCAL_MATCHES_KEY = 'football_tycoon_monopoly_matches_v1';
 const LOCAL_HOF_KEY = 'football_tycoon_monopoly_hof_v1';
-const CAM_MODE_KEY = 'football_tycoon_cam_v1';
 
 const ui = new UIRenderer();
-let cameraMode = (() => {
-  try {
-    const stored = localStorage.getItem(CAM_MODE_KEY);
-    return POV_MODES.includes(stored) ? stored : '2d';
-  } catch {
-    return '2d';
-  }
-})();
 
 let boardDataset = normalizeBoardDataset(null, null);
 let apiAvailable = false;
 let engine = null;
-let boardCamera = null;
 let blitzEnabled = false;
 let blitzSecondsLeft = 30;
 let blitzLastSignature = '';
@@ -339,18 +328,9 @@ function createEngine() {
       onStateChange: () => {
         ui.renderGameState(engine, handlers);
         resetBlitzClockForState();
-        const cur = engine.getCurrentPlayer();
-        if (cur && boardCamera?.povMode === 'follow') {
-          boardCamera.followTilePosition(cur.position);
-        }
       },
       onAnimateDice: (dice) => ui.animateDice(dice),
-      onStepHop: ({ position }) => {
-        ui.pulseTileHop(position);
-        if (boardCamera?.povMode === 'follow') {
-          boardCamera.followTilePosition(position);
-        }
-      },
+      onStepHop: ({ position }) => ui.pulseTileHop(position),
       onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),
       onShowEventCard: (payload) => ui.showEventCardModal(payload),
       onOpenPenalty: (payload) => ui.openPenaltyModal(payload),
@@ -399,7 +379,6 @@ async function resumeMatchByCode(matchCode) {
 
   createEngine();
   ui.showView('game');
-  boardCamera?.resetView();
   engine.loadSavedMatch(saved);
   ui.showToast(t('log.resumed', { code: saved.match_code }));
 }
@@ -444,35 +423,6 @@ function bindGlobalEvents() {
     ui.updateSoundButton(next);
   });
 
-  // Turntable, 3-POV & Center-Anchored Zoom Camera Controls
-  boardCamera = new BoardCameraController(
-    document.getElementById('boardStage'),
-    document.getElementById('boardViewport'),
-    document.getElementById('monopolyBoard'),
-    { initialPov: cameraMode }
-  );
-  document.querySelectorAll('.camera-pov-btn[data-pov]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      cameraMode = btn.dataset.pov;
-      try {
-        localStorage.setItem(CAM_MODE_KEY, cameraMode);
-      } catch {
-        // ignore storage errors
-      }
-      boardCamera?.setPovMode(cameraMode);
-      ui.setCameraMode(cameraMode);
-      if (cameraMode === 'follow' && engine?.getCurrentPlayer()) {
-        boardCamera?.followTilePosition(engine.getCurrentPlayer().position);
-      }
-    });
-  });
-  document.getElementById('btnRotateLeft')?.addEventListener('click', () => boardCamera?.rotateLeft());
-  document.getElementById('btnRotateRight')?.addEventListener('click', () => boardCamera?.rotateRight());
-  document.getElementById('btnZoomIn')?.addEventListener('click', () => boardCamera?.zoomIn());
-  document.getElementById('btnZoomOut')?.addEventListener('click', () => boardCamera?.zoomOut());
-  document.getElementById('btnZoomReset')?.addEventListener('click', () => boardCamera?.resetView());
-  document.getElementById('btnExpandMatchLog')?.addEventListener('click', () => ui.openMatchHistoryModal());
-
   // Start Match
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {
     const matchName = document.getElementById('inputMatchName').value;
@@ -483,7 +433,6 @@ function bindGlobalEvents() {
 
     createEngine();
     ui.showView('game');
-    boardCamera?.resetView();
     engine.startNewMatch({
       matchName,
       playerConfigs: lobbySlots.slice(0, playerCount),
@@ -575,7 +524,6 @@ async function bootstrap() {
   bindGlobalEvents();
   startBlitzTicker();
   ui.applyStaticTranslations();
-  ui.setCameraMode(cameraMode);
   updateTurnTimerDisplay();
   renderLobbyLineup();
   ui.updateSoundButton(soundFX.isEnabled());

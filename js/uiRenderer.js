@@ -491,8 +491,8 @@ export class UIRenderer {
       tileEl.style.gridColumn = String(grid.col);
       tileEl.title = `${tile.name} (#${tile.position})`;
 
-      const hasBand = tile.tile_type === 'club';
-      const crestSvg = renderClubCrestSvg(tile.position, 22);
+      const isOwnable = ['club', 'transport', 'stadium_utility'].includes(tile.tile_type);
+      const crestSvg = renderClubCrestSvg(tile.position, 28);
       const fallbackIcon = getSpecialTileIcon(tile);
       const visualHtml = crestSvg
         ? `<div class="tile-crest-wrap">${crestSvg}</div>`
@@ -507,13 +507,13 @@ export class UIRenderer {
           : '';
 
       tileEl.innerHTML = `
-        ${hasBand ? `<div class="tile-band" style="background:${tile.badge_color};"></div>` : ''}
+        ${isOwnable ? `<div class="tile-band" style="background:${tile.badge_color};"><span class="tile-band-label">${escapeHtml(priceText)}</span></div>` : ''}
         <div class="tile-content">
           <div class="tile-top-badges"></div>
-          <span class="tile-name">${escapeHtml(tile.short_name)}</span>
           ${visualHtml}
+          <span class="tile-name">${escapeHtml(tile.short_name)}</span>
           <div class="tile-bottom-meta">
-            ${priceText ? `<span class="tile-price" data-base-price="${escapeHtml(priceText)}">${priceText}</span>` : ''}
+            ${!isOwnable && priceText ? `<span class="tile-facility-stars">${escapeHtml(priceText)}</span>` : ''}
           </div>
         </div>
         <div class="tile-tokens-tray"></div>
@@ -738,18 +738,13 @@ export class UIRenderer {
 
       const isOwnable = ['club', 'transport', 'stadium_utility'].includes(tile.tile_type);
       const owner = asset && asset.ownerId !== null ? state.players[asset.ownerId] : null;
+      const bandLabelEl = tileEl.querySelector('.tile-band-label');
 
       if (isOwnable && owner) {
         tileEl.classList.add('tile-owned');
         tileEl.dataset.ownerId = String(owner.id);
         tileEl.style.setProperty('--owner-color', owner.color);
-        tileEl.style.setProperty('--owner-tint-strong', hexToRgba(owner.color, 0.24));
-        tileEl.style.setProperty('--owner-tint-soft', hexToRgba(owner.color, 0.08));
-
-        const bar = document.createElement('div');
-        bar.className = 'tile-owner-jersey-bar';
-        bar.style.background = owner.color;
-        tileEl.appendChild(bar);
+        tileEl.style.setProperty('--owner-tint-soft', hexToRgba(owner.color, 0.12));
 
         if (topBadges) {
           if (tile.tile_type === 'club' && engine.isDerbyActive(owner.id, tile.league_group)) {
@@ -774,47 +769,35 @@ export class UIRenderer {
           topBadges.appendChild(initBadge);
         }
 
+        const rentMeta = engine.getTileDisplayRent(tile, asset);
+        if (bandLabelEl) {
+          bandLabelEl.textContent = rentMeta
+            ? (rentMeta.kind === 'fixed'
+              ? t('board.rentBadge', { amt: rentMeta.amount })
+              : t('board.rentUtilBadge', { mult: rentMeta.multiplier }))
+            : `€${tile.purchase_price}M`;
+        }
+
         if (bottomMeta) {
           const upg = asset.upgrades || 0;
-          const buildingHtml = upg > 0
-            ? `<span class="tile-building-wrap" title="${escapeHtml(getLocalizedUpgradeLabel(upg))}">${renderCartoonBuildingSvg(upg, 20)}</span>`
-            : '';
-
-          const rentMeta = engine.getTileDisplayRent(tile, asset);
-          let rentHtml = '';
-          if (rentMeta) {
-            const rentText = rentMeta.kind === 'fixed'
-              ? t('board.rentBadge', { amt: rentMeta.amount })
-              : t('board.rentUtilBadge', { mult: rentMeta.multiplier });
-            rentHtml = `<span class="tile-rent-badge">${escapeHtml(rentText)}</span>`;
+          if (upg > 0) {
+            const stars = upg === 5 ? '★ MEGA' : '★'.repeat(upg);
+            bottomMeta.innerHTML = `<span class="tile-building-wrap" title="${escapeHtml(getLocalizedUpgradeLabel(upg))}">${renderCartoonBuildingSvg(upg, 16)}</span><span class="tile-facility-stars">${stars}</span>`;
           } else {
-            rentHtml = `<span class="tile-price">€${tile.purchase_price}M</span>`;
+            bottomMeta.innerHTML = '';
           }
-
-          bottomMeta.innerHTML = `${buildingHtml}${rentHtml}`;
         }
       } else {
         tileEl.classList.remove('tile-owned', 'tile-owner-highlight');
         delete tileEl.dataset.ownerId;
         tileEl.style.removeProperty('--owner-color');
-        tileEl.style.removeProperty('--owner-tint-strong');
         tileEl.style.removeProperty('--owner-tint-soft');
 
-        if (bottomMeta && isOwnable) {
-          bottomMeta.innerHTML = `<span class="tile-price">€${tile.purchase_price}M</span>`;
+        if (bandLabelEl && isOwnable) {
+          bandLabelEl.textContent = `€${tile.purchase_price}M`;
         }
-      }
-
-      // Update band pips too
-      const band = tileEl.querySelector('.tile-band');
-      if (band && asset) {
-        const upg = asset.upgrades || 0;
-        if (upg === 5) {
-          band.innerHTML = '<span class="upgrade-pip upgrade-pip--mega" title="Mega Stadium"></span>';
-        } else {
-          band.innerHTML = Array.from({ length: upg })
-            .map(() => '<span class="upgrade-pip"></span>')
-            .join('');
+        if (bottomMeta && isOwnable) {
+          bottomMeta.innerHTML = '';
         }
       }
 
