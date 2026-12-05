@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=9" />
-  <link rel="stylesheet" href="css/board-grid.css?v=9" />
-  <link rel="stylesheet" href="css/animations.css?v=9" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=9" />
-  <link rel="stylesheet" href="css/minigames.css?v=9" />
+  <link rel="stylesheet" href="css/theme.css?v=10" />
+  <link rel="stylesheet" href="css/board-grid.css?v=10" />
+  <link rel="stylesheet" href="css/animations.css?v=10" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=10" />
+  <link rel="stylesheet" href="css/minigames.css?v=10" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -147,19 +147,22 @@
     <section id="gameView" class="game-view hidden">
       <header class="broadcast-bar">
         <div class="broadcast-brand">
+          <button id="btnToggleSidebar" type="button" class="yt-hamburger-btn" data-i18n-title="hud.toggleSidebar" title="Buka/Tutup Menu Samping" aria-label="Toggle Sidebar" aria-expanded="false">
+            &#9776;
+          </button>
           <div id="hudBrandLogo" class="hud-brand-logo"></div>
           <div class="brand-meta">
-            <strong id="hudMatchTitle">Piala Tycoon Eropa &amp; Nusantara</strong>
+            <strong id="hudMatchTitle" class="sr-only">Piala Tycoon Eropa &amp; Nusantara</strong>
             <div class="hud-capsules-row">
+              <span class="hud-pill-capsule hud-pill-capsule--turn">
+                <span id="hudHeaderBoltIcon" class="hud-pill-icon"></span>
+                <code id="hudMatchCode">LOCAL</code>
+                <span class="hud-pill-sep">&bull;</span>
+                <span data-i18n="hud.turn">Giliran</span>&nbsp;<strong id="hudTurnNumber">1</strong>
+              </span>
               <span class="hud-pill-capsule">
                 <span id="hudHeaderCoinIcon" class="hud-pill-icon"></span>
                 <strong id="hudHeaderCash">&euro;1500M</strong>
-              </span>
-              <span class="hud-pill-capsule hud-pill-capsule--turn">
-                <span id="hudHeaderBoltIcon" class="hud-pill-icon"></span>
-                <span data-i18n="hud.turn">Giliran</span>&nbsp;<strong id="hudTurnNumber">1</strong>
-                <span class="hud-pill-sep">&bull;</span>
-                <code id="hudMatchCode">LOCAL</code>
               </span>
             </div>
           </div>
@@ -184,38 +187,66 @@
       </header>
 
       <main class="arena-layout">
-        <aside class="arena-sidebar arena-sidebar--left">
-          <div class="panel-card compact-card players-dock-card">
-            <div class="panel-header-sm">
-              <h3 data-i18n="hud.directors">Pemilik Klub</h3>
-              <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
+        <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+        <aside id="leftSidebar" class="arena-sidebar arena-sidebar--left" aria-label="Managers & Actions">
+          <!-- Collapsed Mini-Rail View (76px default) -->
+          <div class="rail-view">
+            <div id="railPlayersList" class="rail-players-list"></div>
+            <div class="rail-divider" aria-hidden="true"></div>
+            <div class="rail-actions-list">
+              <button id="btnRailBarter" type="button" class="rail-action-btn" data-i18n-title="hud.barterBtn" title="Bursa Barter">
+                <span class="rail-btn-icon">&#8644;</span>
+                <span class="rail-btn-label" data-i18n="hud.railBarter">Barter</span>
+              </button>
+              <button id="btnRailPortfolio" type="button" class="rail-action-btn" data-i18n-title="hud.portfolio" title="Portofolio">
+                <span class="rail-btn-icon">&#127967;</span>
+                <span class="rail-btn-label" data-i18n="hud.railPortfolio">Portofolio</span>
+              </button>
+              <button id="btnRailGacha" type="button" class="rail-action-btn" data-i18n-title="hud.trade" title="Bursa Transfer">
+                <span class="rail-btn-icon">&#127873;</span>
+                <span class="rail-btn-label" data-i18n="hud.railGacha">Gacha</span>
+              </button>
+              <button id="btnRailLoan" type="button" class="rail-action-btn" data-i18n-title="loan.title" title="Dana Talangan Federasi">
+                <span class="rail-btn-icon">&#127974;</span>
+                <span class="rail-btn-label" data-i18n="hud.railLoan">Pinjam</span>
+              </button>
             </div>
-            <div id="playersPanel" class="players-panel"></div>
           </div>
 
-          <div class="panel-card compact-card action-dock">
-            <div class="panel-header-sm">
-              <h3 data-i18n="hud.controls">Kelola Klub &amp; Barter</h3>
-              <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
-            </div>
-            <div id="turnControlsPanel" class="turn-controls">
-              <div class="action-grid-2">
-                <button id="btnOpenBarter" type="button" class="btn btn-accent btn-sm" data-i18n="hud.barterBtn">&#8644; Bursa Barter</button>
-                <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm" data-i18n="hud.portfolio">&#127967; Portofolio</button>
+          <!-- Expanded Drawer View (250px slide-over drawer) -->
+          <div class="drawer-view">
+            <div class="panel-card compact-card players-dock-card">
+              <div class="panel-header-sm">
+                <h3 data-i18n="hud.directors">Pemilik Klub</h3>
+                <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
               </div>
-              <button id="btnProposeTrade" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="hud.trade">&#127873; Bursa Transfer</button>
+              <div id="playersPanel" class="players-panel"></div>
             </div>
-          </div>
 
-          <div class="panel-card compact-card loan-dock-card">
-            <div class="panel-header-sm">
-              <h3 data-i18n="loan.title">Dana Talangan Federasi</h3>
-              <span id="loanStatusBadge" class="turn-pill">Tersedia 1x</span>
+            <div class="panel-card compact-card action-dock">
+              <div class="panel-header-sm">
+                <h3 data-i18n="hud.controls">Kelola Klub &amp; Barter</h3>
+                <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
+              </div>
+              <div id="turnControlsPanel" class="turn-controls">
+                <div class="action-grid-2">
+                  <button id="btnOpenBarter" type="button" class="btn btn-accent btn-sm" data-i18n="hud.barterBtn">&#8644; Bursa Barter</button>
+                  <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm" data-i18n="hud.portfolio">&#127967; Portofolio</button>
+                </div>
+                <button id="btnProposeTrade" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="hud.trade">&#127873; Bursa Transfer</button>
+              </div>
             </div>
-            <p class="loan-desc" data-i18n="loan.desc">Pinjam &euro;500M (1x/laga). Cicilan otomatis &euro;120M/lap KICK-OFF (5x) &mdash; blokir kemenangan sebelum lunas.</p>
-            <div class="loan-actions-row">
-              <button id="btnBorrowLoan" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="loan.borrowBtn">&#127974; Pinjam &euro;500M</button>
-              <button id="btnRepayLoan" type="button" class="btn btn-primary btn-sm btn-block hidden">&#9989; Lunasi</button>
+
+            <div class="panel-card compact-card loan-dock-card">
+              <div class="panel-header-sm">
+                <h3 data-i18n="loan.title">Dana Talangan Federasi</h3>
+                <span id="loanStatusBadge" class="turn-pill">Tersedia 1x</span>
+              </div>
+              <p class="loan-desc" data-i18n="loan.desc">Pinjam &euro;500M (1x/laga). Cicilan otomatis &euro;120M/lap KICK-OFF (5x) &mdash; blokir kemenangan sebelum lunas.</p>
+              <div class="loan-actions-row">
+                <button id="btnBorrowLoan" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="loan.borrowBtn">&#127974; Pinjam &euro;500M</button>
+                <button id="btnRepayLoan" type="button" class="btn btn-primary btn-sm btn-block hidden">&#9989; Lunasi</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -399,9 +430,10 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>
+
 
 
 

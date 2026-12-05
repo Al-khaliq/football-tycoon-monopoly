@@ -4,15 +4,30 @@
 
 /* 2.5D dice rules are defined in css/dice-25d.css */
 
-/* Step-by-step Token Hop */
-.board-token.token-hop {
+/* Step-by-step Token Hop & Active Pawn Spotlight */
+.board-token.token-hop .pawn-body-stand,
+.pawn-figurine.token-hop .pawn-body-stand {
   animation: tokenHopArc 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes tokenHopArc {
   0% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-10px) scale(1.24); }
+  50% { transform: translateY(-13px) scale(1.16); }
   100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes pawnActiveBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.04); }
+}
+
+@keyframes pawnRingPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px #FACC15, 0 0 10px rgba(250, 204, 21, 0.72), 0 3px 0 #854D0E;
+  }
+  50% {
+    box-shadow: 0 0 0 4px #FEF08A, 0 0 16px rgba(250, 204, 21, 0.98), 0 3px 0 #854D0E;
+  }
 }
 
 .board-tile.tile-landing-flash {

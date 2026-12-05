@@ -24,6 +24,7 @@ import {
   t,
 } from './i18n.js';
 import { renderMysteryScoutTab } from './miniGames.js';
+import { normalizePawnId, PAWN_CATALOG, renderChibiPawnSvg } from './pawnArt.js';
 import { soundFX } from './soundFX.js';
 
 export function escapeHtml(str) {
@@ -78,8 +79,18 @@ export function getCardSentiment(card) {
   }
 }
 
-export function renderTokenSvg(tokenId, size = 16) {
-  return renderCartoonAvatarSvg(tokenId, size);
+export function renderTokenSvg(tokenId, size = 16, jerseyColor = '#2563EB') {
+  return renderChibiPawnSvg(tokenId, jerseyColor, size);
+}
+
+export function formatCompactCash(amount) {
+  const n = Number(amount) || 0;
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (abs >= 1000) {
+    return `${sign}€${(abs / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  }
+  return `${sign}€${abs}M`;
 }
 
 function getSpecialTileIcon(tile) {
@@ -115,6 +126,14 @@ export class UIRenderer {
       hudHeaderCoinIcon: document.getElementById('hudHeaderCoinIcon'),
       hudHeaderBoltIcon: document.getElementById('hudHeaderBoltIcon'),
       newsTickerTrack: document.getElementById('newsTickerTrack'),
+      leftSidebar: document.getElementById('leftSidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      btnToggleSidebar: document.getElementById('btnToggleSidebar'),
+      railPlayersList: document.getElementById('railPlayersList'),
+      btnRailBarter: document.getElementById('btnRailBarter'),
+      btnRailPortfolio: document.getElementById('btnRailPortfolio'),
+      btnRailGacha: document.getElementById('btnRailGacha'),
+      btnRailLoan: document.getElementById('btnRailLoan'),
       playersPanel: document.getElementById('playersPanel'),
       activeTurnPill: document.getElementById('activeTurnPill'),
       phaseBadge: document.getElementById('phaseBadge'),
@@ -264,6 +283,18 @@ export class UIRenderer {
   showView(viewName) {
     this.el.lobbyView.classList.toggle('hidden', viewName !== 'lobby');
     this.el.gameView.classList.toggle('hidden', viewName !== 'game');
+    if (viewName !== 'game') {
+      this.setSidebarExpanded(false);
+    }
+  }
+
+  setSidebarExpanded(expanded) {
+    const isExpanded = Boolean(expanded);
+    this.el.leftSidebar?.classList.toggle('is-expanded', isExpanded);
+    this.el.sidebarBackdrop?.classList.toggle('hidden', !isExpanded);
+    if (this.el.btnToggleSidebar) {
+      this.el.btnToggleSidebar.setAttribute('aria-expanded', String(isExpanded));
+    }
   }
 
   updateSoundButton(enabled) {
@@ -356,9 +387,22 @@ export class UIRenderer {
   renderLobbySlots(slots, onChange) {
     this.el.lobbyPlayerSlots.innerHTML = slots
       .map((slot, idx) => {
-        const tokenOptions = TOKEN_CATALOG.map(
-          (tok) => `<option value="${tok.id}" ${slot.token === tok.id ? 'selected' : ''}>${escapeHtml(t(`avatar.${tok.id}`))}</option>`
-        ).join('');
+        const activePawn = normalizePawnId(slot.token);
+        const pawnButtons = PAWN_CATALOG.map((tok) => {
+          const label = t(`avatar.${tok.id}`);
+          return `
+            <button
+              type="button"
+              class="pawn-pick-btn ${activePawn === tok.id ? 'active' : ''}"
+              data-slot="${idx}"
+              data-pawn="${tok.id}"
+              title="${escapeHtml(label)}"
+              aria-label="${escapeHtml(label)}"
+            >
+              ${renderChibiPawnSvg(tok.id, slot.color, 26)}
+            </button>
+          `;
+        }).join('');
 
         const swatches = TEAM_COLORS.map(
           (color) => `
@@ -376,12 +420,12 @@ export class UIRenderer {
         return `
           <div class="player-slot-card player-slot-card--${idx}">
             <div class="slot-avatar-pop" style="background:${slot.color};">
-              ${renderCartoonAvatarSvg(slot.token, 66)}
+              ${renderChibiPawnSvg(slot.token, slot.color, 64)}
             </div>
             <div class="slot-top-row">
               <span class="slot-badge-label" style="color:#ffffff;">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
               <span class="slot-token-preview" style="background:${slot.color}; color:#ffffff;">
-                ${renderTokenSvg(slot.token, 22)}
+                ${renderChibiPawnSvg(slot.token, slot.color, 24)}
               </span>
             </div>
 
@@ -406,9 +450,9 @@ export class UIRenderer {
               </select>
             </div>
 
-            <select class="select-input slot-token-select" data-slot="${idx}">
-              ${tokenOptions}
-            </select>
+            <div class="pawn-picker-grid" role="group" aria-label="Choose Chibi Pawn">
+              ${pawnButtons}
+            </div>
 
             <div class="slot-swatches">${swatches}</div>
           </div>
@@ -437,9 +481,9 @@ export class UIRenderer {
       });
     });
 
-    this.el.lobbyPlayerSlots.querySelectorAll('.slot-token-select').forEach((sel) => {
-      sel.addEventListener('change', (e) => {
-        onChange(Number(e.target.dataset.slot), { token: e.target.value }, true);
+    this.el.lobbyPlayerSlots.querySelectorAll('.pawn-pick-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        onChange(Number(e.currentTarget.dataset.slot), { token: e.currentTarget.dataset.pawn }, true);
       });
     });
 
@@ -640,7 +684,7 @@ export class UIRenderer {
             <div class="player-card-top">
               <div class="player-ident">
                 <span class="player-mini-token" style="background:${p.color}; color:#fff;">
-                  ${renderTokenSvg(p.token, 15)}
+                  ${renderTokenSvg(p.token, 19, p.color)}
                 </span>
                 <span class="player-name">${escapeHtml(p.name)}</span>
               </div>
@@ -668,6 +712,35 @@ export class UIRenderer {
       })
       .join('');
 
+    // Collapsed 76px Mini-Rail Manager Badges
+    if (this.el.railPlayersList) {
+      this.el.railPlayersList.innerHTML = state.players
+        .map((p) => {
+          const isCurrent = currentPlayer && currentPlayer.id === p.id && !p.bankrupt;
+          return `
+            <button
+              type="button"
+              class="rail-player-badge ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}"
+              data-player-id="${p.id}"
+              title="${escapeHtml(`${p.name} • €${p.cash}M`)}"
+            >
+              <span class="rail-avatar-ring" style="background:${p.color};">
+                ${renderTokenSvg(p.token, 26, p.color)}
+              </span>
+              <span class="rail-cash-pill">${escapeHtml(formatCompactCash(p.cash))}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      this.el.railPlayersList.querySelectorAll('.rail-player-badge[data-player-id]').forEach((badge) => {
+        const pid = badge.dataset.playerId;
+        badge.addEventListener('mouseenter', () => this.highlightOwnerTiles(pid));
+        badge.addEventListener('mouseleave', () => this.clearOwnerTileHighlight());
+        badge.addEventListener('click', () => this.setSidebarExpanded(true));
+      });
+    }
+
     // Portfolio Hover Highlight on Left Player Cards
     this.el.playersPanel.querySelectorAll('.player-card[data-player-id]').forEach((card) => {
       const pid = card.dataset.playerId;
@@ -692,10 +765,14 @@ export class UIRenderer {
       this.el.btnOpenBarter.disabled = !isHumanTurn || isBusy;
     }
 
-    // Federation Bailout Loan Panel
+    if (this.el.btnRailBarter) this.el.btnRailBarter.disabled = !isHumanTurn || isBusy;
+    if (this.el.btnRailPortfolio) this.el.btnRailPortfolio.disabled = !isHumanTurn || isBusy;
+    if (this.el.btnRailGacha) this.el.btnRailGacha.disabled = !isHumanTurn || isBusy;
+
+    // Federation Bailout Loan Panel & Rail Button Sync
+    const lapsLeft = currentPlayer?.loanLapsRemaining || 0;
+    const loanTaken = Boolean(currentPlayer?.loanTaken);
     if (this.el.loanStatusBadge && this.el.btnBorrowLoan) {
-      const lapsLeft = currentPlayer?.loanLapsRemaining || 0;
-      const loanTaken = Boolean(currentPlayer?.loanTaken);
       if (lapsLeft > 0) {
         const payoffCost = lapsLeft * 120;
         this.el.loanStatusBadge.textContent = t('loan.statusActive', { left: lapsLeft });
@@ -705,14 +782,19 @@ export class UIRenderer {
           this.el.btnRepayLoan.disabled = (currentPlayer?.cash || 0) < payoffCost;
           this.el.btnRepayLoan.textContent = t('loan.repayBtn', { amt: payoffCost });
         }
+        if (this.el.btnRailLoan) {
+          this.el.btnRailLoan.disabled = !(isHumanTurn && !isBusy && (currentPlayer?.cash || 0) >= payoffCost);
+        }
       } else if (loanTaken) {
         this.el.loanStatusBadge.textContent = t('loan.statusCleared');
         this.el.btnBorrowLoan.disabled = true;
         this.el.btnRepayLoan?.classList.add('hidden');
+        if (this.el.btnRailLoan) this.el.btnRailLoan.disabled = true;
       } else {
         this.el.loanStatusBadge.textContent = t('loan.statusAvailable');
         this.el.btnBorrowLoan.disabled = !(isHumanTurn && !isBusy);
         this.el.btnRepayLoan?.classList.add('hidden');
+        if (this.el.btnRailLoan) this.el.btnRailLoan.disabled = !(isHumanTurn && !isBusy);
       }
     }
 
@@ -801,11 +883,13 @@ export class UIRenderer {
         }
       }
 
-      // Tokens + Comic Speech Bubbles
+      // 2.5D Standing Chibi Figurines + Comic Speech Bubbles
       const tray = tileEl.querySelector('.tile-tokens-tray');
       const herePlayers = state.players.filter((p) => !p.bankrupt && p.position === tile.position);
+      tray.dataset.count = String(herePlayers.length);
       tray.innerHTML = herePlayers
         .map((p) => {
+          const isCurrent = Boolean(currentPlayer && currentPlayer.id === p.id && !p.bankrupt);
           const bubble = this._activeSpeechBubbles.get(p.id);
           let bubbleHtml = '';
           if (bubble && bubble.expiresAt > nowMs) {
@@ -814,9 +898,11 @@ export class UIRenderer {
             this._activeSpeechBubbles.delete(p.id);
           }
           return `
-            <span class="board-token" style="position:relative; background:${p.color}; color:#fff;" title="${escapeHtml(p.name)}">
+            <span class="pawn-figurine board-token ${isCurrent ? 'is-active' : ''}" style="--pawn-color:${p.color};" title="${escapeHtml(p.name)}">
               ${bubbleHtml}
-              ${renderTokenSvg(p.token, 19)}
+              <span class="pawn-body-stand">${renderChibiPawnSvg(p.token, p.color, 26)}</span>
+              <span class="pawn-base-disc"></span>
+              <span class="pawn-base-shadow"></span>
             </span>
           `;
         })
@@ -1602,7 +1688,7 @@ export class UIRenderer {
   showPassCurtain(player, onReady) {
     this.el.curtainTokenBadge.style.background = player.color;
     this.el.curtainTokenBadge.style.color = '#ffffff';
-    this.el.curtainTokenBadge.innerHTML = renderTokenSvg(player.token, 34);
+    this.el.curtainTokenBadge.innerHTML = renderTokenSvg(player.token, 44, player.color);
     document.querySelector('.curtain-kicker').textContent = t('curtain.kicker');
     this.el.curtainManagerName.textContent = t('curtain.turn', { name: player.name });
     this.el.curtainSubtitle.textContent = t('curtain.subtitle', { name: player.name, cash: player.cash });
@@ -1646,7 +1732,7 @@ export class UIRenderer {
                   <td>
                     <span style="display:inline-flex; align-items:center; gap:6px;">
                       <span class="player-mini-token" style="width:20px; height:20px; background:${escapeHtml(e.team_color || '#10b981')}; color:#fff;">
-                        ${renderTokenSvg(e.club_badge, 11)}
+                        ${renderTokenSvg(e.club_badge, 15, e.team_color || '#10b981')}
                       </span>
                       <strong>${escapeHtml(e.manager_name)}</strong>
                     </span>
@@ -1671,7 +1757,7 @@ export class UIRenderer {
     this.el.victoryModalBody.innerHTML = `
       <div style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
         <div class="curtain-token-badge" style="background:${summary.winner.color}; color:#fff;">
-          ${renderTokenSvg(summary.winner.token, 36)}
+          ${renderTokenSvg(summary.winner.token, 44, summary.winner.color)}
         </div>
         <span class="curtain-kicker">${escapeHtml(t('victory.kicker'))}</span>
         <h2 style="margin:0; font-family:var(--font-display); font-size:2.1rem;">${escapeHtml(summary.winner.name)}</h2>

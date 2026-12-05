@@ -440,27 +440,59 @@ function bindGlobalEvents() {
     });
   });
 
+  // Sidebar Mini-Rail & Slide-Over Drawer Controls
+  const toggleDrawer = (force) => {
+    const leftSidebar = document.getElementById('leftSidebar');
+    if (!leftSidebar) return;
+    const next = typeof force === 'boolean' ? force : !leftSidebar.classList.contains('is-expanded');
+    ui.setSidebarExpanded(next);
+  };
+
+  document.getElementById('btnToggleSidebar')?.addEventListener('click', () => toggleDrawer());
+  document.getElementById('sidebarBackdrop')?.addEventListener('click', () => toggleDrawer(false));
+
+  const openBarterHub = () => {
+    if (!engine) return;
+    toggleDrawer(false);
+    ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'deals');
+  };
+  const openPortfolioHub = () => {
+    if (!engine) return;
+    toggleDrawer(false);
+    ui.openPortfolioModal(engine, getActionHandlers());
+  };
+  const openGachaHub = () => {
+    if (!engine) return;
+    toggleDrawer(false);
+    ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'scout');
+  };
+  const handleBorrowLoan = () => {
+    const res = engine?.borrowFederationLoan();
+    if (res) ui.showToast(res.message, res.ok ? 'info' : 'warn');
+  };
+  const handleRepayLoan = () => {
+    const res = engine?.repayFederationLoanEarly();
+    if (res) ui.showToast(res.message, res.ok ? 'info' : 'warn');
+  };
+
   // Game Touchline Controls
   document.getElementById('btnRollDice')?.addEventListener('click', () => engine?.rollTurnDice());
   document.getElementById('btnEndTurn')?.addEventListener('click', () => engine?.endTurn());
   document.getElementById('btnPayBail')?.addEventListener('click', () => engine?.payJailBail());
   document.getElementById('btnUseAppeal')?.addEventListener('click', () => engine?.useAppealCard());
-  document.getElementById('btnManageClubs')?.addEventListener('click', () => {
-    if (engine) ui.openPortfolioModal(engine, getActionHandlers());
-  });
-  document.getElementById('btnOpenBarter')?.addEventListener('click', () => {
-    if (engine) ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'deals');
-  });
-  document.getElementById('btnProposeTrade')?.addEventListener('click', () => {
-    if (engine) ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'scout');
-  });
-  document.getElementById('btnBorrowLoan')?.addEventListener('click', () => {
-    const res = engine?.borrowFederationLoan();
-    if (res) ui.showToast(res.message, res.ok ? 'info' : 'warn');
-  });
-  document.getElementById('btnRepayLoan')?.addEventListener('click', () => {
-    const res = engine?.repayFederationLoanEarly();
-    if (res) ui.showToast(res.message, res.ok ? 'info' : 'warn');
+  document.getElementById('btnManageClubs')?.addEventListener('click', openPortfolioHub);
+  document.getElementById('btnRailPortfolio')?.addEventListener('click', openPortfolioHub);
+  document.getElementById('btnOpenBarter')?.addEventListener('click', openBarterHub);
+  document.getElementById('btnRailBarter')?.addEventListener('click', openBarterHub);
+  document.getElementById('btnProposeTrade')?.addEventListener('click', openGachaHub);
+  document.getElementById('btnRailGacha')?.addEventListener('click', openGachaHub);
+  document.getElementById('btnBorrowLoan')?.addEventListener('click', handleBorrowLoan);
+  document.getElementById('btnRepayLoan')?.addEventListener('click', handleRepayLoan);
+  document.getElementById('btnRailLoan')?.addEventListener('click', () => {
+    const cur = engine?.getCurrentPlayer();
+    if (!cur) return;
+    if ((cur.loanLapsRemaining || 0) > 0) handleRepayLoan();
+    else handleBorrowLoan();
   });
   document.getElementById('btnToggleTurnTimer')?.addEventListener('click', () => {
     blitzEnabled = !blitzEnabled;

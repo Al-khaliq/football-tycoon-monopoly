@@ -12,12 +12,12 @@ export const UPGRADE_TIER_LABELS = [
 ];
 
 export const TOKEN_CATALOG = [
-  { id: 'tactical_boss', label: 'Tactical Boss' },
-  { id: 'wonderkid', label: 'Wonderkid Striker' },
-  { id: 'giant_keeper', label: 'Giant Goalkeeper' },
-  { id: 'hairdryer_legend', label: 'Hairdryer Legend' },
-  { id: 'robo_coach', label: 'Robo-Coach AI' },
-  { id: 'cyber_tactician', label: 'Cyber Tactician' },
+  { id: 'capitan', label: 'El Capitán' },
+  { id: 'muro', label: 'El Muro' },
+  { id: 'pulga', label: 'La Pulga' },
+  { id: 'maestro', label: 'Il Maestro' },
+  { id: 'robo', label: 'Robo-Striker' },
+  { id: 'rey', label: 'El Rey' },
 ];
 
 export const TEAM_COLORS = [
