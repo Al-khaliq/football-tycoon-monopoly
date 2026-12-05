@@ -283,7 +283,7 @@
 }
 
 .bot-countdown-fill.is-running {
-  animation: botCountdownShrink 2.2s linear forwards;
+  animation: botCountdownShrink 2s linear forwards;
 }
 
 @keyframes botCountdownShrink {

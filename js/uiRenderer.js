@@ -284,30 +284,34 @@ export class UIRenderer {
   }
 
   showCashDelta(playerId, amount) {
-    const delta = Math.round(Number(amount) || 0);
-    if (!delta) return;
+    const delta = Math.round(Number(amount));
+    if (!Number.isFinite(delta) || delta === 0) return;
 
-    const dock = this.el.playersDockCard;
-    const card = this.el.playersPanel?.querySelector(`.player-card[data-player-id="${playerId}"]`);
-    if (!dock || !card) {
-      this._pendingCashDeltas.push({ playerId, amount: delta });
-      return;
+    try {
+      const dock = this.el.playersDockCard;
+      const card = this.el.playersPanel?.querySelector(`.player-card[data-player-id="${playerId}"]`);
+      if (!dock || !card) {
+        this._pendingCashDeltas.push({ playerId, amount: delta });
+        return;
+      }
+
+      const dockRect = dock.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      if (!dockRect || !cardRect || dockRect.width === 0 || cardRect.width === 0) {
+        return;
+      }
+
+      const existingCount = dock.querySelectorAll('.cash-delta-float').length;
+      const badge = document.createElement('span');
+      badge.className = `cash-delta-float ${delta > 0 ? 'cash-delta-float--pos' : 'cash-delta-float--neg'}`;
+      badge.textContent = `${delta > 0 ? '+' : '-'}€${Math.abs(delta)}M`;
+      badge.style.top = `${Math.round(cardRect.top - dockRect.top - 6 - Math.min(2, existingCount) * 18)}px`;
+      badge.style.right = `${Math.max(8, Math.round(dockRect.right - cardRect.right + 10))}px`;
+      dock.appendChild(badge);
+      setTimeout(() => badge.remove(), 1320);
+    } catch {
+      // Ignore DOM measurement issues cleanly
     }
-
-    const dockRect = dock.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    if (dockRect.width === 0 || cardRect.width === 0) {
-      return;
-    }
-
-    const existingCount = dock.querySelectorAll('.cash-delta-float').length;
-    const badge = document.createElement('span');
-    badge.className = `cash-delta-float ${delta > 0 ? 'cash-delta-float--pos' : 'cash-delta-float--neg'}`;
-    badge.textContent = `${delta > 0 ? '+' : '-'}€${Math.abs(delta)}M`;
-    badge.style.top = `${Math.round(cardRect.top - dockRect.top - 6 - Math.min(2, existingCount) * 18)}px`;
-    badge.style.right = `${Math.max(8, Math.round(dockRect.right - cardRect.right + 10))}px`;
-    dock.appendChild(badge);
-    setTimeout(() => badge.remove(), 1320);
   }
 
   triggerSpeechBubble(playerId, bubbleKey) {
@@ -1105,14 +1109,17 @@ export class UIRenderer {
 
     if (this.el.matchLogFeed) {
       this.el.matchLogFeed.innerHTML = state.gameLog
-        .map(
-          (entry) => `
-          <div class="log-entry log-entry--${escapeHtml(entry.type)}">
-            <time>${escapeHtml(entry.time)}</time>
-            <div>${escapeHtml(formatLogEntry(entry, engine.tiles))}</div>
-          </div>
-        `
-        )
+        .map((entry) => {
+          const msg = formatLogEntry(entry, engine.tiles) || entry.text || '';
+          if (!msg) return '';
+          return `
+            <div class="log-entry log-entry--${escapeHtml(entry.type)}">
+              <time>${escapeHtml(entry.time)}</time>
+              <div>${escapeHtml(msg)}</div>
+            </div>
+          `;
+        })
+        .filter(Boolean)
         .join('');
     }
   }
@@ -1691,63 +1698,19 @@ export class UIRenderer {
 
   showEventCardModal({ card, player }) {
     return new Promise((resolve) => {
-      const locCard = getLocalizedCard(card);
-      const isCommunity = card.deck === 'community';
-      const isVarDeck = card.deck === 'chance';
-      const flyX = isCommunity ? -180 : 180;
-      const flyY = 0;
+      if (!card || !player || !this.el.eventCardModal || !this.el.eventCardModalBody) {
+        resolve();
+        return;
+      }
+
+      const locCard = getLocalizedCard(card) || {};
+      const isCommunity = card.deck === 'community' || card.deck === 'federation';
+      const isVarDeck = !isCommunity;
+      const isBot = player.type === 'bot';
+      const cardTitle = locCard.title || card.title || (isVarDeck ? t('center.deckChance') : t('center.deckCommunity'));
+      const cardDesc = locCard.description || card.description || cardTitle;
 
       const dialog = this.el.eventCardModal.querySelector('.modal-dialog');
-      dialog?.classList.add('modal-dialog--3d-card');
-
-      this.el.eventCardModalBody.innerHTML = `
-        <div class="card-draw-stage">
-          <div id="cardFlyWrapper" class="card-fly-wrapper" style="--fly-x:${flyX}px; --fly-y:${flyY}px; --fly-scale:0.3;">
-            <div id="card3dInner" class="card-3d-inner">
-              <!-- Card Back -->
-              <div class="card-face card-face--back ${isVarDeck ? 'card-back--chance' : ''}">
-                <div class="card-back-emblem">${isVarDeck ? '📺' : '💼'}</div>
-                <div class="card-back-title">${escapeHtml(isVarDeck ? t('center.deckChance') : t('center.deckCommunity'))}</div>
-                <div class="muted-hint">${escapeHtml(player.name)}</div>
-                <div id="varScanOverlay" class="var-scan-overlay hidden">
-                  <div class="var-scanline"></div>
-                  <div class="var-scan-text">${escapeHtml(t('event.checkingVar'))}</div>
-                </div>
-              </div>
-
-              <!-- Card Front (20 Unique Comic-Illustrated Event Cards) -->
-              <div class="card-face card-face--front card-face--comic comic-theme--${getEventCardMeta(card).theme}">
-                <div class="comic-card-inner-frame">
-                  <div class="comic-art-window">
-                    ${renderEventCardArtSvg(card)}
-                    <span class="comic-deck-chip">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
-                  </div>
-                  <div class="comic-title-banner">
-                    <h2>${escapeHtml(locCard.title)}</h2>
-                  </div>
-                  <div class="comic-rule-box">
-                    <p>${escapeHtml(locCard.description)}</p>
-                    <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
-                      ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
-                    </button>
-                    ${isBot ? `
-                      <div class="bot-countdown-wrap">
-                        <span style="color:#475569; font-size:0.78rem; font-weight:800;">${escapeHtml(t('event.botTimer'))}</span>
-                        <div class="bot-countdown-track">
-                          <div id="botCountdownFill" class="bot-countdown-fill"></div>
-                        </div>
-                      </div>
-                    ` : ''}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      this.el.eventCardModal.classList.remove('hidden');
-
       let settled = false;
       const timers = [];
       const close = () => {
@@ -1755,46 +1718,100 @@ export class UIRenderer {
         settled = true;
         timers.forEach((id) => clearTimeout(id));
         dialog?.classList.remove('modal-dialog--3d-card');
-        this.el.eventCardModal.classList.add('hidden');
+        this.el.eventCardModal?.classList.add('hidden');
         resolve();
       };
 
-      this.el.eventCardModalBody.querySelector('#btnConfirmEventCard')?.addEventListener('click', close);
+      try {
+        dialog?.classList.add('modal-dialog--3d-card');
 
-      // Step 1: Fly card from deck to center
-      soundFX.playCardDraw();
-      requestAnimationFrame(() => {
+        this.el.eventCardModalBody.innerHTML = `
+          <div class="card-draw-stage">
+            <div id="cardFlyWrapper" class="card-fly-wrapper" style="--fly-x:0px; --fly-y:0px; --fly-scale:0.72;">
+              <div id="card3dInner" class="card-3d-inner">
+                <!-- Card Back -->
+                <div class="card-face card-face--back ${isVarDeck ? 'card-back--chance' : ''}">
+                  <div class="card-back-emblem">${isVarDeck ? '📺' : '💼'}</div>
+                  <div class="card-back-title">${escapeHtml(isVarDeck ? t('center.deckChance') : t('center.deckCommunity'))}</div>
+                  <div class="muted-hint">${escapeHtml(player.name)}</div>
+                  <div id="varScanOverlay" class="var-scan-overlay hidden">
+                    <div class="var-scanline"></div>
+                    <div class="var-scan-text">${escapeHtml(t('event.checkingVar'))}</div>
+                  </div>
+                </div>
+
+                <!-- Card Front (20 Unique Comic-Illustrated Event Cards) -->
+                <div class="card-face card-face--front card-face--comic comic-theme--${getEventCardMeta(card).theme}">
+                  <div class="comic-card-inner-frame">
+                    <div class="comic-art-window">
+                      ${renderEventCardArtSvg(card)}
+                      <span class="comic-deck-chip">${escapeHtml(isCommunity ? t('event.communityKicker') : t('event.chanceKicker'))}</span>
+                    </div>
+                    <div class="comic-title-banner">
+                      <h2>${escapeHtml(cardTitle)}</h2>
+                    </div>
+                    <div class="comic-rule-box">
+                      <p>${escapeHtml(cardDesc)}</p>
+                      <button type="button" class="btn btn-primary btn-block" id="btnConfirmEventCard">
+                        ${escapeHtml(t('event.confirmBtn', { name: player.name }))}
+                      </button>
+                      ${isBot ? `
+                        <div class="bot-countdown-wrap">
+                          <span style="color:#475569; font-size:0.78rem; font-weight:800;">${escapeHtml(t('event.botTimer'))}</span>
+                          <div class="bot-countdown-track">
+                            <div id="botCountdownFill" class="bot-countdown-fill"></div>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        this.el.eventCardModal.classList.remove('hidden');
+        this.el.eventCardModalBody.querySelector('#btnConfirmEventCard')?.addEventListener('click', close);
+
+        // Step 1: Smooth centered scale-in entrance (zero deck DOM dependencies)
+        soundFX.playCardDraw();
         requestAnimationFrame(() => {
-          this.el.eventCardModalBody.querySelector('#cardFlyWrapper')?.classList.add('is-landed');
+          requestAnimationFrame(() => {
+            this.el.eventCardModalBody.querySelector('#cardFlyWrapper')?.classList.add('is-landed');
+          });
         });
-      });
 
-      const flyDuration = 520;
-      const varScanDuration = isVarDeck ? 600 : 0;
+        const flyDuration = 360;
+        const varScanDuration = isVarDeck ? 520 : 0;
 
-      // Step 2: Optional 0.6s VAR scanline before flip
-      if (isVarDeck) {
+        // Step 2: Optional VAR scanline before flip
+        if (isVarDeck) {
+          timers.push(setTimeout(() => {
+            this.el.eventCardModalBody.querySelector('#varScanOverlay')?.classList.remove('hidden');
+            soundFX.playVarBeep();
+          }, flyDuration));
+        }
+
+        // Step 3: 3D Flip rotateY(180deg)
         timers.push(setTimeout(() => {
-          this.el.eventCardModalBody.querySelector('#varScanOverlay')?.classList.remove('hidden');
-          soundFX.playVarBeep();
-        }, flyDuration));
-      }
+          this.el.eventCardModalBody.querySelector('#varScanOverlay')?.classList.add('hidden');
+          this.el.eventCardModalBody.querySelector('#card3dInner')?.classList.add('is-flipped');
+          soundFX.playCardFlip();
+        }, flyDuration + varScanDuration));
 
-      // Step 3: 3D Flip rotateY(180deg)
-      timers.push(setTimeout(() => {
-        this.el.eventCardModalBody.querySelector('#varScanOverlay')?.classList.add('hidden');
-        this.el.eventCardModalBody.querySelector('#card3dInner')?.classList.add('is-flipped');
-        soundFX.playCardFlip();
-      }, flyDuration + varScanDuration));
+        // Step 4: Bot 2.0s auto-close countdown after flip completes
+        if (isBot) {
+          const flipFinishDelay = flyDuration + varScanDuration + 520;
+          timers.push(setTimeout(() => {
+            this.el.eventCardModalBody.querySelector('#botCountdownFill')?.classList.add('is-running');
+          }, flipFinishDelay));
 
-      // Step 4: Bot 2.2s readability countdown after flip completes
-      if (isBot) {
-        const flipFinishDelay = flyDuration + varScanDuration + 560;
-        timers.push(setTimeout(() => {
-          this.el.eventCardModalBody.querySelector('#botCountdownFill')?.classList.add('is-running');
-        }, flipFinishDelay));
-
-        timers.push(setTimeout(close, flipFinishDelay + 2200));
+          timers.push(setTimeout(close, flipFinishDelay + 2000));
+        }
+      } catch (err) {
+        console.error('[showEventCardModal]', err);
+        close();
       }
     });
   }

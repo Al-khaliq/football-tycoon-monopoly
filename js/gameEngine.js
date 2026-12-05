@@ -87,8 +87,8 @@ export class FootballMonopolyEngine {
   }
 
   _emitCashDelta(player, amount) {
-    const delta = Math.round(Number(amount) || 0);
-    if (!player || delta === 0) return;
+    const delta = Math.round(Number(amount));
+    if (!player || !Number.isFinite(delta) || delta === 0) return;
     this._emit('onCashDelta', { playerId: player.id, amount: delta });
   }
 
@@ -816,21 +816,30 @@ export class FootballMonopolyEngine {
   }
 
   async _executeBotTurn(bot) {
-    await this._delay(650);
-    if (!this.state || this.state.status === 'finished' || this.getCurrentPlayer()?.id !== bot.id) return;
+    try {
+      await this._delay(650);
+      if (!this.state || this.state.status === 'finished' || this.getCurrentPlayer()?.id !== bot.id) return;
 
-    if (bot.jailed) {
-      const jailDecision = decideBotJailAction(this._aiState(), bot);
-      if (jailDecision === 'use_card') {
-        this.useAppealCard();
-        await this._delay(450);
-      } else if (jailDecision === 'pay_bail') {
-        this.payJailBail();
-        await this._delay(450);
+      if (bot.jailed) {
+        const jailDecision = decideBotJailAction(this._aiState(), bot);
+        if (jailDecision === 'use_card') {
+          this.useAppealCard();
+          await this._delay(450);
+        } else if (jailDecision === 'pay_bail') {
+          this.payJailBail();
+          await this._delay(450);
+        }
+      }
+
+      await this.rollTurnDice();
+    } catch (err) {
+      console.error('[BotTurn]', err);
+      if (this.state && this.state.status === 'active' && this.getCurrentPlayer()?.id === bot.id) {
+        this.state.phase = 'awaiting_end_turn';
+        this._notifyUpdate();
+        this.endTurn();
       }
     }
-
-    await this.rollTurnDice();
   }
 
   async rollTurnDice() {
@@ -841,67 +850,55 @@ export class FootballMonopolyEngine {
     this.state.phase = 'rolling';
     this._notifyUpdate();
 
-    const d1 = rollCryptoDie();
-    const d2 = rollCryptoDie();
-    const total = d1 + d2;
-    const isDoubles = d1 === d2;
+    try {
+      const d1 = rollCryptoDie();
+      const d2 = rollCryptoDie();
+      const total = d1 + d2;
+      const isDoubles = d1 === d2;
 
-    this.state.lastDice = { d1, d2, total, isDoubles };
-    soundFX.playDiceRattle();
-    this._emit('onAnimateDice', { d1, d2, total, isDoubles });
-    await this._delay(820);
+      this.state.lastDice = { d1, d2, total, isDoubles };
+      soundFX.playDiceRattle();
+      this._emit('onAnimateDice', { d1, d2, total, isDoubles });
+      await this._delay(820);
 
-    if (!this.state || this.state.status === 'finished') return;
+      if (!this.state || this.state.status === 'finished') return;
 
-    this._log('', isDoubles ? 'deal' : 'normal', 'log.rolled', {
-      name: player.name,
-      d1,
-      d2,
-      total,
-      isDoubles,
-      doubles: isDoubles ? t('log.doublesTag') : '',
-    });
+      this._log('', isDoubles ? 'deal' : 'normal', 'log.rolled', {
+        name: player.name,
+        d1,
+        d2,
+        total,
+        isDoubles,
+        doubles: isDoubles ? t('log.doublesTag') : '',
+      });
 
-    if (player.jailed) {
-      if (isDoubles) {
-        player.jailed = false;
-        player.jailTurns = 0;
-        player.doublesCount = 0;
-        soundFX.playRefereeWhistle();
-        this._log('', 'deal', 'log.doublesEscape', { name: player.name });
-        await this._movePlayerSteps(player, total);
-        if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
-        await this._resolveLanding(player, this.tiles[player.position], total, false);
-        return;
-      }
+      if (player.jailed) {
+        if (isDoubles) {
+          player.jailed = false;
+          player.jailTurns = 0;
+          player.doublesCount = 0;
+          soundFX.playRefereeWhistle();
+          this._log('', 'deal', 'log.doublesEscape', { name: player.name });
+          await this._movePlayerSteps(player, total);
+          if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+          await this._resolveLanding(player, this.tiles[player.position], total, false);
+          return;
+        }
 
-      player.jailTurns += 1;
-      if (player.jailTurns >= 3) {
-        this._log('', 'alert', 'log.jailExpired', { name: player.name, amt: JAIL_BAIL_COST });
-        const survived = this._chargePlayer(player, JAIL_BAIL_COST, null, 'Red Card mandatory fine');
-        if (!survived) return;
-        player.jailed = false;
-        player.jailTurns = 0;
-        await this._movePlayerSteps(player, total);
-        if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
-        await this._resolveLanding(player, this.tiles[player.position], total, false);
-        return;
-      }
+        player.jailTurns += 1;
+        if (player.jailTurns >= 3) {
+          this._log('', 'alert', 'log.jailExpired', { name: player.name, amt: JAIL_BAIL_COST });
+          const survived = this._chargePlayer(player, JAIL_BAIL_COST, null, 'Red Card mandatory fine');
+          if (!survived) return;
+          player.jailed = false;
+          player.jailTurns = 0;
+          await this._movePlayerSteps(player, total);
+          if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+          await this._resolveLanding(player, this.tiles[player.position], total, false);
+          return;
+        }
 
-      this._log('', 'var', 'log.jailStay', { name: player.name, turns: player.jailTurns });
-      this.state.phase = 'awaiting_end_turn';
-      this._notifyUpdate();
-      if (player.type === 'bot') {
-        await this._finishBotTurn(player, false);
-      }
-      return;
-    }
-
-    if (isDoubles) {
-      player.doublesCount += 1;
-      if (player.doublesCount >= 3) {
-        soundFX.playRefereeWhistle();
-        this._sendPlayerToJail(player, '', 'log.threeDoubles', { name: player.name });
+        this._log('', 'var', 'log.jailStay', { name: player.name, turns: player.jailTurns });
         this.state.phase = 'awaiting_end_turn';
         this._notifyUpdate();
         if (player.type === 'bot') {
@@ -909,13 +906,34 @@ export class FootballMonopolyEngine {
         }
         return;
       }
-    } else {
-      player.doublesCount = 0;
-    }
 
-    await this._movePlayerSteps(player, total);
-    if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
-    await this._resolveLanding(player, this.tiles[player.position], total, isDoubles);
+      if (isDoubles) {
+        player.doublesCount += 1;
+        if (player.doublesCount >= 3) {
+          soundFX.playRefereeWhistle();
+          this._sendPlayerToJail(player, '', 'log.threeDoubles', { name: player.name });
+          this.state.phase = 'awaiting_end_turn';
+          this._notifyUpdate();
+          if (player.type === 'bot') {
+            await this._finishBotTurn(player, false);
+          }
+          return;
+        }
+      } else {
+        player.doublesCount = 0;
+      }
+
+      await this._movePlayerSteps(player, total);
+      if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+      await this._resolveLanding(player, this.tiles[player.position], total, isDoubles);
+    } catch (err) {
+      console.error('[rollTurnDice]', err);
+    } finally {
+      if (this.state && this.state.status === 'active' && ['rolling', 'moving'].includes(this.state.phase)) {
+        this.state.phase = player && !player.bankrupt ? 'awaiting_end_turn' : 'awaiting_roll';
+        this._notifyUpdate();
+      }
+    }
   }
 
   async _movePlayerSteps(player, steps) {
@@ -1115,164 +1133,212 @@ export class FootballMonopolyEngine {
   }
 
   async _resolveLanding(player, tile, diceTotal, bonusTurnEligible) {
-    if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+    if (!this.state || this.state.status === 'finished' || !player || player.bankrupt || !tile) return;
 
-    switch (tile.tile_type) {
-      case 'start':
-      case 'jail':
-        break;
-
-      case 'tax': {
-        const taxAmt = tile.rent_base || 100;
-        const locName = getLocalizedTile(tile).name;
-        const gamble = await this._handleVarTaxOrJailGamble(player, 'tax', taxAmt, locName);
-
-        if (gamble.gambled && gamble.won) {
-          this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.lucky' });
-          this._notifyUpdate();
+    let handledNextState = false;
+    try {
+      switch (tile.tile_type) {
+        case 'start':
+        case 'jail':
           break;
-        }
-        const finalTax = gamble.gambled && !gamble.won ? taxAmt * 2 : taxAmt;
-        if (this.state.settings.jackpotEnabled) {
-          this.state.jackpotPot += finalTax;
-        }
-        soundFX.playVarBeep();
-        this._log('', 'alert', 'log.paidTax', {
-          name: player.name,
-          amt: finalTax,
-          tile: locName,
-          tilePos: tile.position,
-        });
-        if (!this._chargePlayer(player, finalTax, null, tile.name)) return;
-        break;
-      }
 
-      case 'go_to_jail': {
-        soundFX.playRefereeWhistle();
-        const locName = getLocalizedTile(tile).name;
-        const gamble = await this._handleVarTaxOrJailGamble(player, 'jail', 100, locName);
-        if (gamble.gambled && gamble.won) {
-          this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.lucky' });
-          this._notifyUpdate();
-          break;
-        }
-        this._sendPlayerToJail(player, '', 'log.varRedCard', { name: player.name });
-        bonusTurnEligible = false;
-        if (gamble.gambled && !gamble.won) {
-          if (this.state.settings.jackpotEnabled) {
-            this.state.jackpotPot += 100;
-          }
-          if (!this._chargePlayer(player, 100, null, 'VAR Appeal Rejected Fine')) return;
-        }
-        break;
-      }
+        case 'tax': {
+          const taxAmt = tile.rent_base || 100;
+          const locName = getLocalizedTile(tile).name;
+          const gamble = await this._handleVarTaxOrJailGamble(player, 'tax', taxAmt, locName);
 
-      case 'free_parking': {
-        if (this.state.settings.penaltyEnabled) {
-          await this._runFreeKickChallenge(player);
-          if (player.bankrupt) return;
-        } else if (this.state.settings.jackpotEnabled && this.state.jackpotPot > 0) {
-          const pot = this.state.jackpotPot;
-          player.cash += pot;
-          this._emitCashDelta(player, pot);
-          this.state.jackpotPot = JACKPOT_SEED;
-          soundFX.playCrowdCheer();
-          this._log('', 'deal', 'log.claimedPot', { name: player.name, amt: pot });
-        }
-        break;
-      }
-
-      case 'chance':
-      case 'community': {
-        const card = this._drawEventCard(tile.tile_type);
-        if (card) {
-          await this._emit('onShowEventCard', { card, player });
-          const delegated = await this._applyEventCard(player, card, diceTotal, bonusTurnEligible);
-          if (delegated || player.bankrupt || this.state.status === 'finished') return;
-        }
-        break;
-      }
-
-      case 'club':
-      case 'transport':
-      case 'stadium_utility': {
-        const asset = this.state.boardState[tile.position];
-
-        // E. Free-Kick Timing Bar on Iconic Stadiums when unowned or owned by active player
-        if (
-          tile.tile_type === 'transport' &&
-          this.state.settings.penaltyEnabled &&
-          (asset.ownerId === null || asset.ownerId === player.id)
-        ) {
-          await this._runFreeKickChallenge(player);
-          if (player.bankrupt) return;
-        }
-
-        if (asset.ownerId === null) {
-          if (player.type === 'human') {
-            this.state.phase = 'awaiting_buy_decision';
-            this._pendingBonusTurn = bonusTurnEligible;
+          if (gamble.gambled && gamble.won) {
+            this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.lucky' });
             this._notifyUpdate();
+            break;
+          }
+          const finalTax = gamble.gambled && !gamble.won ? taxAmt * 2 : taxAmt;
+          if (this.state.settings.jackpotEnabled) {
+            this.state.jackpotPot += finalTax;
+          }
+          soundFX.playVarBeep();
+          this._log('', 'alert', 'log.paidTax', {
+            name: player.name,
+            amt: finalTax,
+            tile: locName,
+            tilePos: tile.position,
+          });
+          if (!this._chargePlayer(player, finalTax, null, tile.name)) {
+            handledNextState = true;
             return;
           }
+          break;
+        }
 
-          await this._delay(450);
-          if (decideBotPurchase(this._aiState(), player, tile)) {
-            this._completePurchase(player, tile);
-          } else {
-            this._log('', 'var', 'log.declinedAuction', {
-              name: player.name,
-              tile: getLocalizedTile(tile).name,
-              tilePos: tile.position,
-            });
-            await this.startAuction(tile.position, bonusTurnEligible);
-            return;
+        case 'go_to_jail': {
+          soundFX.playRefereeWhistle();
+          const locName = getLocalizedTile(tile).name;
+          const gamble = await this._handleVarTaxOrJailGamble(player, 'jail', 100, locName);
+          if (gamble.gambled && gamble.won) {
+            this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.lucky' });
+            this._notifyUpdate();
+            break;
           }
-        } else if (asset.ownerId !== player.id) {
-          const owner = this.state.players[asset.ownerId];
-          if (owner && !owner.bankrupt && !asset.mortgaged) {
-            const rent = this._calculateRent(tile, asset, owner.id, diceTotal);
+          this._sendPlayerToJail(player, '', 'log.varRedCard', { name: player.name });
+          bonusTurnEligible = false;
+          if (gamble.gambled && !gamble.won) {
+            if (this.state.settings.jackpotEnabled) {
+              this.state.jackpotPot += 100;
+            }
+            if (!this._chargePlayer(player, 100, null, 'VAR Appeal Rejected Fine')) {
+              handledNextState = true;
+              return;
+            }
+          }
+          break;
+        }
 
-            // Check Ballon d'Or Rent Immunity Shield first
-            const shieldIdx = player.buffCards.indexOf('rent_shield');
-            if (shieldIdx >= 0) {
-              player.buffCards.splice(shieldIdx, 1);
-              soundFX.playVarBeep();
-              this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.shield' });
-              this._log('', 'deal', 'log.shieldBlocked', {
+        case 'free_parking': {
+          if (this.state.settings.penaltyEnabled) {
+            await this._runFreeKickChallenge(player);
+            if (player.bankrupt) {
+              handledNextState = true;
+              return;
+            }
+          } else if (this.state.settings.jackpotEnabled && this.state.jackpotPot > 0) {
+            const pot = this.state.jackpotPot;
+            player.cash += pot;
+            this._emitCashDelta(player, pot);
+            this.state.jackpotPot = JACKPOT_SEED;
+            soundFX.playCrowdCheer();
+            this._log('', 'deal', 'log.claimedPot', { name: player.name, amt: pot });
+          }
+          break;
+        }
+
+        case 'chance':
+        case 'var':
+        case 'community':
+        case 'federation': {
+          const deckName = (tile.tile_type === 'chance' || tile.tile_type === 'var') ? 'chance' : 'community';
+          const card = this._drawEventCard(deckName);
+          if (card) {
+            try {
+              await this._emit('onShowEventCard', { card, player });
+            } catch (modalErr) {
+              console.error('[EventCardModal]', modalErr);
+            }
+            const delegated = await this._applyEventCard(player, card, diceTotal, bonusTurnEligible);
+            if (delegated || player.bankrupt || this.state.status === 'finished') {
+              handledNextState = true;
+              return;
+            }
+          }
+          break;
+        }
+
+        case 'club':
+        case 'transport':
+        case 'stadium_utility': {
+          const asset = this.state.boardState[tile.position];
+
+          // E. Free-Kick Timing Bar on Iconic Stadiums when unowned or owned by active player
+          if (
+            tile.tile_type === 'transport' &&
+            this.state.settings.penaltyEnabled &&
+            (asset.ownerId === null || asset.ownerId === player.id)
+          ) {
+            await this._runFreeKickChallenge(player);
+            if (player.bankrupt) {
+              handledNextState = true;
+              return;
+            }
+          }
+
+          if (asset.ownerId === null) {
+            if (player.type === 'human') {
+              this.state.phase = 'awaiting_buy_decision';
+              this._pendingBonusTurn = bonusTurnEligible;
+              this._notifyUpdate();
+              handledNextState = true;
+              return;
+            }
+
+            await this._delay(450);
+            if (decideBotPurchase(this._aiState(), player, tile)) {
+              this._completePurchase(player, tile);
+            } else {
+              this._log('', 'var', 'log.declinedAuction', {
                 name: player.name,
-                amt: rent,
                 tile: getLocalizedTile(tile).name,
                 tilePos: tile.position,
               });
-              this._emit('onToast', {
-                message: t('log.shieldBlocked', { name: player.name, amt: rent, tile: getLocalizedTile(tile).short_name }),
-                kind: 'info',
-              });
-              this._notifyUpdate();
-              break;
+              await this.startAuction(tile.position, bonusTurnEligible);
+              handledNextState = true;
+              return;
             }
+          } else if (asset.ownerId !== player.id) {
+            const owner = this.state.players[asset.ownerId];
+            if (owner && !owner.bankrupt && !asset.mortgaged) {
+              const rent = this._calculateRent(tile, asset, owner.id, diceTotal);
 
-            // D. Adu Penalti Sudden Death on rent >= €100M
-            let finalRent = rent;
-            if (rent >= 100) {
-              if (player.type === 'human') {
-                const sd = await this._emit('onOpenSuddenDeath', {
-                  shooter: player,
-                  owner,
-                  tile,
-                  rent,
-                  passCurtainEnabled: this.state.settings.passCurtainEnabled,
+              // Check Ballon d'Or Rent Immunity Shield first
+              const shieldIdx = player.buffCards.indexOf('rent_shield');
+              if (shieldIdx >= 0) {
+                player.buffCards.splice(shieldIdx, 1);
+                soundFX.playVarBeep();
+                this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.shield' });
+                this._log('', 'deal', 'log.shieldBlocked', {
+                  name: player.name,
+                  amt: rent,
+                  tile: getLocalizedTile(tile).name,
+                  tilePos: tile.position,
                 });
-                if (sd?.challenged) {
-                  finalRent = sd.amountOwed;
-                  if (sd.scored) {
+                this._emit('onToast', {
+                  message: t('log.shieldBlocked', { name: player.name, amt: rent, tile: getLocalizedTile(tile).short_name }),
+                  kind: 'info',
+                });
+                this._notifyUpdate();
+                break;
+              }
+
+              // D. Adu Penalti Sudden Death on rent >= €100M
+              let finalRent = rent;
+              if (rent >= 100) {
+                if (player.type === 'human') {
+                  const sd = await this._emit('onOpenSuddenDeath', {
+                    shooter: player,
+                    owner,
+                    tile,
+                    rent,
+                    passCurtainEnabled: this.state.settings.passCurtainEnabled,
+                  });
+                  if (sd?.challenged) {
+                    finalRent = sd.amountOwed;
+                    if (sd.scored) {
+                      player.stats.penaltyGoals += 1;
+                    }
+                    this._log(
+                      '',
+                      sd.scored ? 'deal' : 'alert',
+                      sd.scored ? 'log.sdPenaltyWin' : 'log.sdPenaltyLose',
+                      {
+                        name: player.name,
+                        tile: getLocalizedTile(tile).name,
+                        tilePos: tile.position,
+                        amt: finalRent,
+                        owner: owner.name,
+                      }
+                    );
+                  }
+                } else if (decideBotSuddenDeathChallenge(player, rent)) {
+                  const dirs = ['left', 'center', 'right'];
+                  const shotDir = dirs[Math.floor(Math.random() * dirs.length)];
+                  const keeperDir = dirs[Math.floor(Math.random() * dirs.length)];
+                  const scored = shotDir !== keeperDir;
+                  finalRent = scored ? 0 : Math.round(rent * 1.5);
+                  if (scored) {
                     player.stats.penaltyGoals += 1;
                   }
                   this._log(
                     '',
-                    sd.scored ? 'deal' : 'alert',
-                    sd.scored ? 'log.sdPenaltyWin' : 'log.sdPenaltyLose',
+                    scored ? 'deal' : 'alert',
+                    scored ? 'log.sdPenaltyWin' : 'log.sdPenaltyLose',
                     {
                       name: player.name,
                       tile: getLocalizedTile(tile).name,
@@ -1282,59 +1348,48 @@ export class FootballMonopolyEngine {
                     }
                   );
                 }
-              } else if (decideBotSuddenDeathChallenge(player, rent)) {
-                const dirs = ['left', 'center', 'right'];
-                const shotDir = dirs[Math.floor(Math.random() * dirs.length)];
-                const keeperDir = dirs[Math.floor(Math.random() * dirs.length)];
-                const scored = shotDir !== keeperDir;
-                finalRent = scored ? 0 : Math.round(rent * 1.5);
-                if (scored) {
-                  player.stats.penaltyGoals += 1;
-                }
-                this._log(
-                  '',
-                  scored ? 'deal' : 'alert',
-                  scored ? 'log.sdPenaltyWin' : 'log.sdPenaltyLose',
-                  {
-                    name: player.name,
-                    tile: getLocalizedTile(tile).name,
-                    tilePos: tile.position,
-                    amt: finalRent,
-                    owner: owner.name,
-                  }
-                );
               }
-            }
 
-            if (finalRent > 0) {
-              if (finalRent >= 100) {
-                this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.ouch' });
+              if (finalRent > 0) {
+                if (finalRent >= 100) {
+                  this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.ouch' });
+                }
+                this._log('', 'alert', 'log.paidRent', {
+                  name: player.name,
+                  owner: owner.name,
+                  tile: getLocalizedTile(tile).name,
+                  tilePos: tile.position,
+                  amt: finalRent,
+                });
+                const survived = this._chargePlayer(player, finalRent, owner.id, `${tile.name} rent`);
+                if (!survived) {
+                  handledNextState = true;
+                  return;
+                }
               }
-              this._log('', 'alert', 'log.paidRent', {
-                name: player.name,
-                owner: owner.name,
+            } else if (asset.mortgaged) {
+              this._log('', 'normal', 'log.mortgagedVisit', {
                 tile: getLocalizedTile(tile).name,
                 tilePos: tile.position,
-                amt: finalRent,
               });
-              const survived = this._chargePlayer(player, finalRent, owner.id, `${tile.name} rent`);
-              if (!survived) return;
             }
-          } else if (asset.mortgaged) {
-            this._log('', 'normal', 'log.mortgagedVisit', {
-              tile: getLocalizedTile(tile).name,
-              tilePos: tile.position,
-            });
           }
+          break;
         }
-        break;
+
+        default:
+          break;
       }
 
-      default:
-        break;
+      handledNextState = true;
+      await this._afterLandingResolved(player, bonusTurnEligible);
+    } catch (err) {
+      console.error('[ResolveLanding]', err);
+    } finally {
+      if (!handledNextState && this.state && this.state.status === 'active' && !player.bankrupt && this.state.phase === 'moving') {
+        await this._afterLandingResolved(player, false);
+      }
     }
-
-    await this._afterLandingResolved(player, bonusTurnEligible);
   }
 
   async _afterLandingResolved(player, bonusTurnEligible) {
@@ -1361,35 +1416,39 @@ export class FootballMonopolyEngine {
 
   async _finishBotTurn(bot, canRollAgain) {
     if (!this.state || this.state.status === 'finished' || bot.bankrupt) return;
-    await this._delay(450);
-
-    // Bot Gacha Scout Pack
-    const packTier = decideBotScoutPack(this._aiState(), bot);
-    if (packTier) {
-      const packRes = this.purchaseScoutPack(bot.id, packTier);
-      if (packRes.ok && (packRes.rarity === 'epic' || bot.buffCards.includes('marquee_boost'))) {
-        const bestPos = pickBotMarqueeClub(this._aiState(), bot);
-        if (bestPos !== null) {
-          this.applyMarqueeSigning(bot.id, bestPos);
-        }
-      }
-      await this._delay(250);
-    }
-
-    const mgmtActions = decideBotManagementActions(this._aiState(), bot, {
-      getOwnedPositions: (id) => this.getOwnedPositions(id),
-      canUpgradeTile: (id, pos, cash) => this.canUpgradeTile(id, pos, cash),
-    });
-
-    for (const act of mgmtActions) {
-      if (act.type === 'unmortgage') this.unmortgageTile(act.pos);
-      if (act.type === 'upgrade') this.upgradeTile(act.pos);
-      await this._delay(240);
-    }
-
-    if (!canRollAgain) {
+    try {
       await this._delay(450);
-      this.endTurn();
+
+      // Bot Gacha Scout Pack
+      const packTier = decideBotScoutPack(this._aiState(), bot);
+      if (packTier) {
+        const packRes = this.purchaseScoutPack(bot.id, packTier);
+        if (packRes.ok && (packRes.rarity === 'epic' || bot.buffCards.includes('marquee_boost'))) {
+          const bestPos = pickBotMarqueeClub(this._aiState(), bot);
+          if (bestPos !== null) {
+            this.applyMarqueeSigning(bot.id, bestPos);
+          }
+        }
+        await this._delay(250);
+      }
+
+      const mgmtActions = decideBotManagementActions(this._aiState(), bot, {
+        getOwnedPositions: (id) => this.getOwnedPositions(id),
+        canUpgradeTile: (id, pos, cash) => this.canUpgradeTile(id, pos, cash),
+      });
+
+      for (const act of mgmtActions) {
+        if (act.type === 'unmortgage') this.unmortgageTile(act.pos);
+        if (act.type === 'upgrade') this.upgradeTile(act.pos);
+        await this._delay(240);
+      }
+    } catch (err) {
+      console.error('[FinishBotTurn]', err);
+    } finally {
+      if (!canRollAgain && this.state && this.state.status === 'active' && this.getCurrentPlayer()?.id === bot.id) {
+        await this._delay(350);
+        this.endTurn();
+      }
     }
   }
 
@@ -1562,116 +1621,132 @@ export class FootballMonopolyEngine {
   }
 
   async _applyEventCard(player, card, diceTotal, bonusTurnEligible = false) {
-    const locCard = getLocalizedCard(card);
-    this._log(`${card.deck === 'chance' ? 'VAR' : 'DRESSING ROOM'}: ${locCard.title} — ${locCard.description}`, 'var');
+    if (!card || !player || !this.state) return false;
+    const locCard = getLocalizedCard(card) || {};
+    const isVarDeck = card.deck === 'chance' || card.deck === 'var';
+    const deckLabel = isVarDeck ? t('center.deckChance') : t('center.deckCommunity');
+    const cardTitle = locCard.title || card.title || deckLabel;
+    const cardDesc = locCard.description || card.description || cardTitle;
+    this._log(`${deckLabel} (${player.name}): ${cardTitle} — ${cardDesc}`, 'var');
+
     let delegatedLanding = false;
+    const effectType = card.action_type || card.effect_type || '';
+    const actionVal = Number(card.action_value || 0);
 
-    switch (card.action_type) {
-      case 'collect':
-        player.cash += card.action_value;
-        this._emitCashDelta(player, card.action_value);
-        soundFX.playCashRegister();
-        break;
-
-      case 'pay':
-        if (this.state.settings.jackpotEnabled) {
-          this.state.jackpotPot += card.action_value;
-        }
-        this._chargePlayer(player, card.action_value, null, locCard.title);
-        break;
-
-      case 'get_out_of_jail':
-        player.appealCards += 1;
-        break;
-
-      case 'go_to_jail': {
-        soundFX.playRefereeWhistle();
-        const gamble = await this._handleVarTaxOrJailGamble(player, 'jail', 100, locCard.title);
-        if (gamble.gambled && gamble.won) break;
-        this._sendPlayerToJail(player, '', 'log.varRedCard', { name: player.name });
-        if (gamble.gambled && !gamble.won) {
-          if (this.state.settings.jackpotEnabled) this.state.jackpotPot += 100;
-          this._chargePlayer(player, 100, null, locCard.title);
-        }
-        break;
-      }
-
-      case 'move_to': {
-        const target = card.target_position ?? 0;
-        const steps = (target - player.position + 40) % 40;
-        if (steps > 0) {
-          const moved = await this._movePlayerSteps(player, steps);
-          if (!moved) return;
-        } else if (target === 0) {
-          player.cash += PASS_GO_BONUS;
-          this._emitCashDelta(player, PASS_GO_BONUS);
+    try {
+      switch (effectType) {
+        case 'collect':
+        case 'add_money':
+          player.cash += actionVal;
+          this._emitCashDelta(player, actionVal);
           soundFX.playCashRegister();
+          break;
+
+        case 'pay':
+        case 'pay_money':
+          if (this.state.settings.jackpotEnabled) {
+            this.state.jackpotPot += actionVal;
+          }
+          this._chargePlayer(player, actionVal, null, cardTitle);
+          break;
+
+        case 'get_out_of_jail':
+          player.appealCards += 1;
+          break;
+
+        case 'go_to_jail': {
+          soundFX.playRefereeWhistle();
+          const gamble = await this._handleVarTaxOrJailGamble(player, 'jail', 100, cardTitle);
+          if (gamble.gambled && gamble.won) break;
+          this._sendPlayerToJail(player, '', 'log.varRedCard', { name: player.name });
+          if (gamble.gambled && !gamble.won) {
+            if (this.state.settings.jackpotEnabled) this.state.jackpotPot += 100;
+            this._chargePlayer(player, 100, null, cardTitle);
+          }
+          break;
         }
-        if (target !== 0 && target !== 10) {
+
+        case 'move_to': {
+          const target = card.target_position ?? 0;
+          const steps = (target - player.position + 40) % 40;
+          if (steps > 0) {
+            const moved = await this._movePlayerSteps(player, steps);
+            if (!moved) return true;
+          } else if (target === 0) {
+            player.cash += PASS_GO_BONUS;
+            this._emitCashDelta(player, PASS_GO_BONUS);
+            soundFX.playCashRegister();
+          }
+          if (target !== 0 && target !== 10) {
+            delegatedLanding = true;
+            await this._resolveLanding(player, this.tiles[player.position], diceTotal, bonusTurnEligible);
+          }
+          break;
+        }
+
+        case 'move_rel':
+        case 'move_steps': {
+          const moved = await this._movePlayerSteps(player, actionVal);
+          if (!moved) return true;
           delegatedLanding = true;
           await this._resolveLanding(player, this.tiles[player.position], diceTotal, bonusTurnEligible);
+          break;
         }
-        break;
-      }
 
-      case 'move_rel': {
-        const moved = await this._movePlayerSteps(player, card.action_value);
-        if (!moved) return;
-        delegatedLanding = true;
-        await this._resolveLanding(player, this.tiles[player.position], diceTotal, bonusTurnEligible);
-        break;
-      }
-
-      case 'collect_from_all': {
-        for (const rival of this.getActivePlayers()) {
-          if (rival.id === player.id) continue;
-          this._chargePlayer(rival, card.action_value, player.id, locCard.title);
+        case 'collect_from_all': {
+          for (const rival of this.getActivePlayers()) {
+            if (rival.id === player.id) continue;
+            this._chargePlayer(rival, actionVal, player.id, cardTitle);
+          }
+          break;
         }
-        break;
-      }
 
-      case 'pay_all': {
-        for (const rival of this.getActivePlayers()) {
-          if (rival.id === player.id) continue;
-          const ok = this._chargePlayer(player, card.action_value, rival.id, locCard.title);
-          if (!ok) break;
+        case 'pay_all': {
+          for (const rival of this.getActivePlayers()) {
+            if (rival.id === player.id) continue;
+            const ok = this._chargePlayer(player, actionVal, rival.id, cardTitle);
+            if (!ok) break;
+          }
+          break;
         }
-        break;
-      }
 
-      case 'pay_per_upgrade': {
-        let totalFee = 0;
-        for (const pos of this.getOwnedPositions(player.id)) {
-          const upgrades = this.state.boardState[pos]?.upgrades || 0;
-          if (upgrades === 5) {
-            totalFee += card.action_value + 75;
+        case 'pay_per_upgrade':
+        case 'facility_repair': {
+          let totalFee = 0;
+          for (const pos of this.getOwnedPositions(player.id)) {
+            const upgrades = this.state.boardState[pos]?.upgrades || 0;
+            if (upgrades === 5) {
+              totalFee += actionVal + 75;
+            } else {
+              totalFee += upgrades * actionVal;
+            }
+          }
+          if (totalFee > 0) {
+            if (this.state.settings.jackpotEnabled) {
+              this.state.jackpotPot += totalFee;
+            }
+            this._chargePlayer(player, totalFee, null, cardTitle);
+          }
+          break;
+        }
+
+        case 'penalty_shootout': {
+          if (this.state.settings.penaltyEnabled) {
+            await this._triggerPenaltyShootout(player, actionVal || 150, cardTitle);
           } else {
-            totalFee += upgrades * card.action_value;
+            const half = Math.round((actionVal || 150) * 0.5);
+            player.cash += half;
+            this._emitCashDelta(player, half);
+            soundFX.playCashRegister();
           }
+          break;
         }
-        if (totalFee > 0) {
-          if (this.state.settings.jackpotEnabled) {
-            this.state.jackpotPot += totalFee;
-          }
-          this._chargePlayer(player, totalFee, null, locCard.title);
-        }
-        break;
-      }
 
-      case 'penalty_shootout': {
-        if (this.state.settings.penaltyEnabled) {
-          await this._triggerPenaltyShootout(player, card.action_value || 150, locCard.title);
-        } else {
-          const half = Math.round((card.action_value || 150) * 0.5);
-          player.cash += half;
-          this._emitCashDelta(player, half);
-          soundFX.playCashRegister();
-        }
-        break;
+        default:
+          break;
       }
-
-      default:
-        break;
+    } catch (err) {
+      console.error('[ApplyEventCard]', err);
     }
 
     this._notifyUpdate();

@@ -1359,14 +1359,14 @@ export function getLocalizedTile(tile) {
 
 export function getLocalizedCard(card) {
   if (!card) return card;
-  if (currentLang === 'id' && CARDS_ID[card.id]) {
-    return {
-      ...card,
-      title: CARDS_ID[card.id].title,
-      description: CARDS_ID[card.id].description,
-    };
-  }
-  return card;
+  const localizedId = currentLang === 'id' ? CARDS_ID[card.id] : null;
+  const title = (localizedId?.title || card.title || 'Match Event').trim();
+  const description = (localizedId?.description || card.description || title).trim();
+  return {
+    ...card,
+    title,
+    description,
+  };
 }
 
 export function formatLogEntry(entry, tiles = []) {
