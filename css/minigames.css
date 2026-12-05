@@ -6,28 +6,31 @@
 .transfer-hub-tabs {
   display: inline-flex;
   gap: 6px;
-  padding: 4px;
-  border-radius: 10px;
-  background: rgba(7, 13, 22, 0.85);
-  border: 1px solid var(--border-subtle);
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 2px solid #60A5FA;
   margin-bottom: 14px;
 }
 
 .hub-tab-btn {
   border: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: #E0F2FE;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 0.84rem;
   padding: 7px 14px;
-  border-radius: 7px;
+  border-radius: 999px;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .hub-tab-btn.active {
-  background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
-  color: #032516;
+  background: linear-gradient(180deg, #4ADE80 0%, #22C55E 65%, #16A34A 100%);
+  color: #FFFFFF;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.55);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 3px 0 #15803D;
 }
 
 /* Inventory Buff Pills */
@@ -35,29 +38,30 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: 6px;
+  margin-top: 5px;
 }
 
 .buff-pill {
-  font-size: 0.66rem;
+  font-family: var(--font-ui);
+  font-size: 0.64rem;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(168, 85, 247, 0.22);
-  border: 1px solid rgba(192, 132, 252, 0.45);
-  color: #e9d5ff;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1.5px solid #D8B4FE;
+  color: #F3E8FF;
 }
 
 .buff-pill--shield {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: rgba(125, 211, 252, 0.5);
-  color: #bae6fd;
+  background: rgba(15, 23, 42, 0.45);
+  border-color: #7DD3FC;
+  color: #E0F2FE;
 }
 
 .buff-pill--discount {
-  background: rgba(16, 185, 129, 0.2);
-  border-color: rgba(110, 231, 183, 0.5);
-  color: #a7f3d0;
+  background: rgba(15, 23, 42, 0.45);
+  border-color: #86EFAC;
+  color: #DCFCE7;
 }
 
 /* A. Gacha Mystery Scout Pack */
@@ -70,11 +74,11 @@
 
 .pack-card {
   position: relative;
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 18px 14px;
   text-align: center;
-  border: 3px solid #1E293B;
-  box-shadow: 4px 4px 0px #1E293B;
+  border: 2px solid #60A5FA;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.35);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -95,14 +99,14 @@
 }
 
 .pack-card--silver {
-  background: linear-gradient(155deg, #1e293b, #0f172a);
-  border-color: #94a3b8;
+  background: linear-gradient(180deg, #334155 0%, #1E293B 100%);
+  border-color: #BAE6FD;
 }
 
 .pack-card--gold {
-  background: linear-gradient(155deg, #451a03, #17120a);
-  border-color: #fbbf24;
-  box-shadow: 0 0 24px rgba(245, 158, 11, 0.22);
+  background: linear-gradient(180deg, #B45309 0%, #78350F 100%);
+  border-color: #FDE047;
+  box-shadow: 0 10px 26px rgba(250, 204, 21, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
 .pack-emblem {
@@ -251,19 +255,23 @@
 
 .odds-btn {
   padding: 10px 8px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-strong);
-  background: rgba(7, 13, 22, 0.78);
-  color: var(--text-primary);
+  border-radius: 14px;
+  border: 2px solid #60A5FA;
+  background: rgba(15, 23, 42, 0.65);
+  color: #FFFFFF;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 0.82rem;
+  box-shadow: 0 3px 0 #1E3A8A;
   cursor: pointer;
 }
 
 .odds-btn.selected {
-  border-color: var(--emerald);
-  background: rgba(16, 185, 129, 0.22);
-  color: #6ee7b7;
+  border-color: #86EFAC;
+  background: linear-gradient(180deg, #4ADE80 0%, #22C55E 100%);
+  color: #FFFFFF;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.55);
+  box-shadow: 0 3px 0 #15803D;
 }
 
 .stake-pills {

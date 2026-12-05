@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="crownGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="60%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <path d="M7 34l-3-18 11 8 9-14 9 14 11-8-3 18z" fill="#78350F" transform="translate(0,2.5)"/>
+  <path d="M7 33l-3-18 11 8 9-14 9 14 11-8-3 18z" fill="url(#crownGrad)" stroke="#FEF9C3" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="7" y="33" width="34" height="6" rx="3" fill="#B45309" stroke="#FDE047" stroke-width="1.5"/>
+  <circle cx="24" cy="10" r="3" fill="#EF4444" stroke="#FEF9C3" stroke-width="1.2"/>
+  <circle cx="4" cy="15" r="2.5" fill="#38BDF8" stroke="#FEF9C3" stroke-width="1"/>
+  <circle cx="44" cy="15" r="2.5" fill="#38BDF8" stroke="#FEF9C3" stroke-width="1"/>
+</svg>

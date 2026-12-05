@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="trophyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="55%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#CA8A04"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 36h16v4H16zM20 29h8v8h-8z" fill="#92400E"/>
+  <path d="M13 10h22v10c0 6.5-4.9 11-11 11s-11-4.5-11-11z" fill="url(#trophyGrad)" stroke="#FEF9C3" stroke-width="2"/>
+  <path d="M13 12H8c0 5 2.4 8 5 9M35 12h5c0 5-2.4 8-5 9" fill="none" stroke="#FACC15" stroke-width="3" stroke-linecap="round"/>
+  <rect x="14" y="38" width="20" height="5" rx="2.5" fill="#78350F" stroke="#FDE047" stroke-width="1.5"/>
+  <ellipse cx="19" cy="15" rx="3.2" ry="6" fill="#FFFFFF" opacity="0.5"/>
+</svg>

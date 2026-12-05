@@ -10,12 +10,10 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  border-radius: 0;
+  border-radius: 20px;
   overflow: hidden;
-  border: 3px solid #F8FAFC;
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M4,5 Q36,2 62,5 T116,6 Q118,38 115,62 T116,115 Q82,118 58,114 T5,115 Q2,80 5,56 T4,5 Z' fill='none' stroke='%23F8FAFC' stroke-width='4' stroke-linecap='round' stroke-dasharray='28 4 16 3'/%3E%3C/svg%3E");
-  border-image-slice: 14;
-  border-image-repeat: round;
+  border: 2px solid #60A5FA;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.25);
   cursor: grab;
   touch-action: none;
   /* Night Stadium Backdrop: floodlight beams + tiered crowd silhouettes + night turf */
@@ -23,7 +21,7 @@
     radial-gradient(ellipse 36% 52% at 14% 0%, rgba(254, 249, 195, 0.28), transparent 72%),
     radial-gradient(ellipse 36% 52% at 86% 0%, rgba(254, 249, 195, 0.28), transparent 72%),
     radial-gradient(circle at 50% 56%, rgba(16, 185, 129, 0.22), rgba(6, 78, 59, 0.14) 55%, transparent 78%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2309090B'/%3E%3Cstop offset='100%25' stop-color='%23141417'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='700' fill='url(%23sky)'/%3E%3Cpath d='M0,175 Q600,75 1200,175 L1200,260 Q600,165 0,260 Z' fill='%23111115' opacity='0.92'/%3E%3Cpath d='M0,240 Q600,145 1200,240 L1200,320 Q600,235 0,320 Z' fill='%2318181c' opacity='0.88'/%3E%3Cg fill='%2309090B' opacity='0.96'%3E%3Ccircle cx='60' cy='210' r='8'/%3E%3Ccircle cx='95' cy='204' r='9'/%3E%3Ccircle cx='140' cy='198' r='8'/%3E%3Ccircle cx='210' cy='188' r='9'/%3E%3Ccircle cx='290' cy='178' r='8'/%3E%3Ccircle cx='380' cy='168' r='9'/%3E%3Ccircle cx='490' cy='158' r='8'/%3E%3Ccircle cx='600' cy='154' r='9'/%3E%3Ccircle cx='710' cy='158' r='8'/%3E%3Ccircle cx='820' cy='168' r='9'/%3E%3Ccircle cx='910' cy='178' r='8'/%3E%3Ccircle cx='990' cy='188' r='9'/%3E%3Ccircle cx='1060' cy='198' r='8'/%3E%3Ccircle cx='1135' cy='208' r='9'/%3E%3C/g%3E%3Cellipse cx='600' cy='615' rx='560' ry='155' fill='%23082f1b' opacity='0.65'/%3E%3C/svg%3E") center/cover no-repeat;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%230B1120'/%3E%3Cstop offset='100%25' stop-color='%231E1B4B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='700' fill='url(%23sky)'/%3E%3Cpath d='M0,175 Q600,75 1200,175 L1200,260 Q600,165 0,260 Z' fill='%23172554' opacity='0.92'/%3E%3Cpath d='M0,240 Q600,145 1200,240 L1200,320 Q600,235 0,320 Z' fill='%231e3a8a' opacity='0.78'/%3E%3Cg fill='%23091024' opacity='0.95'%3E%3Ccircle cx='60' cy='210' r='8'/%3E%3Ccircle cx='95' cy='204' r='9'/%3E%3Ccircle cx='140' cy='198' r='8'/%3E%3Ccircle cx='210' cy='188' r='9'/%3E%3Ccircle cx='290' cy='178' r='8'/%3E%3Ccircle cx='380' cy='168' r='9'/%3E%3Ccircle cx='490' cy='158' r='8'/%3E%3Ccircle cx='600' cy='154' r='9'/%3E%3Ccircle cx='710' cy='158' r='8'/%3E%3Ccircle cx='820' cy='168' r='9'/%3E%3Ccircle cx='910' cy='178' r='8'/%3E%3Ccircle cx='990' cy='188' r='9'/%3E%3Ccircle cx='1060' cy='198' r='8'/%3E%3Ccircle cx='1135' cy='208' r='9'/%3E%3C/g%3E%3Cellipse cx='600' cy='615' rx='560' ry='155' fill='%23082f1b' opacity='0.65'/%3E%3C/svg%3E") center/cover no-repeat;
 }
 
 .board-stage.is-dragging {
@@ -37,14 +35,12 @@
   z-index: 30;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px;
-  background: #09090B;
-  border: 2.5px solid #F8FAFC;
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48' viewBox='0 0 120 48'%3E%3Cpath d='M3,5 Q36,2 68,5 T117,5 Q118,22 115,43 Q80,46 52,43 T4,43 Q2,24 3,5 Z' fill='none' stroke='%23F8FAFC' stroke-width='3.5' stroke-linecap='round' stroke-dasharray='22 3 14 2'/%3E%3C/svg%3E");
-  border-image-slice: 12;
-  border-image-repeat: round;
-  box-shadow: 4px 4px 0px #000000;
+  gap: 6px;
+  padding: 5px 7px 8px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1E1B4B 0%, #312E81 100%);
+  border: 2px solid #60A5FA;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.25);
 }
 
 .camera-hud-btn {
@@ -53,44 +49,44 @@
   justify-content: center;
   gap: 4px;
   height: 28px;
-  padding: 0 9px;
-  border-radius: 0;
-  background: #141417;
-  color: #F8FAFC;
-  border: 1.5px solid #F8FAFC;
-  font-family: 'Black Ops One', 'Oswald', sans-serif;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #7DD3FC 0%, #38BDF8 65%, #0EA5E9 100%);
+  color: #FFFFFF;
+  border: 1.5px solid #BAE6FD;
+  font-family: var(--font-display);
   font-size: 0.72rem;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.55);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #0284C7;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.14s ease, color 0.14s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.14s ease;
 }
 
 .camera-hud-btn--icon {
-  width: 28px;
+  width: 30px;
   padding: 0;
-  font-size: 0.96rem;
+  font-size: 1rem;
 }
 
 .camera-hud-btn--mode {
-  background: #EF233C;
-  border-color: #F8FAFC;
-  color: #F8FAFC;
+  background: linear-gradient(180deg, #7DD3FC 0%, #38BDF8 65%, #0EA5E9 100%);
 }
 
 .camera-hud-btn:hover {
-  background: #EF233C;
-  color: #F8FAFC;
-  transform: translate(-1px, -1px);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
 .camera-hud-btn--mode:hover {
-  background: #F8FAFC;
-  color: #09090B;
+  filter: brightness(1.08);
 }
 
 .camera-hud-btn:active {
-  transform: translate(1px, 1px);
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #0284C7;
 }
 
 .board-viewport {

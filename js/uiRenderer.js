@@ -11,6 +11,7 @@ import {
   renderCartoonKeeperSvg,
 } from './cartoonArt.js';
 import { renderBrandLogoSvg, renderClubCrestSvg } from './clubCrests.js';
+import { renderGlossyIconSvg } from './glossyIcons.js';
 import {
   formatLogEntry,
   getLang,
@@ -109,6 +110,9 @@ export class UIRenderer {
       hudMatchTitle: document.getElementById('hudMatchTitle'),
       hudMatchCode: document.getElementById('hudMatchCode'),
       hudTurnNumber: document.getElementById('hudTurnNumber'),
+      hudHeaderCash: document.getElementById('hudHeaderCash'),
+      hudHeaderCoinIcon: document.getElementById('hudHeaderCoinIcon'),
+      hudHeaderBoltIcon: document.getElementById('hudHeaderBoltIcon'),
       newsTickerTrack: document.getElementById('newsTickerTrack'),
       playersPanel: document.getElementById('playersPanel'),
       activeTurnPill: document.getElementById('activeTurnPill'),
@@ -165,6 +169,19 @@ export class UIRenderer {
 
     this.renderBrandLogos();
     this.renderLangToggles();
+    this.renderStaticGlossyIcons();
+  }
+
+  renderStaticGlossyIcons() {
+    if (this.el.hudHeaderCoinIcon) {
+      this.el.hudHeaderCoinIcon.innerHTML = renderGlossyIconSvg('coin', 18);
+    }
+    if (this.el.hudHeaderBoltIcon) {
+      this.el.hudHeaderBoltIcon.innerHTML = renderGlossyIconSvg('lightning', 16);
+    }
+    document.querySelectorAll('[data-glossy-icon]').forEach((slot) => {
+      slot.innerHTML = renderGlossyIconSvg(slot.dataset.glossyIcon, 18);
+    });
   }
 
   renderBrandLogos() {
@@ -239,7 +256,7 @@ export class UIRenderer {
 
   updateSoundButton(enabled) {
     if (!this.el.btnToggleSound) return;
-    this.el.btnToggleSound.textContent = enabled ? '🔊' : '🔇';
+    this.el.btnToggleSound.innerHTML = renderGlossyIconSvg(enabled ? 'soundOn' : 'soundOff', 18);
     this.el.btnToggleSound.title = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
     this.el.btnToggleSound.classList.toggle('is-muted', !enabled);
   }
@@ -528,6 +545,9 @@ export class UIRenderer {
     this.el.hudMatchTitle.textContent = state.matchName;
     this.el.hudMatchCode.textContent = state.matchCode;
     this.el.hudTurnNumber.textContent = String(state.turnNumber);
+    if (this.el.hudHeaderCash && currentPlayer) {
+      this.el.hudHeaderCash.textContent = `€${currentPlayer.cash}M`;
+    }
     this.el.jackpotAmount.textContent = state.settings.jackpotEnabled ? `€${state.jackpotPot}M` : t('center.off');
     this.el.activeTurnPill.textContent = `${t('hud.turn')} ${state.turnNumber}`;
 
@@ -556,12 +576,13 @@ export class UIRenderer {
     }
 
     this.el.playersPanel.innerHTML = state.players
-      .map((p) => {
+      .map((p, idx) => {
         const ownedCount = engine.getOwnedPositions(p.id).length;
         const netWorth = engine.calculateNetWorth(p);
         const isCurrent = currentPlayer && currentPlayer.id === p.id && !p.bankrupt;
         const roleLabel = p.type === 'bot' ? t('player.roleBot', { diff: p.difficulty }) : t('player.roleHuman');
         const roleClass = p.type === 'bot' && p.difficulty === 'Agak Jago' ? 'bot-smart' : '';
+        const tierClass = `player-tier-${idx % 4}`;
 
         const activeDelta = this._activeCashDeltas.get(p.id);
         let floatHtml = '';
@@ -574,26 +595,26 @@ export class UIRenderer {
         }
 
         return `
-          <div class="player-card ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-player-id="${p.id}">
+          <div class="player-card ${tierClass} ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-player-id="${p.id}">
             ${floatHtml}
             <div class="player-card-top">
               <div class="player-ident">
                 <span class="player-mini-token" style="background:${p.color}; color:#fff;">
-                  ${renderTokenSvg(p.token, 14)}
+                  ${renderTokenSvg(p.token, 15)}
                 </span>
                 <span class="player-name">${escapeHtml(p.name)}</span>
               </div>
               <span class="player-role-tag ${roleClass}">${escapeHtml(roleLabel)}</span>
             </div>
             <div class="player-stats-row">
-              <span class="player-cash">€${p.cash}M</span>
-              <span>${escapeHtml(t('player.net', { n: netWorth }))}</span>
-              <span>${escapeHtml(t('player.clubs', { n: ownedCount }))}</span>
+              <span class="player-cash">${renderGlossyIconSvg('coin', 14)} €${p.cash}M</span>
+              <span class="player-net-pill">${escapeHtml(t('player.net', { n: netWorth }))}</span>
+              <span class="player-clubs-pill">${escapeHtml(t('player.clubs', { n: ownedCount }))}</span>
             </div>
             <div class="player-meta-chips">
               <span class="meta-chip">${escapeHtml(t('player.tile', { n: p.position }))}</span>
               ${p.jailed ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.redCard', { n: p.jailTurns }))}</span>` : ''}
-              ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">${escapeHtml(t('player.appeal', { n: p.appealCards }))}</span>` : ''}
+              ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">${renderGlossyIconSvg('shield', 11)} ${escapeHtml(t('player.appeal', { n: p.appealCards }))}</span>` : ''}
               ${p.bankrupt ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.bankrupt'))}</span>` : ''}
             </div>
             ${Array.isArray(p.buffCards) && p.buffCards.length > 0 ? `
@@ -848,7 +869,11 @@ export class UIRenderer {
 
     if (!['club', 'transport', 'stadium_utility'].includes(tile.tile_type)) {
       return `
-        <div class="certificate-card">
+        <div class="certificate-card certificate-card--collectible">
+          <div class="certificate-notch-tab">
+            ${renderGlossyIconSvg('crown', 14)}
+            <span>${escapeHtml(tile.league_label || tile.tile_type)}</span>
+          </div>
           <div class="certificate-banner" style="background:${tile.badge_color};">
             <div>
               <div class="certificate-league">${escapeHtml(tile.league_label || tile.tile_type)}</div>
@@ -928,7 +953,7 @@ export class UIRenderer {
               ${escapeHtml(t('cert.btnUnmortgage', { cost: Math.ceil(tile.mortgage_value * 1.1) }))}
             </button>
           ` : `
-            <button type="button" class="btn btn-warning btn-sm cert-btn-mortgage" ${!mortCheck.ok ? 'disabled' : ''} title="${escapeHtml(mortCheck.reason || '')}">
+            <button type="button" class="btn btn-danger btn-sm cert-btn-mortgage" ${!mortCheck.ok ? 'disabled' : ''} title="${escapeHtml(mortCheck.reason || '')}">
               ${escapeHtml(t('cert.btnMortgage', { val: tile.mortgage_value }))}
             </button>
           `}
@@ -937,7 +962,11 @@ export class UIRenderer {
     }
 
     return `
-      <div class="certificate-card">
+      <div class="certificate-card certificate-card--collectible">
+        <div class="certificate-notch-tab" style="border-color:${tile.badge_color};">
+          ${renderGlossyIconSvg(tile.tile_type === 'club' ? 'trophy' : 'crown', 13)}
+          <span>${escapeHtml(tile.league_label)} &bull; ${escapeHtml(tile.country_code || '')}</span>
+        </div>
         <div class="certificate-banner" style="background:${tile.badge_color};">
           <div style="display:flex; align-items:center; gap:10px;">
             ${crestHtml}
@@ -947,8 +976,8 @@ export class UIRenderer {
             </div>
           </div>
           ${owner
-            ? `<span class="status-pill" style="border-color:${owner.color}; color:#fff;">${escapeHtml(t('cert.ownedBy', { name: owner.name }))}</span>`
-            : `<span class="status-pill">${escapeHtml(t('cert.unowned'))}</span>`
+            ? `<span class="status-pill cert-owner-pill" style="border-color:${owner.color}; color:#fff;">${escapeHtml(t('cert.ownedBy', { name: owner.name }))}</span>`
+            : `<span class="status-pill cert-owner-pill">${escapeHtml(t('cert.unowned'))}</span>`
           }
         </div>
         <div class="certificate-body">
