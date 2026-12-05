@@ -9,9 +9,10 @@
   align-items: center;
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   border-radius: 16px;
-  overflow: visible;
+  overflow: hidden;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -19,27 +20,27 @@
 }
 
 .monopoly-board {
-  --board-size: min(94vw, 600px);
+  --board-size: min(calc(100dvh - 130px), calc(100vw - 20px));
   width: var(--board-size);
   height: var(--board-size);
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 1.32fr repeat(9, 1fr) 1.32fr;
-  grid-template-rows: 1.32fr repeat(9, 1fr) 1.32fr;
+  grid-template-columns: minmax(0, 1.32fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.32fr);
+  grid-template-rows: minmax(0, 1.32fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.32fr);
   gap: 0;
   padding: 0;
   background: #FFFFFF;
   border: 1px solid #CBD5E1;
   border-radius: 14px;
-  overflow: visible;
+  overflow: hidden;
   position: relative;
   user-select: none;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 901px) {
   .monopoly-board {
-    --board-size: min(calc(100vh - 24px), calc(100vw - 321px));
+    --board-size: min(calc(100dvh - 24px), calc(100vw - 325px));
   }
 }
 
@@ -268,6 +269,8 @@
    ========================================================================== */
 .board-tile {
   position: relative;
+  min-width: 0;
+  min-height: 0;
   background: #FFFFFF;
   border: 0;
   box-shadow: inset 0 0 0 0.5px #CBD5E1;
@@ -275,7 +278,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow: visible;
+  overflow: hidden;
   cursor: pointer;
   transition: background-color 0.16s ease, box-shadow 0.16s ease, opacity 0.18s ease;
   padding: 0;
@@ -290,7 +293,7 @@
 /* Flush Outer-Edge Color Strip (Price / Active Rent inside) */
 .tile-band {
   width: 100%;
-  height: 15px;
+  height: clamp(10px, 1.55vmin, 15px);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.08));
   display: flex;
   align-items: center;
@@ -302,7 +305,7 @@
 
 .tile-band-label {
   font-family: var(--font-mono);
-  font-size: clamp(0.42rem, 0.62vw, 0.54rem);
+  font-size: clamp(0.34rem, 0.65vmin, 0.54rem);
   font-weight: 700;
   color: #FFFFFF;
   text-shadow: 0 1px 1px rgba(15, 23, 42, 0.65);
@@ -329,7 +332,7 @@
 
 .board-tile.edge-left .tile-band,
 .board-tile.edge-right .tile-band {
-  width: 15px;
+  width: clamp(10px, 1.55vmin, 15px);
   height: 100%;
   flex-direction: column;
   padding: 2px 0;
@@ -436,12 +439,14 @@
 }
 
 .club-crest-svg {
+  width: clamp(14px, 2.5vmin, 26px);
+  height: clamp(14px, 2.5vmin, 26px);
   filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
 }
 
 .tile-name {
   font-family: var(--font-ui);
-  font-size: clamp(0.45rem, 0.7vw, 0.62rem);
+  font-size: clamp(0.36rem, 0.72vmin, 0.62rem);
   font-weight: 700;
   line-height: 1.05;
   color: #0F172A;
@@ -454,7 +459,7 @@
 }
 
 .tile-icon {
-  font-size: clamp(0.75rem, 1.18vw, 1.02rem);
+  font-size: clamp(0.58rem, 1.3vmin, 1.02rem);
   line-height: 1;
 }
 
@@ -546,9 +551,14 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  margin-bottom: -9px;
+  margin-bottom: -6px;
   transform-origin: bottom center;
-  filter: drop-shadow(0 3px 2px rgba(15, 23, 42, 0.42));
+  filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.42));
+}
+
+.pawn-body-stand svg {
+  width: clamp(15px, 2.35vmin, 25px);
+  height: clamp(15px, 2.35vmin, 25px);
 }
 
 .pawn-figurine.is-active .pawn-body-stand {
@@ -558,15 +568,15 @@
 .pawn-base-disc {
   position: relative;
   z-index: 1;
-  width: 24px;
-  height: 11px;
+  width: clamp(15px, 2.25vmin, 23px);
+  height: clamp(6px, 0.9vmin, 10px);
   border-radius: 50%;
   background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.42), transparent 58%), var(--pawn-color, #2563EB);
   border: 2px solid #FFFFFF;
   box-shadow:
     inset 0 2px 2px rgba(255, 255, 255, 0.48),
-    0 3px 0 #1E293B,
-    0 5px 6px rgba(15, 23, 42, 0.48);
+    0 2px 0 #1E293B,
+    0 4px 5px rgba(15, 23, 42, 0.48);
 }
 
 .pawn-figurine.is-active .pawn-base-disc {
@@ -576,11 +586,11 @@
 
 .pawn-base-shadow {
   position: absolute;
-  bottom: -4px;
+  bottom: -3px;
   left: 50%;
   transform: translateX(-50%);
-  width: 28px;
-  height: 9px;
+  width: clamp(18px, 2.6vmin, 27px);
+  height: clamp(5px, 0.8vmin, 8px);
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.42);
   filter: blur(1.5px);
@@ -630,17 +640,18 @@
   animation: speechBubblePop 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   .board-stage {
-    padding: 10px 6px;
-  }
-}
-
-@media (max-width: 720px) {
-  .monopoly-board {
-    --board-size: min(94vw, 520px);
+    padding: 0;
   }
   .board-center {
-    padding: 7px;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .center-commentary-box {
+    padding: 5px 7px;
+  }
+  .center-action-banner {
+    padding: 4px 8px;
   }
 }

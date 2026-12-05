@@ -7,22 +7,79 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=11" />
-  <link rel="stylesheet" href="css/board-grid.css?v=11" />
-  <link rel="stylesheet" href="css/animations.css?v=11" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=11" />
-  <link rel="stylesheet" href="css/minigames.css?v=11" />
+  <link rel="stylesheet" href="css/theme.css?v=12" />
+  <link rel="stylesheet" href="css/board-grid.css?v=12" />
+  <link rel="stylesheet" href="css/animations.css?v=12" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=12" />
+  <link rel="stylesheet" href="css/minigames.css?v=12" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
   <div id="appShell" class="app-shell">
 
     <!-- =================================================================== -->
+    <!-- VIEW 0: CONSOLE MAIN TITLE SCREEN (#title-screen)                   -->
+    <!-- =================================================================== -->
+    <section id="title-screen" class="title-screen" aria-label="Main Title Screen">
+      <div class="title-top-bar">
+        <div id="titleSyncBadge" class="title-sync-badge">
+          <span class="pulse-dot"></span>
+          <span id="titleSyncText" data-i18n="lobby.apiChecking">Memeriksa API...</span>
+        </div>
+        <div id="titleLangToggle" class="lang-toggle-mount"></div>
+      </div>
+
+      <div class="title-content-wrap">
+        <div class="title-hero-block">
+          <div id="titleBrandLogo" class="title-brand-logo"></div>
+          <h1 class="title-main-heading">FOOTBALL TYCOON <span class="text-gold">MONOPOLY</span></h1>
+          <p class="title-tagline" data-i18n="title.tagline">
+            EDISI IMPERIUM STADION &bull; KUASAI LIGA NUSANTARA &amp; EROPA
+          </p>
+        </div>
+
+        <nav class="title-menu-nav" aria-label="Main Menu">
+          <button id="btnTitleNewMatch" type="button" class="title-menu-btn title-menu-btn--primary">
+            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
+            <span class="title-btn-text" data-i18n="title.newMatch">&#9917; MULAI LAGA BARU</span>
+          </button>
+
+          <button id="btnTitleContinue" type="button" class="title-menu-btn">
+            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
+            <span class="title-btn-text" data-i18n="title.continue">&#9654;&#65039; LANJUTKAN LAGA</span>
+            <span id="titleSavedBadge" class="title-saved-count hidden">0</span>
+          </button>
+
+          <button id="btnTitleHowToPlay" type="button" class="title-menu-btn">
+            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
+            <span class="title-btn-text" data-i18n="title.howToPlay">&#128214; CARA BERMAIN</span>
+          </button>
+
+          <button id="btnTitleHof" type="button" class="title-menu-btn">
+            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
+            <span class="title-btn-text" data-i18n="title.hof">&#127942; PAPAN JUARA</span>
+          </button>
+
+          <button id="btnTitleOptions" type="button" class="title-menu-btn">
+            <span class="title-btn-diamond" aria-hidden="true">&#9670;</span>
+            <span class="title-btn-text" data-i18n="title.options">&#9881;&#65039; PENGATURAN</span>
+          </button>
+        </nav>
+
+        <footer class="title-footer-bar">
+          <span class="title-version-chip" data-i18n="title.footerVersion">v2.5 STADIUM EMPIRE</span>
+          <span id="titleFooterSync" class="title-footer-sync">Local &amp; Vercel Static Ready</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- VIEW 1: LOCKER ROOM LOBBY (Dark Grid & Fanned-Out Vibrant Cards)    -->
     <!-- =================================================================== -->
-    <section id="lobbyView" class="lobby-view">
+    <section id="lobbyView" class="lobby-view hidden">
       <nav class="lobby-navbar">
         <div class="lobby-nav-left">
+          <button id="btnLobbyBackToTitle" class="btn btn-ghost btn-sm" type="button" data-i18n="lobby.backToTitle">&#8592; Menu Utama</button>
           <div id="lobbyBrandLogo" class="lobby-brand-logo"></div>
           <div class="lobby-badge-pill">
             <span class="pulse-dot"></span>
@@ -423,6 +480,13 @@
                 <button id="btnOptTimerBlitz" type="button" class="options-seg-btn" data-opt-timer="blitz" data-i18n="options.timerBlitz">Blitz 30s</button>
               </div>
             </div>
+
+            <div class="options-setting-row">
+              <div class="options-setting-copy">
+                <strong data-i18n="title.howToPlay">&#128214; CARA BERMAIN</strong>
+              </div>
+              <button id="btnOptHowToPlay" type="button" class="btn btn-accent btn-sm" data-i18n="options.howToPlayBtn">&#128214; Panduan Cara Bermain (5 Slide)</button>
+            </div>
           </div>
 
           <!-- Tab 2: AUDIO -->
@@ -492,13 +556,58 @@
       </div>
     </div>
 
+    <!-- MODAL: 5-SLIDE HOW TO PLAY GUIDE (#how-to-play-modal) -->
+    <div id="how-to-play-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
+      <div class="modal-dialog modal-lg guide-console-dialog">
+        <button type="button" class="modal-close" data-close-modal="how-to-play-modal" aria-label="Close">&times;</button>
+        <div class="modal-header-bar">
+          <h2 id="howToPlayTitle" data-i18n="guide.modalTitle">&#128214; Panduan Bermain Football Tycoon</h2>
+        </div>
+
+        <div id="guideStepTabs" class="guide-step-tabs" role="tablist" aria-label="How to Play Slides">
+          <button type="button" class="guide-tab-btn active" data-guide-slide="0"><span class="guide-tab-num">1</span><span data-i18n="guide.s1.tab">Dasar &amp; Menang</span></button>
+          <button type="button" class="guide-tab-btn" data-guide-slide="1"><span class="guide-tab-num">2</span><span data-i18n="guide.s2.tab">Klub &amp; Stadion</span></button>
+          <button type="button" class="guide-tab-btn" data-guide-slide="2"><span class="guide-tab-num">3</span><span data-i18n="guide.s3.tab">Barter &amp; Pinjaman</span></button>
+          <button type="button" class="guide-tab-btn" data-guide-slide="3"><span class="guide-tab-num">4</span><span data-i18n="guide.s4.tab">6 Mini-Game</span></button>
+          <button type="button" class="guide-tab-btn" data-guide-slide="4"><span class="guide-tab-num">5</span><span data-i18n="guide.s5.tab">VAR &amp; Skorsing</span></button>
+        </div>
+
+        <div class="guide-slide-stage">
+          <div id="guideVisualStage" class="guide-visual-stage" aria-hidden="true"></div>
+          <div id="guideSlideContent" class="guide-slide-content"></div>
+        </div>
+
+        <div class="guide-footer-nav">
+          <button id="btnGuidePrev" type="button" class="btn btn-outline btn-sm" data-i18n="guide.prevBtn">&#8592; Sebelumnya</button>
+          <span id="guideStepCounter" class="guide-step-counter">Slide 1 / 5</span>
+          <button id="btnGuideNext" type="button" class="btn btn-primary btn-sm" data-i18n="guide.nextBtn">Lanjut &#8594;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: SAVED MATCHES QUICK RESUME FROM TITLE SCREEN -->
+    <div id="savedMatchesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="savedModalTitle">
+      <div class="modal-dialog modal-md options-console-dialog">
+        <button type="button" class="modal-close" data-close-modal="savedMatchesModal" aria-label="Close">&times;</button>
+        <div class="modal-header-bar">
+          <h2 id="savedModalTitle" data-i18n="title.savedModalTitle">Lanjutkan Laga Tersimpan</h2>
+        </div>
+        <div id="titleSavedMatchesList" class="saved-matches-list"></div>
+        <div class="options-console-footer" style="justify-content:space-between;">
+          <button id="btnSavedGoLobby" type="button" class="btn btn-outline btn-sm" data-i18n="title.openLobbySaved">Buka Ruang Ganti Lobi</button>
+          <button type="button" class="btn btn-danger btn-sm" data-close-modal="savedMatchesModal" data-i18n="options.backBtn">KEMBALI</button>
+        </div>
+      </div>
+    </div>
+
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=11"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>
+
 
 
 

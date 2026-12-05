@@ -280,10 +280,19 @@ function syncOptionsMenuControls() {
     ambBtn.textContent = t(on ? 'options.stateOn' : 'options.stateOff');
   }
 
+  const inActiveMatch = Boolean(
+    engine?.state && !document.getElementById('gameView')?.classList.contains('hidden')
+  );
   const codeEl = document.getElementById('optionsMatchCodeDisplay');
   if (codeEl) {
     codeEl.textContent = engine?.state?.matchCode || 'LOCAL';
   }
+  const btnSave = document.getElementById('btnSaveMatch');
+  if (btnSave) btnSave.disabled = !inActiveMatch;
+  const btnCopy = document.getElementById('btnCopyMatchCode');
+  if (btnCopy) btnCopy.disabled = !inActiveMatch;
+  const btnExit = document.getElementById('btnBackToLobby');
+  if (btnExit) btnExit.disabled = !inActiveMatch;
 }
 function updateTurnTimerDisplay() {
   const pill = document.getElementById('btnToggleTurnTimer');
@@ -525,6 +534,47 @@ function bindGlobalEvents() {
   };
 
   document.getElementById('btnOpenOptionsMenu')?.addEventListener('click', () => openOptionsMenu('general'));
+  document.getElementById('btnOptHowToPlay')?.addEventListener('click', () => {
+    ui.closeOptionsModal();
+    ui.openHowToPlayModal(0);
+  });
+
+  // Main Title Screen (#title-screen) Navigation
+  document.getElementById('btnTitleNewMatch')?.addEventListener('click', () => ui.showView('lobby'));
+  document.getElementById('btnLobbyBackToTitle')?.addEventListener('click', () => ui.showView('title'));
+  document.getElementById('btnTitleContinue')?.addEventListener('click', async () => {
+    await refreshSavedMatchesList();
+    document.getElementById('savedMatchesModal')?.classList.remove('hidden');
+  });
+  document.getElementById('btnSavedGoLobby')?.addEventListener('click', () => {
+    document.getElementById('savedMatchesModal')?.classList.add('hidden');
+    ui.showView('lobby');
+  });
+  document.getElementById('btnTitleHowToPlay')?.addEventListener('click', () => ui.openHowToPlayModal(0));
+  document.getElementById('btnTitleHof')?.addEventListener('click', openLeaderboard);
+  document.getElementById('btnTitleOptions')?.addEventListener('click', () => openOptionsMenu('general'));
+
+  // 5-Slide Interactive How to Play Modal (#how-to-play-modal)
+  document.querySelectorAll('#guideStepTabs .guide-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => ui.renderGuideSlide(Number(btn.dataset.guideSlide)));
+  });
+  document.getElementById('btnGuidePrev')?.addEventListener('click', () => {
+    ui.renderGuideSlide(ui.guideSlideIndex - 1);
+  });
+  document.getElementById('btnGuideNext')?.addEventListener('click', () => {
+    if (ui.guideSlideIndex >= 4) {
+      ui.closeHowToPlayModal();
+    } else {
+      ui.renderGuideSlide(ui.guideSlideIndex + 1);
+    }
+  });
+  document.getElementById('how-to-play-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'how-to-play-modal') ui.closeHowToPlayModal();
+  });
+  document.getElementById('savedMatchesModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'savedMatchesModal') document.getElementById('savedMatchesModal')?.classList.add('hidden');
+  });
+
   document.getElementById('btnOptionsBack')?.addEventListener('click', () => ui.closeOptionsModal());
   document.getElementById('game-options-modal')?.addEventListener('click', (e) => {
     if (e.target.id === 'game-options-modal') ui.closeOptionsModal();
@@ -600,9 +650,16 @@ function bindGlobalEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    const gameView = document.getElementById('gameView');
-    if (!gameView || gameView.classList.contains('hidden')) return;
-
+    const guideEl = document.getElementById('how-to-play-modal');
+    if (guideEl && !guideEl.classList.contains('hidden')) {
+      ui.closeHowToPlayModal();
+      return;
+    }
+    const savedModalEl = document.getElementById('savedMatchesModal');
+    if (savedModalEl && !savedModalEl.classList.contains('hidden')) {
+      savedModalEl.classList.add('hidden');
+      return;
+    }
     if (ui.isOptionsModalOpen()) {
       ui.closeOptionsModal();
       return;
@@ -615,6 +672,9 @@ function bindGlobalEvents() {
         return;
       }
     }
+
+    const gameView = document.getElementById('gameView');
+    if (!gameView || gameView.classList.contains('hidden')) return;
 
     const hasBlockingModal = ['auctionModal', 'eventCardModal', 'penaltyModal', 'miniGameModal', 'victoryModal', 'passDeviceCurtain']
       .some((id) => {
@@ -650,12 +710,17 @@ function bindGlobalEvents() {
       ui.buildBoardTiles(engine.tiles, handleBoardTileClick);
       ui.renderGameState(engine, getActionHandlers());
     }
+    const guideEl = document.getElementById('how-to-play-modal');
+    if (guideEl && !guideEl.classList.contains('hidden')) {
+      ui.renderGuideSlide(ui.guideSlideIndex);
+    }
     updateTurnTimerDisplay();
     syncOptionsMenuControls();
   });
 }
 
 async function bootstrap() {
+  ui.showView('title');
   bindGlobalEvents();
   startBlitzTicker();
   ui.applyStaticTranslations();

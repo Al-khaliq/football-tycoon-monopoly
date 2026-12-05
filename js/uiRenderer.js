@@ -109,16 +109,30 @@ function getSpecialTileIcon(tile) {
 export class UIRenderer {
   constructor() {
     this.el = {
+      titleScreen: document.getElementById('title-screen'),
       lobbyView: document.getElementById('lobbyView'),
       gameView: document.getElementById('gameView'),
+      titleBrandLogo: document.getElementById('titleBrandLogo'),
       lobbyBrandLogo: document.getElementById('lobbyBrandLogo'),
       hudBrandLogo: document.getElementById('hudBrandLogo'),
       centerBrandLogo: document.getElementById('centerBrandLogo'),
+      titleLangToggle: document.getElementById('titleLangToggle'),
       lobbyLangToggle: document.getElementById('lobbyLangToggle'),
       hudLangToggle: document.getElementById('hudLangToggle'),
+      titleSyncText: document.getElementById('titleSyncText'),
+      titleFooterSync: document.getElementById('titleFooterSync'),
+      titleSavedBadge: document.getElementById('titleSavedBadge'),
+      titleSavedMatchesList: document.getElementById('titleSavedMatchesList'),
+      savedMatchesModal: document.getElementById('savedMatchesModal'),
       dataSourcePill: document.getElementById('dataSourcePill'),
       lobbyPlayerSlots: document.getElementById('lobbyPlayerSlots'),
       savedMatchesList: document.getElementById('savedMatchesList'),
+      howToPlayModal: document.getElementById('how-to-play-modal'),
+      guideVisualStage: document.getElementById('guideVisualStage'),
+      guideSlideContent: document.getElementById('guideSlideContent'),
+      guideStepCounter: document.getElementById('guideStepCounter'),
+      btnGuidePrev: document.getElementById('btnGuidePrev'),
+      btnGuideNext: document.getElementById('btnGuideNext'),
       hudMatchTitle: document.getElementById('hudMatchTitle'),
       hudMatchCode: document.getElementById('hudMatchCode'),
       hudTurnNumber: document.getElementById('hudTurnNumber'),
@@ -190,6 +204,7 @@ export class UIRenderer {
     this._activeCashDeltas = new Map();
     this._activeSpeechBubbles = new Map();
     this._confettiRaf = null;
+    this.guideSlideIndex = 0;
 
     this.renderBrandLogos();
     this.renderLangToggles();
@@ -209,6 +224,9 @@ export class UIRenderer {
   }
 
   renderBrandLogos() {
+    if (this.el.titleBrandLogo) {
+      this.el.titleBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
+    }
     if (this.el.lobbyBrandLogo) {
       this.el.lobbyBrandLogo.innerHTML = renderBrandLogoSvg({ compact: false });
     }
@@ -222,7 +240,7 @@ export class UIRenderer {
 
   renderLangToggles() {
     const html = renderLangToggleHtml();
-    [this.el.lobbyLangToggle, this.el.hudLangToggle].forEach((mount) => {
+    [this.el.titleLangToggle, this.el.lobbyLangToggle, this.el.hudLangToggle].forEach((mount) => {
       if (!mount) return;
       mount.innerHTML = html;
       mount.querySelectorAll('[data-set-lang]').forEach((btn) => {
@@ -263,21 +281,127 @@ export class UIRenderer {
 
   setDataSourceStatus(source) {
     const pill = this.el.dataSourcePill;
-    if (!pill) return;
-    if (source === 'mysql') {
-      pill.className = 'status-pill status-pill--mysql';
-      pill.textContent = t('lobby.apiMysql');
-    } else {
-      pill.className = 'status-pill status-pill--local';
-      pill.textContent = t('lobby.apiLocal');
+    const msg = source === 'mysql' ? t('lobby.apiMysql') : t('lobby.apiLocal');
+    if (pill) {
+      pill.className = source === 'mysql' ? 'status-pill status-pill--mysql' : 'status-pill status-pill--local';
+      pill.textContent = msg;
+    }
+    if (this.el.titleSyncText) {
+      this.el.titleSyncText.textContent = msg;
+    }
+    if (this.el.titleFooterSync) {
+      this.el.titleFooterSync.textContent = msg;
     }
   }
 
   showView(viewName) {
-    this.el.lobbyView.classList.toggle('hidden', viewName !== 'lobby');
-    this.el.gameView.classList.toggle('hidden', viewName !== 'game');
+    this.el.titleScreen?.classList.toggle('hidden', viewName !== 'title');
+    this.el.lobbyView?.classList.toggle('hidden', viewName !== 'lobby');
+    this.el.gameView?.classList.toggle('hidden', viewName !== 'game');
     if (viewName !== 'game') {
       this.closeOptionsModal();
+    }
+  }
+
+  _renderGuideVisualSvg(idx) {
+    switch (idx) {
+      case 0:
+        return `<svg viewBox="0 0 180 150" width="170" height="142" aria-hidden="true">
+          <rect x="16" y="42" width="54" height="54" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+          <circle cx="33" cy="59" r="5" fill="#0F172A"/><circle cx="53" cy="79" r="5" fill="#0F172A"/>
+          <rect x="52" y="22" width="54" height="54" rx="12" fill="#FEF08A" stroke="#1E293B" stroke-width="3"/>
+          <circle cx="79" cy="49" r="6" fill="#E11D48"/>
+          <rect x="18" y="106" width="144" height="30" rx="10" fill="#22C55E" stroke="#BBF7D0" stroke-width="2"/>
+          <text x="90" y="126" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="14" fill="#FFFFFF">KICK-OFF +€200M</text>
+          <path d="M126 24 h34 v18 c0 12 -8 20 -17 20 s-17 -8 -17 -20 z" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+          <rect x="135" y="62" width="16" height="14" fill="#B45309"/>
+          <rect x="128" y="74" width="30" height="7" rx="3" fill="#78350F"/>
+        </svg>`;
+      case 1:
+        return `<svg viewBox="0 0 180 150" width="170" height="142" aria-hidden="true">
+          <rect x="14" y="24" width="46" height="70" rx="8" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="14" y="24" width="46" height="16" rx="5" fill="#3B82F6"/>
+          <rect x="67" y="24" width="46" height="70" rx="8" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="67" y="24" width="46" height="16" rx="5" fill="#3B82F6"/>
+          <rect x="120" y="24" width="46" height="70" rx="8" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="120" y="24" width="46" height="16" rx="5" fill="#3B82F6"/>
+          <polygon points="90,50 100,66 80,66" fill="#22C55E" stroke="#0F172A" stroke-width="2"/>
+          <rect x="32" y="106" width="116" height="28" rx="9" fill="#FACC15" stroke="#854D0E" stroke-width="2"/>
+          <text x="90" y="125" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="#0F172A">DERBY +25% • ★5</text>
+        </svg>`;
+      case 2:
+        return `<svg viewBox="0 0 180 150" width="170" height="142" aria-hidden="true">
+          <rect x="16" y="24" width="66" height="52" rx="10" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2.5"/>
+          <text x="49" y="57" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="#FFFFFF">⇄</text>
+          <rect x="98" y="24" width="66" height="52" rx="10" fill="#F59E0B" stroke="#FEF08A" stroke-width="2.5"/>
+          <text x="131" y="55" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="#0F172A">AUCTION</text>
+          <rect x="20" y="92" width="140" height="38" rx="10" fill="#1E3A8A" stroke="#60A5FA" stroke-width="2.5"/>
+          <text x="90" y="116" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="14" fill="#FEF08A">🏦 LOAN €500M</text>
+        </svg>`;
+      case 3:
+        return `<svg viewBox="0 0 180 150" width="170" height="142" aria-hidden="true">
+          <rect x="20" y="16" width="140" height="58" rx="8" fill="#065F46" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="90" cy="45" r="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <text x="90" y="50" text-anchor="middle" font-size="14">⚽</text>
+          <rect x="18" y="88" width="68" height="44" rx="10" fill="#E11D48" stroke="#FECDD3" stroke-width="2"/>
+          <text x="52" y="115" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="12" fill="#FFFFFF">SCOUT</text>
+          <rect x="94" y="88" width="68" height="44" rx="10" fill="#FACC15" stroke="#FEF9C3" stroke-width="2"/>
+          <text x="128" y="115" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="12" fill="#0F172A">VAR 50:50</text>
+        </svg>`;
+      default:
+        return `<svg viewBox="0 0 180 150" width="170" height="142" aria-hidden="true">
+          <rect x="22" y="22" width="54" height="74" rx="8" fill="#E11D48" stroke="#FFFFFF" stroke-width="2.5" transform="rotate(-8 49 59)"/>
+          <rect x="98" y="22" width="58" height="74" rx="8" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="2.5"/>
+          <text x="127" y="65" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="#FFFFFF">VAR</text>
+          <rect x="24" y="108" width="132" height="28" rx="9" fill="#22C55E" stroke="#BBF7D0" stroke-width="2"/>
+          <text x="90" y="127" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="12" fill="#FFFFFF">BAIL • APPEAL • DOUBLES</text>
+        </svg>`;
+    }
+  }
+
+  openHowToPlayModal(initialSlide = 0) {
+    this.guideSlideIndex = Math.max(0, Math.min(4, Number(initialSlide) || 0));
+    this.renderGuideSlide(this.guideSlideIndex);
+    this.el.howToPlayModal?.classList.remove('hidden');
+  }
+
+  closeHowToPlayModal() {
+    this.el.howToPlayModal?.classList.add('hidden');
+  }
+
+  renderGuideSlide(slideIdx) {
+    const idx = Math.max(0, Math.min(4, Number(slideIdx) || 0));
+    this.guideSlideIndex = idx;
+    const key = `s${idx + 1}`;
+
+    document.querySelectorAll('#guideStepTabs .guide-tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.guideSlide) === idx);
+    });
+
+    if (this.el.guideVisualStage) {
+      this.el.guideVisualStage.innerHTML = this._renderGuideVisualSvg(idx);
+    }
+
+    if (this.el.guideSlideContent) {
+      this.el.guideSlideContent.innerHTML = `
+        <h3>${escapeHtml(t(`guide.${key}.title`))}</h3>
+        <p class="guide-slide-sub">${escapeHtml(t(`guide.${key}.sub`))}</p>
+        <ul class="guide-bullets">
+          <li>${escapeHtml(t(`guide.${key}.b1`))}</li>
+          <li>${escapeHtml(t(`guide.${key}.b2`))}</li>
+          <li>${escapeHtml(t(`guide.${key}.b3`))}</li>
+        </ul>
+      `;
+    }
+
+    if (this.el.guideStepCounter) {
+      this.el.guideStepCounter.textContent = t('guide.stepCounter', { cur: idx + 1, total: 5 });
+    }
+    if (this.el.btnGuidePrev) {
+      this.el.btnGuidePrev.disabled = idx === 0;
+    }
+    if (this.el.btnGuideNext) {
+      this.el.btnGuideNext.textContent = idx === 4 ? t('guide.doneBtn') : t('guide.nextBtn');
     }
   }
 
@@ -507,29 +631,39 @@ export class UIRenderer {
   }
 
   renderSavedMatches(matches, onLoadMatch) {
-    if (!matches || matches.length === 0) {
-      this.el.savedMatchesList.innerHTML = `<p class="muted-empty">${escapeHtml(t('lobby.noSaved'))}</p>`;
-      return;
+    const count = Array.isArray(matches) ? matches.length : 0;
+    if (this.el.titleSavedBadge) {
+      this.el.titleSavedBadge.textContent = String(count);
+      this.el.titleSavedBadge.classList.toggle('hidden', count === 0);
     }
 
-    this.el.savedMatchesList.innerHTML = matches
-      .map(
-        (m) => `
-        <div class="saved-match-item">
-          <div class="saved-match-meta">
-            <strong>${escapeHtml(m.match_name)}</strong>
-            <span>${escapeHtml(t('hud.code'))} <code>${escapeHtml(m.match_code)}</code> &bull; ${escapeHtml(t('lobby.turnLabel', { n: m.turn_number }))} &bull; ${escapeHtml(m.status)}</span>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm btn-resume-match" data-code="${escapeHtml(m.match_code)}">
-            ${escapeHtml(t('lobby.resumeBtn'))}
-          </button>
-        </div>
-      `
-      )
-      .join('');
+    const html = !matches || matches.length === 0
+      ? `<p class="muted-empty">${escapeHtml(t('lobby.noSaved'))}</p>`
+      : matches
+          .map(
+            (m) => `
+            <div class="saved-match-item">
+              <div class="saved-match-meta">
+                <strong>${escapeHtml(m.match_name)}</strong>
+                <span>${escapeHtml(t('hud.code'))} <code>${escapeHtml(m.match_code)}</code> &bull; ${escapeHtml(t('lobby.turnLabel', { n: m.turn_number }))} &bull; ${escapeHtml(m.status)}</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm btn-resume-match" data-code="${escapeHtml(m.match_code)}">
+                ${escapeHtml(t('lobby.resumeBtn'))}
+              </button>
+            </div>
+          `
+          )
+          .join('');
 
-    this.el.savedMatchesList.querySelectorAll('.btn-resume-match').forEach((btn) => {
-      btn.addEventListener('click', () => onLoadMatch(btn.dataset.code));
+    [this.el.savedMatchesList, this.el.titleSavedMatchesList].forEach((container) => {
+      if (!container) return;
+      container.innerHTML = html;
+      container.querySelectorAll('.btn-resume-match').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.el.savedMatchesModal?.classList.add('hidden');
+          onLoadMatch(btn.dataset.code);
+        });
+      });
     });
   }
 
