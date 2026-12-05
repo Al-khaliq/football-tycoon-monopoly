@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=16" />
-  <link rel="stylesheet" href="css/board-grid.css?v=16" />
-  <link rel="stylesheet" href="css/animations.css?v=16" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=16" />
-  <link rel="stylesheet" href="css/minigames.css?v=16" />
+  <link rel="stylesheet" href="css/theme.css?v=17" />
+  <link rel="stylesheet" href="css/board-grid.css?v=17" />
+  <link rel="stylesheet" href="css/animations.css?v=17" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=17" />
+  <link rel="stylesheet" href="css/minigames.css?v=17" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -142,6 +142,16 @@
                 <option value="1200" data-i18n="lobby.budget1200">&euro;1,200M (Anggaran Ketat FFP)</option>
                 <option value="1500" selected data-i18n="lobby.budget1500">&euro;1,500M (Klasik Resmi)</option>
                 <option value="2000" data-i18n="lobby.budget2000">&euro;2,000M (Sultan Tycoon)</option>
+              </select>
+            </label>
+
+            <label class="field-group">
+              <span class="field-label" data-i18n="lobby.roundLimitLabel">Batas Ronde</span>
+              <select id="selectRoundLimit" class="select-input">
+                <option value="20" data-i18n="lobby.roundLimit20">20 Ronde (Cepat / Blitz)</option>
+                <option value="25" selected data-i18n="lobby.roundLimit25">25 Ronde (Standar)</option>
+                <option value="35" data-i18n="lobby.roundLimit35">35 Ronde (Panjang)</option>
+                <option value="0" data-i18n="lobby.roundLimitUnlimited">Tanpa Batas (Eliminasi / Target &euro;5,000M)</option>
               </select>
             </label>
 
@@ -437,10 +447,10 @@
       </div>
     </div>
 
-    <!-- MODAL: VICTORY TROPHY CEREMONY -->
-    <div id="victoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="modal-dialog modal-md">
-        <div id="victoryModalBody"></div>
+    <!-- MODAL: FULL-TIME POST-MATCH SUMMARY (#post-match-modal) -->
+    <div id="post-match-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="postMatchTitle">
+      <div class="modal-dialog modal-lg post-match-dialog">
+        <div id="postMatchModalBody"></div>
       </div>
     </div>
 
@@ -617,9 +627,10 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=16"></script>
+  <script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>
+
 
 
 

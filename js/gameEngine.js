@@ -24,6 +24,7 @@ import { soundFX } from './soundFX.js';
 const PASS_GO_BONUS = 200;
 const JAIL_BAIL_COST = 50;
 const JACKPOT_SEED = 100;
+const TARGET_WEALTH_GOAL = 5000;
 export const FEDERATION_LOAN_PRINCIPAL = 500;
 export const FEDERATION_LOAN_INSTALLMENT = 120;
 export const FEDERATION_LOAN_LAPS = 5;
@@ -83,6 +84,20 @@ export class FootballMonopolyEngine {
 
   _notifyUpdate() {
     this._emit('onStateChange', this.state);
+  }
+
+  _emitCashDelta(player, amount) {
+    const delta = Math.round(Number(amount) || 0);
+    if (!player || delta === 0) return;
+    this._emit('onCashDelta', { playerId: player.id, amount: delta });
+  }
+
+  _syncHighestClubOwned(player, tile) {
+    if (!player || !tile) return;
+    const price = Number(tile.purchase_price || 0);
+    if (price > (player.stats?.highestClubOwned || 0)) {
+      player.stats.highestClubOwned = price;
+    }
   }
 
   _aiState() {
@@ -158,6 +173,9 @@ export class FootballMonopolyEngine {
         rentCollected: 0,
         rentPaid: 0,
         penaltiesWon: 0,
+        penaltyGoals: 0,
+        gachaOpened: 0,
+        highestClubOwned: 0,
       },
     }));
 
@@ -177,6 +195,7 @@ export class FootballMonopolyEngine {
       jackpotPot: settings.jackpotEnabled ? JACKPOT_SEED : 0,
       settings: {
         startingCash: Number(settings.startingCash || 1500),
+        roundLimit: settings.roundLimit !== undefined ? Number(settings.roundLimit) : 25,
         jackpotEnabled: Boolean(settings.jackpotEnabled),
         penaltyEnabled: Boolean(settings.penaltyEnabled),
         passCurtainEnabled: Boolean(settings.passCurtainEnabled),
@@ -229,7 +248,15 @@ export class FootballMonopolyEngine {
       loanLapsRemaining: Number(p.loanLapsRemaining ?? 0),
       bankrupt: Boolean(p.bankrupt),
       doublesCount: Number(p.doublesCount ?? 0),
-      stats: p.stats || { clubsBought: 0, rentCollected: 0, rentPaid: 0, penaltiesWon: 0 },
+      stats: {
+        clubsBought: Number(p.stats?.clubsBought || 0),
+        rentCollected: Number(p.stats?.rentCollected || 0),
+        rentPaid: Number(p.stats?.rentPaid || 0),
+        penaltiesWon: Number(p.stats?.penaltiesWon || 0),
+        penaltyGoals: Number(p.stats?.penaltyGoals ?? p.stats?.penaltiesWon ?? 0),
+        gachaOpened: Number(p.stats?.gachaOpened || 0),
+        highestClubOwned: Number(p.stats?.highestClubOwned || 0),
+      },
     }));
 
     const settings = savedMatch.settings || {};
@@ -246,6 +273,7 @@ export class FootballMonopolyEngine {
       jackpotPot: Number(settings.jackpotPot ?? (settings.jackpotEnabled !== false ? JACKPOT_SEED : 0)),
       settings: {
         startingCash: Number(settings.startingCash || 1500),
+        roundLimit: settings.roundLimit !== undefined ? Number(settings.roundLimit) : 0,
         jackpotEnabled: settings.jackpotEnabled !== false,
         penaltyEnabled: settings.penaltyEnabled !== false,
         passCurtainEnabled: settings.passCurtainEnabled !== false,
@@ -285,17 +313,115 @@ export class FootballMonopolyEngine {
       .sort((a, b) => a - b);
   }
 
-  calculateNetWorth(player) {
-    if (!this.state || !player || player.bankrupt) return 0;
-    let total = player.cash;
+  getNetWorthBreakdown(player) {
+    if (!this.state || !player || player.bankrupt) {
+      return { cash: 0, propertyValue: 0, upgradeValue: 0, clubValue: 0, loanDebt: 0, netWorth: 0 };
+    }
+    let clubValue = 0;
+    let upgradeValue = 0;
     for (const pos of this.getOwnedPositions(player.id)) {
       const tile = this.tiles[pos];
       const asset = this.state.boardState[pos];
       if (!tile || !asset) continue;
-      total += asset.mortgaged ? tile.mortgage_value : tile.purchase_price;
-      total += (asset.upgrades || 0) * Math.round(tile.upgrade_cost * 0.5);
+      clubValue += asset.mortgaged ? tile.mortgage_value : tile.purchase_price;
+      upgradeValue += (asset.upgrades || 0) * (tile.upgrade_cost || 0);
     }
-    return total;
+    const propertyValue = clubValue + upgradeValue;
+    const loanDebt = (player.loanLapsRemaining || 0) * FEDERATION_LOAN_INSTALLMENT;
+    const netWorth = player.cash + propertyValue - loanDebt;
+    return {
+      cash: player.cash,
+      clubValue,
+      upgradeValue,
+      propertyValue,
+      loanDebt,
+      netWorth,
+    };
+  }
+
+  calculateNetWorth(player) {
+    return this.getNetWorthBreakdown(player).netWorth;
+  }
+
+  getRankedStandings() {
+    if (!this.state) return [];
+    return this.state.players
+      .map((player) => {
+        const bd = this.getNetWorthBreakdown(player);
+        const clubsOwned = this.getOwnedPositions(player.id).length;
+        return {
+          player,
+          clubsOwned,
+          ...bd,
+        };
+      })
+      .sort((a, b) => {
+        if (a.player.bankrupt !== b.player.bankrupt) {
+          return a.player.bankrupt ? 1 : -1;
+        }
+        if (b.netWorth !== a.netWorth) return b.netWorth - a.netWorth;
+        if (b.cash !== a.cash) return b.cash - a.cash;
+        if (b.clubsOwned !== a.clubsOwned) return b.clubsOwned - a.clubsOwned;
+        return a.player.id - b.player.id;
+      });
+  }
+
+  getMatchHighlights() {
+    if (!this.state) {
+      return { propertyKing: null, penaltyKing: null, topCollector: null };
+    }
+
+    let propertyKing = null;
+    for (const tile of this.tiles) {
+      const asset = this.state.boardState[tile.position];
+      if (!asset || asset.ownerId === null || asset.mortgaged) continue;
+      const owner = this.state.players[asset.ownerId];
+      if (!owner || owner.bankrupt) continue;
+      const rentMeta = this.getTileDisplayRent(tile, asset);
+      const rentValue = rentMeta?.kind === 'fixed'
+        ? rentMeta.amount
+        : rentMeta?.kind === 'multiplier'
+          ? rentMeta.multiplier * 7
+          : 0;
+      if (!propertyKing || rentValue > propertyKing.rent) {
+        propertyKing = {
+          tilePos: tile.position,
+          clubName: getLocalizedTile(tile).short_name,
+          rent: rentValue,
+          ownerName: owner.name,
+          ownerColor: owner.color,
+        };
+      }
+    }
+
+    let penaltyKing = null;
+    let topCollector = null;
+    for (const p of this.state.players) {
+      const goals = Number(p.stats?.penaltyGoals ?? p.stats?.penaltiesWon ?? 0);
+      if (!penaltyKing || goals > penaltyKing.goals) {
+        penaltyKing = {
+          playerId: p.id,
+          name: p.name,
+          color: p.color,
+          goals,
+        };
+      }
+      const clubs = this.getOwnedPositions(p.id).length;
+      const packs = Number(p.stats?.gachaOpened || 0);
+      const score = clubs + packs;
+      if (!topCollector || score > topCollector.score) {
+        topCollector = {
+          playerId: p.id,
+          name: p.name,
+          color: p.color,
+          clubs,
+          packs,
+          score,
+        };
+      }
+    }
+
+    return { propertyKing, penaltyKing, topCollector };
   }
 
   hasFullGroup(playerId, leagueGroup) {
@@ -432,6 +558,7 @@ export class FootballMonopolyEngine {
 
     player.cash -= cost;
     asset.upgrades = (asset.upgrades || 0) + 1;
+    this._emitCashDelta(player, -cost);
 
     soundFX.playCashRegister();
     if (asset.upgrades === 5) {
@@ -462,6 +589,7 @@ export class FootballMonopolyEngine {
     const refund = Math.floor(tile.upgrade_cost * 0.5);
     asset.upgrades -= 1;
     player.cash += refund;
+    this._emitCashDelta(player, refund);
     soundFX.playCashRegister();
     this._log('', 'normal', 'log.downgraded', {
       name: player.name,
@@ -484,6 +612,7 @@ export class FootballMonopolyEngine {
     const tile = this.tiles[pos];
     this.state.boardState[pos].mortgaged = true;
     player.cash += tile.mortgage_value;
+    this._emitCashDelta(player, tile.mortgage_value);
     soundFX.playCashRegister();
     this._log('', 'alert', 'log.mortgaged', {
       name: player.name,
@@ -506,6 +635,7 @@ export class FootballMonopolyEngine {
     const tile = this.tiles[pos];
     player.cash -= check.cost;
     this.state.boardState[pos].mortgaged = false;
+    this._emitCashDelta(player, -check.cost);
     soundFX.playCashRegister();
     this._log('', 'deal', 'log.unmortgaged', {
       name: player.name,
@@ -529,10 +659,13 @@ export class FootballMonopolyEngine {
 
     player.cash -= cfg.price;
     player.scoutPackUsedThisTurn = true;
+    player.stats.gachaOpened += 1;
+    this._emitCashDelta(player, -cfg.price);
     const rarity = forcedRarity || rollScoutPackRarity(tier);
 
     if (rarity === 'common') {
       player.cash += 40;
+      this._emitCashDelta(player, 40);
     } else if (rarity === 'rare') {
       player.buffCards.push('upgrade_discount');
     } else if (rarity === 'epic') {
@@ -545,6 +678,7 @@ export class FootballMonopolyEngine {
     } else if (rarity === 'legendary') {
       player.buffCards.push('rent_shield');
       player.cash += 300;
+      this._emitCashDelta(player, 300);
     }
 
     this._log('', 'deal', 'log.scoutPack', {
@@ -588,6 +722,7 @@ export class FootballMonopolyEngine {
       return false;
     }
     player.cash -= JAIL_BAIL_COST;
+    this._emitCashDelta(player, -JAIL_BAIL_COST);
     if (this.state.settings.jackpotEnabled) {
       this.state.jackpotPot += JAIL_BAIL_COST;
     }
@@ -634,7 +769,9 @@ export class FootballMonopolyEngine {
           const p = this.state.players[row.playerId];
           if (!p || p.bankrupt) continue;
           if (row.won) {
-            p.cash += row.payout - row.stake;
+            const netWin = row.payout - row.stake;
+            p.cash += netWin;
+            this._emitCashDelta(p, netWin);
           } else {
             this._chargePlayer(p, row.stake, null, 'Big Match Bet');
           }
@@ -795,6 +932,7 @@ export class FootballMonopolyEngine {
 
       if (dir > 0 && next === 0) {
         player.cash += PASS_GO_BONUS;
+        this._emitCashDelta(player, PASS_GO_BONUS);
         soundFX.playCashRegister();
         this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
         this._log('', 'deal', 'log.passGo', { name: player.name, amt: PASS_GO_BONUS });
@@ -846,6 +984,7 @@ export class FootballMonopolyEngine {
     player.loanTaken = true;
     player.loanLapsRemaining = FEDERATION_LOAN_LAPS;
     player.cash += FEDERATION_LOAN_PRINCIPAL;
+    this._emitCashDelta(player, FEDERATION_LOAN_PRINCIPAL);
     soundFX.playCashRegister();
     this._emit('onSpeechBubble', { playerId: player.id, key: 'bubble.boss' });
     this._log('', 'deal', 'log.loanBorrowed', {
@@ -878,6 +1017,7 @@ export class FootballMonopolyEngine {
 
     player.cash -= totalOwed;
     player.loanLapsRemaining = 0;
+    this._emitCashDelta(player, -totalOwed);
     soundFX.playCashRegister();
     this._log('', 'deal', 'log.loanCleared', { name: player.name, amt: totalOwed });
     this._notifyUpdate();
@@ -889,8 +1029,21 @@ export class FootballMonopolyEngine {
     if (!this.state || this.state.status === 'finished') return false;
     const remaining = this.getActivePlayers();
     if (remaining.length === 1 && (remaining[0].loanLapsRemaining || 0) <= 0) {
-      this._finishMatch(remaining[0], 'Last Tycoon Standing');
+      this._finishMatch(remaining[0], t('victory.reasonLastStanding'));
       return true;
+    }
+    return this._checkTargetWealthVictory();
+  }
+
+  _checkTargetWealthVictory() {
+    if (!this.state || this.state.status === 'finished') return false;
+    const roundLimit = Number(this.state.settings?.roundLimit || 0);
+    if (roundLimit !== 0) return false;
+    for (const p of this.getActivePlayers()) {
+      if ((p.loanLapsRemaining || 0) <= 0 && this.calculateNetWorth(p) >= TARGET_WEALTH_GOAL) {
+        this._finishMatch(p, t('victory.reasonTargetWealth'));
+        return true;
+      }
     }
     return false;
   }
@@ -939,6 +1092,8 @@ export class FootballMonopolyEngine {
 
     if (res.delta > 0) {
       player.cash += res.delta;
+      player.stats.penaltyGoals += 1;
+      this._emitCashDelta(player, res.delta);
       if (res.zone === 'gold') {
         this.state.jackpotPot = this.state.settings.jackpotEnabled ? JACKPOT_SEED : 0;
       } else if (res.zone === 'green') {
@@ -1019,6 +1174,7 @@ export class FootballMonopolyEngine {
         } else if (this.state.settings.jackpotEnabled && this.state.jackpotPot > 0) {
           const pot = this.state.jackpotPot;
           player.cash += pot;
+          this._emitCashDelta(player, pot);
           this.state.jackpotPot = JACKPOT_SEED;
           soundFX.playCrowdCheer();
           this._log('', 'deal', 'log.claimedPot', { name: player.name, amt: pot });
@@ -1110,6 +1266,9 @@ export class FootballMonopolyEngine {
                 });
                 if (sd?.challenged) {
                   finalRent = sd.amountOwed;
+                  if (sd.scored) {
+                    player.stats.penaltyGoals += 1;
+                  }
                   this._log(
                     '',
                     sd.scored ? 'deal' : 'alert',
@@ -1129,6 +1288,9 @@ export class FootballMonopolyEngine {
                 const keeperDir = dirs[Math.floor(Math.random() * dirs.length)];
                 const scored = shotDir !== keeperDir;
                 finalRent = scored ? 0 : Math.round(rent * 1.5);
+                if (scored) {
+                  player.stats.penaltyGoals += 1;
+                }
                 this._log(
                   '',
                   scored ? 'deal' : 'alert',
@@ -1177,6 +1339,7 @@ export class FootballMonopolyEngine {
 
   async _afterLandingResolved(player, bonusTurnEligible) {
     if (!this.state || this.state.status === 'finished' || player.bankrupt) return;
+    if (this._checkTargetWealthVictory()) return;
 
     if (bonusTurnEligible && !player.jailed) {
       this.state.phase = 'awaiting_roll';
@@ -1308,6 +1471,8 @@ export class FootballMonopolyEngine {
     if (player.cash < price) return false;
     player.cash -= price;
     player.stats.clubsBought += 1;
+    this._syncHighestClubOwned(player, tile);
+    this._emitCashDelta(player, -price);
     this.state.boardState[tile.position].ownerId = player.id;
     soundFX.playCashRegister();
     const isDerby = tile.tile_type === 'club' && this.isDerbyActive(player.id, tile.league_group);
@@ -1404,6 +1569,7 @@ export class FootballMonopolyEngine {
     switch (card.action_type) {
       case 'collect':
         player.cash += card.action_value;
+        this._emitCashDelta(player, card.action_value);
         soundFX.playCashRegister();
         break;
 
@@ -1438,6 +1604,7 @@ export class FootballMonopolyEngine {
           if (!moved) return;
         } else if (target === 0) {
           player.cash += PASS_GO_BONUS;
+          this._emitCashDelta(player, PASS_GO_BONUS);
           soundFX.playCashRegister();
         }
         if (target !== 0 && target !== 10) {
@@ -1495,7 +1662,9 @@ export class FootballMonopolyEngine {
         if (this.state.settings.penaltyEnabled) {
           await this._triggerPenaltyShootout(player, card.action_value || 150, locCard.title);
         } else {
-          player.cash += Math.round((card.action_value || 150) * 0.5);
+          const half = Math.round((card.action_value || 150) * 0.5);
+          player.cash += half;
+          this._emitCashDelta(player, half);
           soundFX.playCashRegister();
         }
         break;
@@ -1517,6 +1686,8 @@ export class FootballMonopolyEngine {
       if (scored) {
         player.cash += prizeAmount;
         player.stats.penaltiesWon += 1;
+        player.stats.penaltyGoals += 1;
+        this._emitCashDelta(player, prizeAmount);
         soundFX.playPenaltyOutcome(true);
         this._log('', 'deal', 'log.penaltyGoal', { name: player.name, amt: prizeAmount });
       } else {
@@ -1533,6 +1704,8 @@ export class FootballMonopolyEngine {
     if (result?.scored) {
       player.cash += prizeAmount;
       player.stats.penaltiesWon += 1;
+      player.stats.penaltyGoals += 1;
+      this._emitCashDelta(player, prizeAmount);
       this._log('', 'deal', 'log.penaltyGoal', { name: player.name, amt: prizeAmount });
     } else {
       this._log('', 'var', 'log.penaltySaved', { name: player.name });
@@ -1545,6 +1718,7 @@ export class FootballMonopolyEngine {
 
     payer.cash -= amount;
     payer.stats.rentPaid += amount;
+    this._emitCashDelta(payer, -amount);
 
     if (payer.cash < 0) {
       this._autoLiquidate(payer);
@@ -1554,6 +1728,7 @@ export class FootballMonopolyEngine {
       if (creditorId !== null && this.state.players[creditorId]) {
         this.state.players[creditorId].cash += amount;
         this.state.players[creditorId].stats.rentCollected += amount;
+        this._emitCashDelta(this.state.players[creditorId], amount);
         soundFX.playCashRegister();
       }
       this._notifyUpdate();
@@ -1564,6 +1739,7 @@ export class FootballMonopolyEngine {
     if (creditorId !== null && this.state.players[creditorId] && availablePayout > 0) {
       this.state.players[creditorId].cash += availablePayout;
       this.state.players[creditorId].stats.rentCollected += availablePayout;
+      this._emitCashDelta(this.state.players[creditorId], availablePayout);
     }
 
     this._declareBankruptcy(payer, creditorId, reason);
@@ -1605,6 +1781,7 @@ export class FootballMonopolyEngine {
       asset.marqueeSigned = false;
       if (creditorId !== null && this.state.players[creditorId] && !this.state.players[creditorId].bankrupt) {
         asset.ownerId = creditorId;
+        this._syncHighestClubOwned(this.state.players[creditorId], this.tiles[pos]);
       } else {
         asset.ownerId = null;
         asset.mortgaged = false;
@@ -1631,7 +1808,7 @@ export class FootballMonopolyEngine {
           this.endTurn();
         }
       } else {
-        this._finishMatch(remaining[0], 'Last Tycoon Standing');
+        this._finishMatch(remaining[0], t('victory.reasonLastStanding'));
       }
     } else if (remaining.length === 0) {
       this.state.status = 'finished';
@@ -1664,7 +1841,19 @@ export class FootballMonopolyEngine {
       totalWealth: this.calculateNetWorth(winner),
       clubsOwned: this.getOwnedPositions(winner.id).length,
       turnsPlayed: this.state.turnNumber,
+      roundLimit: Number(this.state.settings?.roundLimit || 0),
       matchCode: this.state.matchCode,
+      matchName: this.state.matchName,
+      standings: this.getRankedStandings(),
+      highlights: this.getMatchHighlights(),
+      playerConfigs: this.state.players.map((p) => ({
+        name: p.name,
+        type: p.type,
+        difficulty: p.difficulty,
+        token: p.token,
+        color: p.color,
+      })),
+      settings: { ...this.state.settings },
     });
   }
 
@@ -1697,14 +1886,20 @@ export class FootballMonopolyEngine {
       }
     }
 
-    from.cash = from.cash - offer.offerCash + offer.requestCash;
-    to.cash = to.cash + offer.offerCash - offer.requestCash;
+    const fromDelta = offer.requestCash - offer.offerCash;
+    const toDelta = offer.offerCash - offer.requestCash;
+    from.cash += fromDelta;
+    to.cash += toDelta;
+    this._emitCashDelta(from, fromDelta);
+    this._emitCashDelta(to, toDelta);
 
     for (const pos of offer.offerPositions) {
       this.state.boardState[pos].ownerId = to.id;
+      this._syncHighestClubOwned(to, this.tiles[pos]);
     }
     for (const pos of offer.requestPositions) {
       this.state.boardState[pos].ownerId = from.id;
+      this._syncHighestClubOwned(from, this.tiles[pos]);
     }
 
     soundFX.playCashRegister();
@@ -1736,7 +1931,18 @@ export class FootballMonopolyEngine {
       }
     }
 
+    if (this._checkTargetWealthVictory()) return;
+
     if (nextIdx <= this.state.currentTurn) {
+      const roundLimit = Number(this.state.settings?.roundLimit || 0);
+      if (roundLimit > 0 && this.state.turnNumber >= roundLimit) {
+        const ranked = this.getRankedStandings();
+        const topWinner = ranked[0]?.player;
+        if (topWinner) {
+          this._finishMatch(topWinner, t('victory.reasonRoundLimit', { rounds: roundLimit }));
+          return;
+        }
+      }
       this.state.turnNumber += 1;
     }
 

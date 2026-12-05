@@ -57,28 +57,6 @@ export function getManagerInitials(name) {
   return words[0].slice(0, 2).toUpperCase();
 }
 
-export function getCardSentiment(card) {
-  if (!card) return 'neutral';
-  switch (card.action_type) {
-    case 'collect':
-    case 'get_out_of_jail':
-    case 'collect_from_all':
-    case 'penalty_shootout':
-      return 'positive';
-    case 'pay':
-    case 'go_to_jail':
-    case 'pay_all':
-    case 'pay_per_upgrade':
-      return 'negative';
-    case 'move_rel':
-      return card.action_value >= 0 ? 'positive' : 'negative';
-    case 'move_to':
-      return card.target_position === 0 ? 'positive' : 'neutral';
-    default:
-      return 'neutral';
-  }
-}
-
 export function renderTokenSvg(tokenId, size = 16, jerseyColor = '#2563EB') {
   return renderChibiPawnSvg(tokenId, jerseyColor, size);
 }
@@ -142,7 +120,7 @@ export class UIRenderer {
       hudHeaderCash: document.getElementById('hudHeaderCash'),
       hudHeaderCoinIcon: document.getElementById('hudHeaderCoinIcon'),
       hudHeaderBoltIcon: document.getElementById('hudHeaderBoltIcon'),
-      newsTickerTrack: document.getElementById('newsTickerTrack'),
+      playersDockCard: document.querySelector('.players-dock-card'),
       playersPanel: document.getElementById('playersPanel'),
       gameOptionsModal: document.getElementById('game-options-modal'),
       activeTurnPill: document.getElementById('activeTurnPill'),
@@ -162,11 +140,7 @@ export class UIRenderer {
       centerTimerValue: document.getElementById('centerTimerValue'),
       btnToggleTurnTimer: document.getElementById('btnToggleTurnTimer'),
       boardStage: document.getElementById('boardStage'),
-      btnToggleCamera: document.getElementById('btnToggleCamera'),
-      cameraModeLabel: document.getElementById('cameraModeLabel'),
       monopolyBoard: document.getElementById('monopolyBoard'),
-      deckCommunity: document.getElementById('deckCommunity'),
-      deckChance: document.getElementById('deckChance'),
       jackpotAmount: document.getElementById('jackpotAmount'),
       diceUnit1: document.getElementById('diceUnit1'),
       diceUnit2: document.getElementById('diceUnit2'),
@@ -175,9 +149,6 @@ export class UIRenderer {
       diceResultBadge: document.getElementById('diceResultBadge'),
       centerPromptText: document.getElementById('centerPromptText'),
       centerDecisionButtons: document.getElementById('centerDecisionButtons'),
-      tileInspector: document.getElementById('tileInspector'),
-      liveCommentaryOneLine: document.getElementById('liveCommentaryOneLine'),
-      matchHistoryModal: document.getElementById('matchHistoryModal'),
       matchLogFeed: document.getElementById('matchLogFeed'),
       boardCenter: document.querySelector('.board-center'),
       centerCommentaryBox: document.getElementById('centerCommentaryBox'),
@@ -200,15 +171,14 @@ export class UIRenderer {
       leaderboardModal: document.getElementById('leaderboardModal'),
       leaderboardModalBody: document.getElementById('leaderboardModalBody'),
       hofSourceBadge: document.getElementById('hofSourceBadge'),
-      victoryModal: document.getElementById('victoryModal'),
-      victoryModalBody: document.getElementById('victoryModalBody'),
+      postMatchModal: document.getElementById('post-match-modal'),
+      postMatchModalBody: document.getElementById('postMatchModalBody'),
       toastContainer: document.getElementById('toastContainer'),
       btnToggleSound: document.getElementById('btnToggleSound'),
       confettiCanvas: document.getElementById('confettiCanvas'),
     };
     this.tileElements = new Map();
-    this.lastPlayerCash = new Map();
-    this._activeCashDeltas = new Map();
+    this._pendingCashDeltas = [];
     this._activeSpeechBubbles = new Map();
     this._confettiRaf = null;
     this.guideSlideIndex = 0;
@@ -277,9 +247,6 @@ export class UIRenderer {
     if (this.el.hudBrandLogo) {
       this.el.hudBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
     }
-    if (this.el.centerBrandLogo) {
-      this.el.centerBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
-    }
   }
 
   renderLangToggles() {
@@ -311,9 +278,36 @@ export class UIRenderer {
   }
 
   resetCashTracker() {
-    this.lastPlayerCash.clear();
-    this._activeCashDeltas.clear();
+    this._pendingCashDeltas = [];
     this._activeSpeechBubbles.clear();
+    this.el.playersDockCard?.querySelectorAll('.cash-delta-float').forEach((n) => n.remove());
+  }
+
+  showCashDelta(playerId, amount) {
+    const delta = Math.round(Number(amount) || 0);
+    if (!delta) return;
+
+    const dock = this.el.playersDockCard;
+    const card = this.el.playersPanel?.querySelector(`.player-card[data-player-id="${playerId}"]`);
+    if (!dock || !card) {
+      this._pendingCashDeltas.push({ playerId, amount: delta });
+      return;
+    }
+
+    const dockRect = dock.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    if (dockRect.width === 0 || cardRect.width === 0) {
+      return;
+    }
+
+    const existingCount = dock.querySelectorAll('.cash-delta-float').length;
+    const badge = document.createElement('span');
+    badge.className = `cash-delta-float ${delta > 0 ? 'cash-delta-float--pos' : 'cash-delta-float--neg'}`;
+    badge.textContent = `${delta > 0 ? '+' : '-'}€${Math.abs(delta)}M`;
+    badge.style.top = `${Math.round(cardRect.top - dockRect.top - 6 - Math.min(2, existingCount) * 18)}px`;
+    badge.style.right = `${Math.max(8, Math.round(dockRect.right - cardRect.right + 10))}px`;
+    dock.appendChild(badge);
+    setTimeout(() => badge.remove(), 1320);
   }
 
   triggerSpeechBubble(playerId, bubbleKey) {
@@ -484,22 +478,6 @@ export class UIRenderer {
     this.el.btnToggleSound.innerHTML = renderGlossyIconSvg(enabled ? 'soundOn' : 'soundOff', 18);
     this.el.btnToggleSound.title = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
     this.el.btnToggleSound.classList.toggle('is-muted', !enabled);
-  }
-
-  setCameraMode(mode) {
-    const is25d = mode !== '2d';
-    if (this.el.boardStage) {
-      this.el.boardStage.classList.toggle('is-25d', is25d);
-      this.el.boardStage.classList.toggle('is-2d', !is25d);
-      this.el.boardStage.classList.toggle('is-follow', mode === 'follow');
-    }
-    document.querySelectorAll('.camera-pov-btn[data-pov]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.pov === mode);
-    });
-  }
-
-  openMatchHistoryModal() {
-    this.el.matchHistoryModal?.classList.remove('hidden');
   }
 
   showToast(message, kind = 'info') {
@@ -884,35 +862,16 @@ export class UIRenderer {
     this.el.jackpotAmount.textContent = state.settings.jackpotEnabled ? `€${state.jackpotPot}M` : t('center.off');
     this.el.activeTurnPill.textContent = `${t('hud.turn')} ${state.turnNumber}`;
     if (this.el.centerRoundLabel) {
-      this.el.centerRoundLabel.textContent = t('center.roundLabel', { n: state.turnNumber });
-    }
-
-    // Localized Breaking News Ticker (when mounted)
-    if (this.el.newsTickerTrack) {
-      const headlines = state.gameLog.slice(0, 5).map((g) => formatLogEntry(g, engine.tiles)).join('  ★  ');
-      const tickerText = headlines
-        ? `${t('hud.breaking')} ${headlines}`
-        : t('hud.tickerWelcome');
-      if (this.el.newsTickerTrack.textContent !== tickerText) {
-        this.el.newsTickerTrack.textContent = tickerText;
-      }
+      const roundLimit = Number(state.settings?.roundLimit || 0);
+      this.el.centerRoundLabel.textContent = roundLimit > 0
+        ? t('center.roundLimitLabel', { n: state.turnNumber, max: roundLimit })
+        : t('center.roundLabel', { n: state.turnNumber });
     }
 
     this.el.phaseBadge.textContent = t(`phase.${state.phase}`);
 
-    // Detect cash deltas & render Players Sidebar
+    // Render Players Sidebar Cards with Buffs & Loan Installment Pills
     const nowMs = Date.now();
-    for (const p of state.players) {
-      if (this.lastPlayerCash.has(p.id)) {
-        const prev = this.lastPlayerCash.get(p.id);
-        const delta = p.cash - prev;
-        if (delta !== 0) {
-          this._activeCashDeltas.set(p.id, { amount: delta, expiresAt: nowMs + 1350 });
-        }
-      }
-      this.lastPlayerCash.set(p.id, p.cash);
-    }
-
     this.el.playersPanel.innerHTML = state.players
       .map((p, idx) => {
         const ownedCount = engine.getOwnedPositions(p.id).length;
@@ -922,19 +881,29 @@ export class UIRenderer {
         const roleClass = p.type === 'bot' && p.difficulty === 'Agak Jago' ? 'bot-smart' : '';
         const tierClass = `player-tier-${idx % 4}`;
 
-        const activeDelta = this._activeCashDeltas.get(p.id);
-        let floatHtml = '';
-        if (activeDelta && activeDelta.expiresAt > nowMs) {
-          const sign = activeDelta.amount > 0 ? '+' : '-';
-          const cls = activeDelta.amount > 0 ? 'cash-delta-float--pos' : 'cash-delta-float--neg';
-          floatHtml = `<span class="cash-delta-float ${cls}">${sign}€${Math.abs(activeDelta.amount)}M</span>`;
-        } else if (activeDelta) {
-          this._activeCashDeltas.delete(p.id);
+        const buffPillsHtml = [];
+        if (Array.isArray(p.buffCards)) {
+          for (const b of p.buffCards) {
+            const cls = b === 'rent_shield' ? 'buff-pill--shield' : b === 'upgrade_discount' ? 'buff-pill--discount' : '';
+            const tipKey = b === 'rent_shield'
+              ? 'buff.rent_shield_tip'
+              : b === 'upgrade_discount'
+                ? 'buff.upgrade_discount_tip'
+                : 'buff.marquee_boost_tip';
+            buffPillsHtml.push(
+              `<span class="buff-pill ${cls}" title="${escapeHtml(t(tipKey))}">${escapeHtml(t(`buff.${b}`))}</span>`
+            );
+          }
+        }
+        if (p.loanLapsRemaining > 0) {
+          const debtTotal = p.loanLapsRemaining * 120;
+          buffPillsHtml.push(
+            `<span class="buff-pill buff-pill--loan" title="${escapeHtml(t('loan.sidebarBadgeTip', { left: p.loanLapsRemaining, debt: debtTotal }))}">${escapeHtml(t('loan.sidebarBadge', { left: p.loanLapsRemaining }))}</span>`
+          );
         }
 
         return `
           <div class="player-card ${tierClass} ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-player-id="${p.id}">
-            ${floatHtml}
             <div class="player-card-top">
               <div class="player-ident">
                 <span class="player-mini-token" style="background:${p.color}; color:#fff;">
@@ -952,19 +921,19 @@ export class UIRenderer {
             <div class="player-meta-chips">
               <span class="meta-chip">${escapeHtml(t('player.tile', { n: p.position }))}</span>
               ${p.jailed ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.redCard', { n: p.jailTurns }))}</span>` : ''}
-              ${p.loanLapsRemaining > 0 ? `<span class="meta-chip meta-chip--jail">🏦 ${p.loanLapsRemaining}/5</span>` : ''}
               ${p.appealCards > 0 ? `<span class="meta-chip meta-chip--appeal">${renderGlossyIconSvg('shield', 11)} ${escapeHtml(t('player.appeal', { n: p.appealCards }))}</span>` : ''}
               ${p.bankrupt ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.bankrupt'))}</span>` : ''}
             </div>
-            ${Array.isArray(p.buffCards) && p.buffCards.length > 0 ? `
-              <div class="buff-strip">
-                ${p.buffCards.map((b) => `<span class="buff-pill ${b === 'rent_shield' ? 'buff-pill--shield' : b === 'upgrade_discount' ? 'buff-pill--discount' : ''}">${escapeHtml(t(`buff.${b}`))}</span>`).join('')}
-              </div>
-            ` : ''}
+            ${buffPillsHtml.length > 0 ? `<div class="buff-strip">${buffPillsHtml.join('')}</div>` : ''}
           </div>
         `;
       })
       .join('');
+
+    if (this._pendingCashDeltas.length > 0) {
+      const queued = this._pendingCashDeltas.splice(0, this._pendingCashDeltas.length);
+      queued.forEach((item) => this.showCashDelta(item.playerId, item.amount));
+    }
 
     // Portfolio Hover Highlight & Click-to-Inspect Modal on Left Player Cards
     this.el.playersPanel.querySelectorAll('.player-card[data-player-id]').forEach((card) => {
@@ -1133,18 +1102,6 @@ export class UIRenderer {
     }
 
     this._renderCenterPrompt(engine, handlers);
-
-    if (this.el.tileInspector) {
-      const inspectedPos = state.selectedTilePos ?? currentPlayer?.position ?? 0;
-      const inspectedTile = engine.tiles[inspectedPos];
-      this.el.tileInspector.innerHTML = this.renderCertificateHtml(engine, inspectedTile, true);
-      this._bindCertificateButtons(this.el.tileInspector, engine, inspectedTile, handlers);
-    }
-
-    if (this.el.liveCommentaryOneLine) {
-      const latest = state.gameLog[0] ? formatLogEntry(state.gameLog[0], engine.tiles) : t('hud.tickerWelcome');
-      this.el.liveCommentaryOneLine.textContent = latest;
-    }
 
     if (this.el.matchLogFeed) {
       this.el.matchLogFeed.innerHTML = state.gameLog
@@ -1737,20 +1694,8 @@ export class UIRenderer {
       const locCard = getLocalizedCard(card);
       const isCommunity = card.deck === 'community';
       const isVarDeck = card.deck === 'chance';
-      const sentiment = getCardSentiment(card);
-      const isBot = player.type === 'bot';
-
-      // Measure source deck center relative to viewport center for smooth deck-to-center flight
-      const deckEl = isCommunity ? this.el.deckCommunity : this.el.deckChance;
-      let flyX = isCommunity ? -180 : 180;
-      let flyY = 0;
-      if (deckEl) {
-        const rect = deckEl.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          flyX = Math.round(rect.left + rect.width / 2 - window.innerWidth / 2);
-          flyY = Math.round(rect.top + rect.height / 2 - window.innerHeight / 2);
-        }
-      }
+      const flyX = isCommunity ? -180 : 180;
+      const flyY = 0;
 
       const dialog = this.el.eventCardModal.querySelector('.modal-dialog');
       dialog?.classList.add('modal-dialog--3d-card');
@@ -1986,28 +1931,137 @@ export class UIRenderer {
     this.el.leaderboardModal.classList.remove('hidden');
   }
 
-  showVictoryModal(summary, onNewMatch) {
+  showPostMatchModal(summary, { onSaveAndLobby, onRematch } = {}) {
     this.launchGoldConfetti(4200);
-    this.el.victoryModalBody.innerHTML = `
-      <div style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
-        <div class="curtain-token-badge" style="background:${summary.winner.color}; color:#fff;">
-          ${renderTokenSvg(summary.winner.token, 44, summary.winner.color)}
+    const standings = Array.isArray(summary.standings) && summary.standings.length > 0
+      ? summary.standings
+      : [{
+          player: summary.winner,
+          clubsOwned: summary.clubsOwned,
+          cash: summary.winner.cash,
+          propertyValue: Math.max(0, summary.totalWealth - summary.winner.cash),
+          loanDebt: 0,
+          netWorth: summary.totalWealth,
+        }];
+    const highlights = summary.highlights || {};
+    const propKing = highlights.propertyKing;
+    const penKing = highlights.penaltyKing;
+    const collector = highlights.topCollector;
+    const rankLabels = ['1st', '2nd', '3rd', '4th'];
+
+    this.el.postMatchModalBody.innerHTML = `
+      <div class="post-match-wrap">
+        <div class="post-match-header">
+          <h2 id="postMatchTitle">${escapeHtml(t('victory.headerTitle'))}</h2>
+          <span class="status-pill">${escapeHtml(t('victory.subtitle', { reason: summary.winReason, turns: summary.turnsPlayed }))}</span>
         </div>
-        <span class="curtain-kicker">${escapeHtml(t('victory.kicker'))}</span>
-        <h2 style="margin:0; font-family:var(--font-display); font-size:2.1rem;">${escapeHtml(summary.winner.name)}</h2>
-        <p style="margin:0; color:var(--text-secondary);">${escapeHtml(t('victory.subtitle', { reason: summary.winReason, turns: summary.turnsPlayed }))}</p>
-        <div class="certificate-meta-grid" style="width:100%;">
-          <div class="cert-stat"><span>${escapeHtml(t('victory.netWorth'))}</span><strong>€${summary.totalWealth}M</strong></div>
-          <div class="cert-stat"><span>${escapeHtml(t('victory.clubsOwned'))}</span><strong>${summary.clubsOwned}</strong></div>
-          <div class="cert-stat"><span>${escapeHtml(t('victory.penaltiesWon'))}</span><strong>${summary.winner.stats.penaltiesWon}</strong></div>
+
+        <div class="champion-banner" style="--champ-color:${escapeHtml(summary.winner.color)};">
+          <div class="champion-avatar-wrap" style="background:${escapeHtml(summary.winner.color)};">
+            ${renderTokenSvg(summary.winner.token, 46, summary.winner.color)}
+          </div>
+          <div class="champion-info">
+            <span class="curtain-kicker">${escapeHtml(t('victory.kicker'))}</span>
+            <h3>${escapeHtml(summary.winner.name)}</h3>
+            <span class="champion-ribbon" style="background:${escapeHtml(summary.winner.color)};">${escapeHtml(t('victory.clubsOwned'))}: ${summary.clubsOwned}</span>
+          </div>
+          <div class="champion-worth">
+            <span>${escapeHtml(t('victory.netWorth'))}</span>
+            <strong>€${summary.totalWealth}M</strong>
+          </div>
         </div>
-        <button type="button" id="btnVictoryLobby" class="btn btn-primary btn-lg btn-block">${escapeHtml(t('victory.backLobby'))}</button>
+
+        <div class="highlights-grid">
+          <div class="highlight-award-card">
+            <span class="award-title">${escapeHtml(t('victory.awardPropertyKing'))}</span>
+            <strong class="award-value">${escapeHtml(
+              propKing
+                ? t('victory.awardPropertySub', { club: propKing.clubName, rent: propKing.rent, owner: propKing.ownerName })
+                : t('victory.awardNoProperty')
+            )}</strong>
+          </div>
+          <div class="highlight-award-card">
+            <span class="award-title">${escapeHtml(t('victory.awardPenaltyKing'))}</span>
+            <strong class="award-value">${escapeHtml(
+              penKing
+                ? t('victory.awardPenaltySub', { name: penKing.name, goals: penKing.goals })
+                : '—'
+            )}</strong>
+          </div>
+          <div class="highlight-award-card">
+            <span class="award-title">${escapeHtml(t('victory.awardCollector'))}</span>
+            <strong class="award-value">${escapeHtml(
+              collector
+                ? t('victory.awardCollectorSub', { name: collector.name, clubs: collector.clubs, packs: collector.packs })
+                : '—'
+            )}</strong>
+          </div>
+        </div>
+
+        <div class="standings-section">
+          <h4>${escapeHtml(t('victory.tableTitle'))}</h4>
+          <div class="standings-table-scroll">
+            <table class="leaderboard-table standings-table">
+              <thead>
+                <tr>
+                  <th>${escapeHtml(t('victory.colRank'))}</th>
+                  <th>${escapeHtml(t('victory.colManager'))}</th>
+                  <th>${escapeHtml(t('victory.colCash'))}</th>
+                  <th>${escapeHtml(t('victory.colProperty'))}</th>
+                  <th>${escapeHtml(t('victory.colDebt'))}</th>
+                  <th>${escapeHtml(t('victory.colNetWorth'))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${standings.map((row, idx) => `
+                  <tr class="${idx === 0 ? 'standings-row--first' : ''}">
+                    <td><span class="rank-pill rank-pill--${idx + 1}">${rankLabels[idx] || `${idx + 1}th`}</span></td>
+                    <td>
+                      <span class="standings-manager-cell">
+                        <span class="player-mini-token" style="width:20px; height:20px; background:${escapeHtml(row.player.color)}; color:#fff;">
+                          ${renderTokenSvg(row.player.token, 15, row.player.color)}
+                        </span>
+                        <strong>${escapeHtml(row.player.name)}</strong>
+                        ${row.player.bankrupt ? `<span class="meta-chip meta-chip--jail">${escapeHtml(t('player.bankrupt'))}</span>` : ''}
+                      </span>
+                    </td>
+                    <td>€${row.cash}M</td>
+                    <td>€${row.propertyValue}M</td>
+                    <td class="${row.loanDebt > 0 ? 'debt-neg' : ''}">${row.loanDebt > 0 ? `-€${row.loanDebt}M` : '€0M'}</td>
+                    <td class="hof-wealth">€${row.netWorth}M</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="post-match-footer">
+          <button type="button" id="btnPostMatchSaveLobby" class="btn btn-primary btn-lg">
+            ${escapeHtml(t('victory.saveAndLobby'))}
+          </button>
+          <button type="button" id="btnPostMatchRematch" class="btn btn-warning btn-lg">
+            ${escapeHtml(t('victory.rematchBtn'))}
+          </button>
+        </div>
       </div>
     `;
-    this.el.victoryModal.classList.remove('hidden');
-    this.el.victoryModalBody.querySelector('#btnVictoryLobby')?.addEventListener('click', () => {
-      this.el.victoryModal.classList.add('hidden');
-      onNewMatch();
+
+    this.el.postMatchModal.classList.remove('hidden');
+
+    this.el.postMatchModalBody.querySelector('#btnPostMatchSaveLobby')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      this.el.postMatchModal.classList.add('hidden');
+      if (typeof onSaveAndLobby === 'function') {
+        await onSaveAndLobby();
+      }
+    });
+
+    this.el.postMatchModalBody.querySelector('#btnPostMatchRematch')?.addEventListener('click', () => {
+      this.el.postMatchModal.classList.add('hidden');
+      if (typeof onRematch === 'function') {
+        onRematch();
+      }
     });
   }
 }

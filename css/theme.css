@@ -1242,12 +1242,13 @@ html, body {
   }
 
   .arena-sidebar--left > .players-dock-card {
+    position: relative;
     order: 2;
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .arena-sidebar--left .players-panel {
@@ -1361,28 +1362,35 @@ html, body {
   position: absolute;
   top: -8px;
   right: 12px;
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-family: 'Fredoka', var(--font-display);
+  font-size: 0.86rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow:
+    -1px -1px 0 #FFFFFF,
+     1px -1px 0 #FFFFFF,
+    -1px  1px 0 #FFFFFF,
+     1px  1px 0 #FFFFFF,
+     0    2px 4px rgba(15, 23, 42, 0.45);
   pointer-events: none;
-  z-index: 12;
-  animation: cashFloatUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 25;
+  animation: cashFloatUp 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .cash-delta-float--pos {
-  background: #22C55E;
-  color: #FFFFFF;
-  border: 1.5px solid #BBF7D0;
-  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.55);
+  background: rgba(255, 255, 255, 0.94);
+  color: #16A34A;
+  border: 2px solid #16A34A;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.45);
 }
 
 .cash-delta-float--neg {
-  background: #F43F5E;
-  color: #FFFFFF;
-  border: 1.5px solid #FECDD3;
-  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.55);
+  background: rgba(255, 255, 255, 0.94);
+  color: #DC2626;
+  border: 2px solid #DC2626;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.45);
 }
 
 .player-card-top {
@@ -1510,13 +1518,8 @@ html, body {
 }
 
 /* ==========================================================================
-   Right Sidebar: Notched Collectible Property Deed Card & Match Commentary
+   Collectible Property Deed Certificate Card & Post-Match Summary
    ========================================================================== */
-.tile-inspector {
-  min-height: 160px;
-  padding-top: 10px;
-}
-
 .certificate-card {
   position: relative;
   background: linear-gradient(180deg, #FEF9C3 0%, #E0F2FE 100%);
@@ -1668,11 +1671,6 @@ html, body {
 }
 
 /* Match Commentary Feed */
-.commentary-card {
-  display: flex;
-  flex-direction: column;
-}
-
 .match-log-feed {
   display: flex;
   flex-direction: column;
@@ -1716,7 +1714,6 @@ html, body {
 
 /* Glossy Scrollbars */
 .game-view .match-log-feed,
-.game-view .tile-inspector,
 .game-view .players-panel,
 .modal-dialog {
   scrollbar-width: thin;
@@ -1724,14 +1721,12 @@ html, body {
 }
 
 .game-view .match-log-feed::-webkit-scrollbar,
-.game-view .tile-inspector::-webkit-scrollbar,
 .game-view .players-panel::-webkit-scrollbar,
 .modal-dialog::-webkit-scrollbar {
   width: 6px;
 }
 
 .game-view .match-log-feed::-webkit-scrollbar-track,
-.game-view .tile-inspector::-webkit-scrollbar-track,
 .game-view .players-panel::-webkit-scrollbar-track,
 .modal-dialog::-webkit-scrollbar-track {
   background: rgba(15, 23, 42, 0.45);
@@ -1739,7 +1734,6 @@ html, body {
 }
 
 .game-view .match-log-feed::-webkit-scrollbar-thumb,
-.game-view .tile-inspector::-webkit-scrollbar-thumb,
 .game-view .players-panel::-webkit-scrollbar-thumb,
 .modal-dialog::-webkit-scrollbar-thumb {
   background: #38BDF8;
@@ -2430,6 +2424,182 @@ html, body {
 .toast-msg--error { border-left-color: #F43F5E; }
 .toast-msg--warn { border-left-color: #FACC15; }
 
+/* ==========================================================================
+   Full-Time Post-Match Summary Modal (#post-match-modal)
+   ========================================================================== */
+.post-match-dialog {
+  background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
+  border: 2px solid #FACC15;
+}
+
+.post-match-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.post-match-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.post-match-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: #FEF08A;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.8);
+}
+
+.champion-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.22) 0%, rgba(30, 58, 138, 0.72) 100%);
+  border: 2px solid #FACC15;
+  box-shadow: 0 10px 26px rgba(250, 204, 21, 0.18);
+}
+
+.champion-avatar-wrap {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #FFFFFF;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.55);
+}
+
+.champion-info {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.champion-info h3 {
+  margin: 2px 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  color: #FFFFFF;
+}
+
+.champion-ribbon {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.champion-worth {
+  text-align: right;
+  margin-left: auto;
+}
+
+.champion-worth span {
+  display: block;
+  font-size: 0.72rem;
+  color: #BFDBFE;
+  text-transform: uppercase;
+}
+
+.champion-worth strong {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  color: #FEF08A;
+}
+
+.highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.highlight-award-card {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1.5px solid rgba(96, 165, 250, 0.45);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.award-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #FDE047;
+  text-transform: uppercase;
+}
+
+.award-value {
+  font-size: 0.8rem;
+  color: #F8FAFC;
+  line-height: 1.3;
+}
+
+.standings-section h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  color: #E0F2FE;
+  text-transform: uppercase;
+}
+
+.standings-table-scroll {
+  overflow-x: auto;
+}
+
+.standings-manager-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.standings-row--first td {
+  background: rgba(250, 204, 21, 0.12);
+}
+
+.rank-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.25);
+  color: #E2E8F0;
+}
+
+.rank-pill--1 { background: #FACC15; color: #0F172A; }
+.rank-pill--2 { background: #CBD5E1; color: #0F172A; }
+.rank-pill--3 { background: #FB923C; color: #0F172A; }
+
+.debt-neg {
+  color: #FDA4AF;
+  font-weight: 800;
+}
+
+.post-match-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.post-match-footer .btn {
+  flex: 1 1 200px;
+}
+
 /* Responsive adjustments */
 @media (max-width: 1020px) {
   .lobby-fanned-deck {
@@ -2582,6 +2752,9 @@ html, body {
     grid-template-columns: repeat(2, 1fr);
   }
   .trade-columns {
+    grid-template-columns: 1fr;
+  }
+  .highlights-grid {
     grid-template-columns: 1fr;
   }
 }

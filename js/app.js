@@ -434,6 +434,7 @@ function createEngine() {
         ui.renderGameState(engine, handlers);
         resetBlitzClockForState();
       },
+      onCashDelta: ({ playerId, amount }) => ui.showCashDelta(playerId, amount),
       onAnimateDice: (dice) => ui.animateDice(dice),
       onStepHop: ({ position }) => ui.pulseTileHop(position),
       onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),
@@ -449,11 +450,22 @@ function createEngine() {
       onShowCurtain: (player) => ui.showPassCurtain(player, () => engine.resumeAfterCurtain()),
       onAutoSave: ({ action, state }) => persistMatchState(action, state, false),
       onToast: ({ message, kind }) => ui.showToast(message, kind),
-      onMatchFinished: async (summary) => {
-        await recordHallOfFame(summary);
-        ui.showVictoryModal(summary, () => {
-          ui.showView('lobby');
-          refreshSavedMatchesList();
+      onMatchFinished: (summary) => {
+        ui.showPostMatchModal(summary, {
+          onSaveAndLobby: async () => {
+            await recordHallOfFame(summary);
+            ui.showView('lobby');
+            await refreshSavedMatchesList();
+          },
+          onRematch: () => {
+            createEngine();
+            ui.showView('game');
+            engine.startNewMatch({
+              matchName: summary.matchName,
+              playerConfigs: summary.playerConfigs,
+              settings: summary.settings,
+            });
+          },
         });
       },
     },
@@ -532,6 +544,7 @@ function bindGlobalEvents() {
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {
     const matchName = document.getElementById('inputMatchName').value;
     const startingCash = Number(document.getElementById('selectStartingCash').value);
+    const roundLimit = Number(document.getElementById('selectRoundLimit')?.value ?? 25);
     const jackpotEnabled = document.getElementById('toggleJackpotPot').checked;
     const penaltyEnabled = document.getElementById('togglePenaltyGame').checked;
     const passCurtainEnabled = document.getElementById('togglePassCurtain').checked;
@@ -541,7 +554,7 @@ function bindGlobalEvents() {
     engine.startNewMatch({
       matchName,
       playerConfigs: lobbySlots.slice(0, playerCount),
-      settings: { startingCash, jackpotEnabled, penaltyEnabled, passCurtainEnabled },
+      settings: { startingCash, roundLimit, jackpotEnabled, penaltyEnabled, passCurtainEnabled },
     });
   });
 
@@ -743,7 +756,7 @@ function bindGlobalEvents() {
       return;
     }
 
-    for (const id of ['certificateModal', 'tradeModal', 'leaderboardModal', 'matchHistoryModal']) {
+    for (const id of ['certificateModal', 'tradeModal', 'leaderboardModal']) {
       const el = document.getElementById(id);
       if (el && !el.classList.contains('hidden')) {
         el.classList.add('hidden');
@@ -754,7 +767,7 @@ function bindGlobalEvents() {
     const gameView = document.getElementById('gameView');
     if (!gameView || gameView.classList.contains('hidden')) return;
 
-    const hasBlockingModal = ['auctionModal', 'eventCardModal', 'penaltyModal', 'miniGameModal', 'victoryModal', 'passDeviceCurtain']
+    const hasBlockingModal = ['auctionModal', 'eventCardModal', 'penaltyModal', 'miniGameModal', 'post-match-modal', 'passDeviceCurtain']
       .some((id) => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
