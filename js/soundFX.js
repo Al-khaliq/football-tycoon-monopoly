@@ -8,6 +8,7 @@ class SoundFXEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.ambienceEnabled = true;
     this._noiseBuffer = null;
   }
 
@@ -17,6 +18,14 @@ class SoundFXEngine {
 
   isEnabled() {
     return this.enabled;
+  }
+
+  setAmbienceEnabled(value) {
+    this.ambienceEnabled = Boolean(value);
+  }
+
+  isAmbienceEnabled() {
+    return this.ambienceEnabled;
   }
 
   _ensureContext() {
@@ -51,6 +60,7 @@ class SoundFXEngine {
   }
 
   playDiceRattle() {
+    if (!this.ambienceEnabled) return;
     const ctx = this._ensureContext();
     if (!ctx) return;
 
@@ -250,6 +260,7 @@ class SoundFXEngine {
   }
 
   playCrowdCheer() {
+    if (!this.ambienceEnabled) return;
     const ctx = this._ensureContext();
     if (!ctx) return;
 

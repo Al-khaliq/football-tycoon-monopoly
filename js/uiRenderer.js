@@ -126,15 +126,8 @@ export class UIRenderer {
       hudHeaderCoinIcon: document.getElementById('hudHeaderCoinIcon'),
       hudHeaderBoltIcon: document.getElementById('hudHeaderBoltIcon'),
       newsTickerTrack: document.getElementById('newsTickerTrack'),
-      leftSidebar: document.getElementById('leftSidebar'),
-      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
-      btnToggleSidebar: document.getElementById('btnToggleSidebar'),
-      railPlayersList: document.getElementById('railPlayersList'),
-      btnRailBarter: document.getElementById('btnRailBarter'),
-      btnRailPortfolio: document.getElementById('btnRailPortfolio'),
-      btnRailGacha: document.getElementById('btnRailGacha'),
-      btnRailLoan: document.getElementById('btnRailLoan'),
       playersPanel: document.getElementById('playersPanel'),
+      gameOptionsModal: document.getElementById('game-options-modal'),
       activeTurnPill: document.getElementById('activeTurnPill'),
       phaseBadge: document.getElementById('phaseBadge'),
       btnRollDice: document.getElementById('btnRollDice'),
@@ -284,16 +277,35 @@ export class UIRenderer {
     this.el.lobbyView.classList.toggle('hidden', viewName !== 'lobby');
     this.el.gameView.classList.toggle('hidden', viewName !== 'game');
     if (viewName !== 'game') {
-      this.setSidebarExpanded(false);
+      this.closeOptionsModal();
     }
   }
 
-  setSidebarExpanded(expanded) {
-    const isExpanded = Boolean(expanded);
-    this.el.leftSidebar?.classList.toggle('is-expanded', isExpanded);
-    this.el.sidebarBackdrop?.classList.toggle('hidden', !isExpanded);
-    if (this.el.btnToggleSidebar) {
-      this.el.btnToggleSidebar.setAttribute('aria-expanded', String(isExpanded));
+  openOptionsModal(initialTab = 'general') {
+    if (!this.el.gameOptionsModal) return;
+    this.el.gameOptionsModal.classList.remove('hidden');
+    this.setOptionsTab(initialTab);
+  }
+
+  closeOptionsModal() {
+    this.el.gameOptionsModal?.classList.add('hidden');
+    document.getElementById('optionsExitConfirmBox')?.classList.add('hidden');
+  }
+
+  isOptionsModalOpen() {
+    return Boolean(this.el.gameOptionsModal && !this.el.gameOptionsModal.classList.contains('hidden'));
+  }
+
+  setOptionsTab(tabName) {
+    if (!this.el.gameOptionsModal) return;
+    this.el.gameOptionsModal.querySelectorAll('.options-tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.optionsTab === tabName);
+    });
+    this.el.gameOptionsModal.querySelectorAll('.options-tab-panel').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.optionsPanel !== tabName);
+    });
+    if (tabName !== 'exit') {
+      document.getElementById('optionsExitConfirmBox')?.classList.add('hidden');
     }
   }
 
@@ -635,13 +647,15 @@ export class UIRenderer {
       this.el.centerRoundLabel.textContent = t('center.roundLabel', { n: state.turnNumber });
     }
 
-    // Localized Breaking News Ticker
-    const headlines = state.gameLog.slice(0, 5).map((g) => formatLogEntry(g, engine.tiles)).join('  ★  ');
-    const tickerText = headlines
-      ? `${t('hud.breaking')} ${headlines}`
-      : t('hud.tickerWelcome');
-    if (this.el.newsTickerTrack.textContent !== tickerText) {
-      this.el.newsTickerTrack.textContent = tickerText;
+    // Localized Breaking News Ticker (when mounted)
+    if (this.el.newsTickerTrack) {
+      const headlines = state.gameLog.slice(0, 5).map((g) => formatLogEntry(g, engine.tiles)).join('  ★  ');
+      const tickerText = headlines
+        ? `${t('hud.breaking')} ${headlines}`
+        : t('hud.tickerWelcome');
+      if (this.el.newsTickerTrack.textContent !== tickerText) {
+        this.el.newsTickerTrack.textContent = tickerText;
+      }
     }
 
     this.el.phaseBadge.textContent = t(`phase.${state.phase}`);
@@ -712,40 +726,15 @@ export class UIRenderer {
       })
       .join('');
 
-    // Collapsed 76px Mini-Rail Manager Badges
-    if (this.el.railPlayersList) {
-      this.el.railPlayersList.innerHTML = state.players
-        .map((p) => {
-          const isCurrent = currentPlayer && currentPlayer.id === p.id && !p.bankrupt;
-          return `
-            <button
-              type="button"
-              class="rail-player-badge ${isCurrent ? 'active-turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}"
-              data-player-id="${p.id}"
-              title="${escapeHtml(`${p.name} • €${p.cash}M`)}"
-            >
-              <span class="rail-avatar-ring" style="background:${p.color};">
-                ${renderTokenSvg(p.token, 26, p.color)}
-              </span>
-              <span class="rail-cash-pill">${escapeHtml(formatCompactCash(p.cash))}</span>
-            </button>
-          `;
-        })
-        .join('');
-
-      this.el.railPlayersList.querySelectorAll('.rail-player-badge[data-player-id]').forEach((badge) => {
-        const pid = badge.dataset.playerId;
-        badge.addEventListener('mouseenter', () => this.highlightOwnerTiles(pid));
-        badge.addEventListener('mouseleave', () => this.clearOwnerTileHighlight());
-        badge.addEventListener('click', () => this.setSidebarExpanded(true));
-      });
-    }
-
-    // Portfolio Hover Highlight on Left Player Cards
+    // Portfolio Hover Highlight & Click-to-Inspect Modal on Left Player Cards
     this.el.playersPanel.querySelectorAll('.player-card[data-player-id]').forEach((card) => {
-      const pid = card.dataset.playerId;
+      const pid = Number(card.dataset.playerId);
       card.addEventListener('mouseenter', () => this.highlightOwnerTiles(pid));
       card.addEventListener('mouseleave', () => this.clearOwnerTileHighlight());
+      card.addEventListener('click', () => {
+        this.clearOwnerTileHighlight();
+        this.openPortfolioModal(engine, handlers, pid);
+      });
     });
 
     // Center Contextual Touchline & Management Controls
@@ -765,11 +754,7 @@ export class UIRenderer {
       this.el.btnOpenBarter.disabled = !isHumanTurn || isBusy;
     }
 
-    if (this.el.btnRailBarter) this.el.btnRailBarter.disabled = !isHumanTurn || isBusy;
-    if (this.el.btnRailPortfolio) this.el.btnRailPortfolio.disabled = !isHumanTurn || isBusy;
-    if (this.el.btnRailGacha) this.el.btnRailGacha.disabled = !isHumanTurn || isBusy;
-
-    // Federation Bailout Loan Panel & Rail Button Sync
+    // Federation Bailout Loan Panel
     const lapsLeft = currentPlayer?.loanLapsRemaining || 0;
     const loanTaken = Boolean(currentPlayer?.loanTaken);
     if (this.el.loanStatusBadge && this.el.btnBorrowLoan) {
@@ -782,19 +767,14 @@ export class UIRenderer {
           this.el.btnRepayLoan.disabled = (currentPlayer?.cash || 0) < payoffCost;
           this.el.btnRepayLoan.textContent = t('loan.repayBtn', { amt: payoffCost });
         }
-        if (this.el.btnRailLoan) {
-          this.el.btnRailLoan.disabled = !(isHumanTurn && !isBusy && (currentPlayer?.cash || 0) >= payoffCost);
-        }
       } else if (loanTaken) {
         this.el.loanStatusBadge.textContent = t('loan.statusCleared');
         this.el.btnBorrowLoan.disabled = true;
         this.el.btnRepayLoan?.classList.add('hidden');
-        if (this.el.btnRailLoan) this.el.btnRailLoan.disabled = true;
       } else {
         this.el.loanStatusBadge.textContent = t('loan.statusAvailable');
         this.el.btnBorrowLoan.disabled = !(isHumanTurn && !isBusy);
         this.el.btnRepayLoan?.classList.add('hidden');
-        if (this.el.btnRailLoan) this.el.btnRailLoan.disabled = !(isHumanTurn && !isBusy);
       }
     }
 
@@ -1179,10 +1159,13 @@ export class UIRenderer {
     this.el.certificateModal.classList.remove('hidden');
   }
 
-  openPortfolioModal(engine, handlers) {
-    const player = engine.getCurrentPlayer();
+  openPortfolioModal(engine, handlers, targetPlayerId = null) {
+    const player = targetPlayerId !== null && engine.state?.players?.[targetPlayerId]
+      ? engine.state.players[targetPlayerId]
+      : engine.getCurrentPlayer();
     if (!player) return;
     const owned = engine.getOwnedPositions(player.id);
+    const netWorth = engine.calculateNetWorth(player);
 
     const itemsHtml = owned.length === 0
       ? `<p class="muted-empty">${escapeHtml(t('cert.noAssets'))}</p>`
@@ -1209,8 +1192,16 @@ export class UIRenderer {
 
     this.el.certificateModalBody.innerHTML = `
       <div class="modal-header-bar">
-        <h2>${escapeHtml(t('cert.portfolioTitle', { name: player.name }))}</h2>
-        <span class="status-pill">${escapeHtml(t('cert.liquidCash', { cash: player.cash }))}</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="player-mini-token" style="width:32px; height:32px; background:${player.color}; color:#fff;">
+            ${renderTokenSvg(player.token, 22, player.color)}
+          </span>
+          <h2>${escapeHtml(t('cert.portfolioTitle', { name: player.name }))}</h2>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span class="status-pill">${escapeHtml(t('cert.liquidCash', { cash: player.cash }))}</span>
+          <span class="status-pill">${escapeHtml(t('player.net', { n: netWorth }))}</span>
+        </div>
       </div>
       <div class="portfolio-grid">${itemsHtml}</div>
     `;
@@ -1228,13 +1219,13 @@ export class UIRenderer {
           ${this.renderCertificateHtml(engine, tile, false)}
         `;
         this.el.certificateModalBody.querySelector('#btnBackPortfolio')?.addEventListener('click', () => {
-          this.openPortfolioModal(engine, handlers);
+          this.openPortfolioModal(engine, handlers, player.id);
         });
         this._bindCertificateButtons(this.el.certificateModalBody, engine, tile, {
-          onUpgradeTile: (p) => { handlers.onUpgradeTile(p); this.openPortfolioModal(engine, handlers); },
-          onDowngradeTile: (p) => { handlers.onDowngradeTile(p); this.openPortfolioModal(engine, handlers); },
-          onMortgageTile: (p) => { handlers.onMortgageTile(p); this.openPortfolioModal(engine, handlers); },
-          onUnmortgageTile: (p) => { handlers.onUnmortgageTile(p); this.openPortfolioModal(engine, handlers); },
+          onUpgradeTile: (p) => { handlers.onUpgradeTile(p); this.openPortfolioModal(engine, handlers, player.id); },
+          onDowngradeTile: (p) => { handlers.onDowngradeTile(p); this.openPortfolioModal(engine, handlers, player.id); },
+          onMortgageTile: (p) => { handlers.onMortgageTile(p); this.openPortfolioModal(engine, handlers, player.id); },
+          onUnmortgageTile: (p) => { handlers.onUnmortgageTile(p); this.openPortfolioModal(engine, handlers, player.id); },
         });
       });
     });

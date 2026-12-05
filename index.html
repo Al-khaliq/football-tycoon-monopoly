@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=10" />
-  <link rel="stylesheet" href="css/board-grid.css?v=10" />
-  <link rel="stylesheet" href="css/animations.css?v=10" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=10" />
-  <link rel="stylesheet" href="css/minigames.css?v=10" />
+  <link rel="stylesheet" href="css/theme.css?v=11" />
+  <link rel="stylesheet" href="css/board-grid.css?v=11" />
+  <link rel="stylesheet" href="css/animations.css?v=11" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=11" />
+  <link rel="stylesheet" href="css/minigames.css?v=11" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -142,111 +142,69 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- VIEW 2: MAIN STADIUM BOARD ARENA (2D Hand-Drawn Cartoon Style)      -->
+    <!-- VIEW 2: FULL-HEIGHT 100vh OPOLYX STADIUM ARENA                      -->
     <!-- =================================================================== -->
     <section id="gameView" class="game-view hidden">
-      <header class="broadcast-bar">
-        <div class="broadcast-brand">
-          <button id="btnToggleSidebar" type="button" class="yt-hamburger-btn" data-i18n-title="hud.toggleSidebar" title="Buka/Tutup Menu Samping" aria-label="Toggle Sidebar" aria-expanded="false">
-            &#9776;
-          </button>
-          <div id="hudBrandLogo" class="hud-brand-logo"></div>
-          <div class="brand-meta">
-            <strong id="hudMatchTitle" class="sr-only">Piala Tycoon Eropa &amp; Nusantara</strong>
-            <div class="hud-capsules-row">
+      <main class="arena-layout">
+        <aside id="leftSidebar" class="arena-sidebar arena-sidebar--left" aria-label="Managers & Actions">
+          <!-- 1. Top Brand & Quick Menu Strip -->
+          <div class="panel-card compact-card sidebar-brand-card">
+            <div class="sidebar-brand-top">
+              <div id="hudBrandLogo" class="hud-brand-logo"></div>
+              <span id="hudMatchTitle" class="sr-only">Piala Tycoon Eropa &amp; Nusantara</span>
+              <span class="hud-pill-capsule">
+                <span id="hudHeaderCoinIcon" class="hud-pill-icon"></span>
+                <strong id="hudHeaderCash">&euro;1500M</strong>
+              </span>
+            </div>
+            <div class="sidebar-meta-row">
               <span class="hud-pill-capsule hud-pill-capsule--turn">
                 <span id="hudHeaderBoltIcon" class="hud-pill-icon"></span>
                 <code id="hudMatchCode">LOCAL</code>
                 <span class="hud-pill-sep">&bull;</span>
                 <span data-i18n="hud.turn">Giliran</span>&nbsp;<strong id="hudTurnNumber">1</strong>
               </span>
-              <span class="hud-pill-capsule">
-                <span id="hudHeaderCoinIcon" class="hud-pill-icon"></span>
-                <strong id="hudHeaderCash">&euro;1500M</strong>
-              </span>
             </div>
-          </div>
-        </div>
-
-        <div class="news-ticker" aria-live="polite">
-          <span class="ticker-tag" data-i18n="hud.tickerTag">LIVE SKY-TYCOON</span>
-          <div class="ticker-viewport">
-            <div id="newsTickerTrack" class="ticker-track">
-              Selamat datang di Football Tycoon Monopoly!
-            </div>
-          </div>
-        </div>
-
-        <div class="broadcast-controls">
-          <div id="hudLangToggle" class="lang-toggle-mount"></div>
-          <button id="btnToggleSound" type="button" class="btn-circle-sky" title="SFX Aktif" aria-label="Toggle Audio FX"></button>
-          <button id="btnOpenLeaderboardGame" type="button" class="btn-circle-sky" data-i18n-title="hud.hofShort" title="Juara" aria-label="Hall of Fame"><span class="icon-slot" data-glossy-icon="trophy"></span><span class="sr-only" data-i18n="hud.hofShort">Juara</span></button>
-          <button id="btnSaveMatch" type="button" class="btn-circle-sky" data-i18n-title="hud.save" title="Simpan" aria-label="Save Match"><span class="icon-slot" data-glossy-icon="save"></span><span class="sr-only" data-i18n="hud.save">Simpan</span></button>
-          <button id="btnBackToLobby" type="button" class="btn-circle-sky btn-circle-sky--coral" data-i18n-title="hud.lobby" title="Lobi" aria-label="Back to Lobby"><span class="icon-slot" data-glossy-icon="lobby"></span><span class="sr-only" data-i18n="hud.lobby">Lobi</span></button>
-        </div>
-      </header>
-
-      <main class="arena-layout">
-        <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
-        <aside id="leftSidebar" class="arena-sidebar arena-sidebar--left" aria-label="Managers & Actions">
-          <!-- Collapsed Mini-Rail View (76px default) -->
-          <div class="rail-view">
-            <div id="railPlayersList" class="rail-players-list"></div>
-            <div class="rail-divider" aria-hidden="true"></div>
-            <div class="rail-actions-list">
-              <button id="btnRailBarter" type="button" class="rail-action-btn" data-i18n-title="hud.barterBtn" title="Bursa Barter">
-                <span class="rail-btn-icon">&#8644;</span>
-                <span class="rail-btn-label" data-i18n="hud.railBarter">Barter</span>
-              </button>
-              <button id="btnRailPortfolio" type="button" class="rail-action-btn" data-i18n-title="hud.portfolio" title="Portofolio">
-                <span class="rail-btn-icon">&#127967;</span>
-                <span class="rail-btn-label" data-i18n="hud.railPortfolio">Portofolio</span>
-              </button>
-              <button id="btnRailGacha" type="button" class="rail-action-btn" data-i18n-title="hud.trade" title="Bursa Transfer">
-                <span class="rail-btn-icon">&#127873;</span>
-                <span class="rail-btn-label" data-i18n="hud.railGacha">Gacha</span>
-              </button>
-              <button id="btnRailLoan" type="button" class="rail-action-btn" data-i18n-title="loan.title" title="Dana Talangan Federasi">
-                <span class="rail-btn-icon">&#127974;</span>
-                <span class="rail-btn-label" data-i18n="hud.railLoan">Pinjam</span>
-              </button>
+            <div class="sidebar-quick-actions">
+              <button id="btnOpenOptionsMenu" type="button" class="btn btn-danger btn-sm" data-i18n="hud.menuBtn">&#9881;&#65039; MENU</button>
+              <button id="btnOpenLeaderboardGame" type="button" class="btn btn-warning btn-sm" data-i18n="hud.hofBtn">&#127942; JUARA</button>
             </div>
           </div>
 
-          <!-- Expanded Drawer View (250px slide-over drawer) -->
-          <div class="drawer-view">
-            <div class="panel-card compact-card players-dock-card">
-              <div class="panel-header-sm">
-                <h3 data-i18n="hud.directors">Pemilik Klub</h3>
-                <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
-              </div>
-              <div id="playersPanel" class="players-panel"></div>
+          <!-- 2. Stacked Manager Cards (PEMILIK KLUB) -->
+          <div class="panel-card compact-card players-dock-card">
+            <div class="panel-header-sm">
+              <h3 data-i18n="hud.directors">Pemilik Klub</h3>
+              <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
             </div>
+            <div id="playersPanel" class="players-panel"></div>
+          </div>
 
-            <div class="panel-card compact-card action-dock">
-              <div class="panel-header-sm">
-                <h3 data-i18n="hud.controls">Kelola Klub &amp; Barter</h3>
-                <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
-              </div>
-              <div id="turnControlsPanel" class="turn-controls">
-                <div class="action-grid-2">
-                  <button id="btnOpenBarter" type="button" class="btn btn-accent btn-sm" data-i18n="hud.barterBtn">&#8644; Bursa Barter</button>
-                  <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm" data-i18n="hud.portfolio">&#127967; Portofolio</button>
-                </div>
-                <button id="btnProposeTrade" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="hud.trade">&#127873; Bursa Transfer</button>
-              </div>
+          <!-- 3. Club Management & Gacha Box (KELOLA KLUB) -->
+          <div class="panel-card compact-card action-dock">
+            <div class="panel-header-sm">
+              <h3 data-i18n="hud.controls">Kelola Klub</h3>
+              <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
             </div>
+            <div id="turnControlsPanel" class="turn-controls">
+              <div class="action-grid-2">
+                <button id="btnOpenBarter" type="button" class="btn btn-accent btn-sm" data-i18n="hud.barterBtn">&#8644; Bursa Barter</button>
+                <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm" data-i18n="hud.portfolio">&#127967; Portofolio</button>
+              </div>
+              <button id="btnProposeTrade" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="hud.trade">&#127873; Bursa Transfer (Scout Gacha)</button>
+            </div>
+          </div>
 
-            <div class="panel-card compact-card loan-dock-card">
-              <div class="panel-header-sm">
-                <h3 data-i18n="loan.title">Dana Talangan Federasi</h3>
-                <span id="loanStatusBadge" class="turn-pill">Tersedia 1x</span>
-              </div>
-              <p class="loan-desc" data-i18n="loan.desc">Pinjam &euro;500M (1x/laga). Cicilan otomatis &euro;120M/lap KICK-OFF (5x) &mdash; blokir kemenangan sebelum lunas.</p>
-              <div class="loan-actions-row">
-                <button id="btnBorrowLoan" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="loan.borrowBtn">&#127974; Pinjam &euro;500M</button>
-                <button id="btnRepayLoan" type="button" class="btn btn-primary btn-sm btn-block hidden">&#9989; Lunasi</button>
-              </div>
+          <!-- 4. Bottom Bank Loan Card (DANA TALANGAN FEDERASI) -->
+          <div class="panel-card compact-card loan-dock-card">
+            <div class="panel-header-sm">
+              <h3 data-i18n="loan.title">Dana Talangan Federasi</h3>
+              <span id="loanStatusBadge" class="turn-pill">Tersedia 1x</span>
+            </div>
+            <p class="loan-desc" data-i18n="loan.desc">Pinjam &euro;500M (1x/laga). Cicilan otomatis &euro;120M/lap KICK-OFF (5x) &mdash; blokir kemenangan sebelum lunas.</p>
+            <div class="loan-actions-row">
+              <button id="btnBorrowLoan" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="loan.borrowBtn">&#127974; Pinjam &euro;500M</button>
+              <button id="btnRepayLoan" type="button" class="btn btn-primary btn-sm btn-block hidden">&#9989; Lunasi</button>
             </div>
           </div>
         </aside>
@@ -426,13 +384,122 @@
       </div>
     </div>
 
+    <!-- MODAL: CONSOLE GAME OPTIONS MENU (OPTIONS / PENGATURAN LAGA) -->
+    <div id="game-options-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="optionsMenuTitle">
+      <div class="modal-dialog modal-md options-console-dialog">
+        <div class="options-console-header">
+          <h2 id="optionsMenuTitle" data-i18n="options.title">OPTIONS / PENGATURAN LAGA</h2>
+          <span class="options-esc-chip">ESC</span>
+        </div>
+
+        <div class="options-tabs-bar" role="tablist" aria-label="Options Categories">
+          <button type="button" class="options-tab-btn active" data-options-tab="general" data-i18n="options.tabGeneral">UMUM</button>
+          <button type="button" class="options-tab-btn" data-options-tab="audio" data-i18n="options.tabAudio">AUDIO</button>
+          <button type="button" class="options-tab-btn" data-options-tab="save" data-i18n="options.tabSave">SIMPAN</button>
+          <button type="button" class="options-tab-btn" data-options-tab="exit" data-i18n="options.tabExit">LOBI</button>
+        </div>
+
+        <div class="options-panels-wrap">
+          <!-- Tab 1: GENERAL / UMUM -->
+          <div id="optionsTabGeneral" class="options-tab-panel" data-options-panel="general">
+            <div class="options-setting-row">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.langTitle">Bahasa Permainan</strong>
+                <small data-i18n="options.langSub">Ganti bahasa antarmuka secara langsung tanpa mereset laga</small>
+              </div>
+              <div class="options-segmented">
+                <button id="btnOptLangId" type="button" class="options-seg-btn" data-opt-lang="id" data-i18n="options.langId">&#127470;&#127465; Bahasa Indonesia</button>
+                <button id="btnOptLangEn" type="button" class="options-seg-btn" data-opt-lang="en" data-i18n="options.langEn">&#127468;&#127463; English</button>
+              </div>
+            </div>
+
+            <div class="options-setting-row">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.timerTitle">Mode Timer Giliran</strong>
+                <small data-i18n="options.timerSub">Pilih tempo santai tanpa batas atau mode cepat Blitz 30 detik</small>
+              </div>
+              <div class="options-segmented">
+                <button id="btnOptTimerRelax" type="button" class="options-seg-btn" data-opt-timer="relax" data-i18n="options.timerRelax">Santai</button>
+                <button id="btnOptTimerBlitz" type="button" class="options-seg-btn" data-opt-timer="blitz" data-i18n="options.timerBlitz">Blitz 30s</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: AUDIO -->
+          <div id="optionsTabAudio" class="options-tab-panel hidden" data-options-panel="audio">
+            <div class="options-setting-row">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.sfxTitle">Efek Suara (SFX)</strong>
+                <small data-i18n="options.sfxSub">Suara dadu, peluit wasit, lelang, dan klik tombol</small>
+              </div>
+              <button id="btnOptToggleSfx" type="button" class="options-toggle-pill active">AKTIF</button>
+            </div>
+
+            <div class="options-setting-row">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.ambienceTitle">Suasana Stadion &amp; Dadu</strong>
+                <small data-i18n="options.ambienceSub">Nuansa audio stadion dan efek suara kocokan dadu</small>
+              </div>
+              <button id="btnOptToggleAmbience" type="button" class="options-toggle-pill active">AKTIF</button>
+            </div>
+          </div>
+
+          <!-- Tab 3: SAVE / SIMPAN -->
+          <div id="optionsTabSave" class="options-tab-panel hidden" data-options-panel="save">
+            <div class="options-setting-row options-setting-row--stack">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.saveTitle">Simpan Progres Pertandingan</strong>
+                <small data-i18n="options.saveSub">Simpan ke MySQL &amp; Cadangan Lokal Browser untuk dilanjutkan nanti</small>
+              </div>
+              <div class="options-save-actions">
+                <button id="btnSaveMatch" type="button" class="btn btn-primary" data-i18n="options.saveNowBtn">&#128190; Simpan Pertandingan</button>
+                <span id="optionsSaveStatusBadge" class="options-status-badge hidden"></span>
+              </div>
+            </div>
+
+            <div class="options-setting-row">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.matchCodeLabel">Kode Pertandingan Aktif</strong>
+                <code id="optionsMatchCodeDisplay" class="options-code-chip">LOCAL</code>
+              </div>
+              <button id="btnCopyMatchCode" type="button" class="btn btn-outline btn-sm" data-i18n="options.copyCodeBtn">&#128203; Salin Kode</button>
+            </div>
+          </div>
+
+          <!-- Tab 4: EXIT / LOBI -->
+          <div id="optionsTabExit" class="options-tab-panel hidden" data-options-panel="exit">
+            <div class="options-setting-row options-setting-row--stack">
+              <div class="options-setting-copy">
+                <strong data-i18n="options.exitTitle">Keluar ke Lobi Utama</strong>
+                <small data-i18n="options.exitSub">Progres laga akan disimpan otomatis sebelum kembali ke Ruang Ganti.</small>
+              </div>
+              <button id="btnBackToLobby" type="button" class="btn btn-danger" data-i18n="options.exitBtn">&#128682; Kembali ke Lobi Utama</button>
+
+              <div id="optionsExitConfirmBox" class="options-confirm-box hidden">
+                <p data-i18n="options.exitConfirmPrompt">Simpan laga saat ini dan kembali ke Lobi Utama?</p>
+                <div class="options-confirm-btns">
+                  <button id="btnConfirmBackToLobby" type="button" class="btn btn-danger btn-sm" data-i18n="options.exitConfirmYes">Ya, Kembali ke Lobi</button>
+                  <button id="btnCancelBackToLobby" type="button" class="btn btn-outline btn-sm" data-i18n="options.exitConfirmNo">Batal</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-console-footer">
+          <button id="btnOptionsBack" type="button" class="btn btn-outline btn-sm" data-i18n="options.backBtn">KEMBALI</button>
+        </div>
+      </div>
+    </div>
+
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>
+
 
 
 

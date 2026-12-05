@@ -4,7 +4,7 @@
 
 import { normalizeBoardDataset, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
 import { FootballMonopolyEngine } from './gameEngine.js';
-import { onLangChange, t } from './i18n.js';
+import { getLang, onLangChange, setLang, t } from './i18n.js';
 import {
   openBigMatchBettingModal,
   openBlindAuctionModal,
@@ -258,6 +258,33 @@ function handleBoardTileClick(pos) {
   }
 }
 
+function syncOptionsMenuControls() {
+  const lang = getLang();
+  document.getElementById('btnOptLangId')?.classList.toggle('active', lang === 'id');
+  document.getElementById('btnOptLangEn')?.classList.toggle('active', lang === 'en');
+
+  document.getElementById('btnOptTimerRelax')?.classList.toggle('active', !blitzEnabled);
+  document.getElementById('btnOptTimerBlitz')?.classList.toggle('active', blitzEnabled);
+
+  const sfxBtn = document.getElementById('btnOptToggleSfx');
+  if (sfxBtn) {
+    const on = soundFX.isEnabled();
+    sfxBtn.classList.toggle('active', on);
+    sfxBtn.textContent = t(on ? 'options.stateOn' : 'options.stateOff');
+  }
+
+  const ambBtn = document.getElementById('btnOptToggleAmbience');
+  if (ambBtn) {
+    const on = soundFX.isAmbienceEnabled();
+    ambBtn.classList.toggle('active', on);
+    ambBtn.textContent = t(on ? 'options.stateOn' : 'options.stateOff');
+  }
+
+  const codeEl = document.getElementById('optionsMatchCodeDisplay');
+  if (codeEl) {
+    codeEl.textContent = engine?.state?.matchCode || 'LOCAL';
+  }
+}
 function updateTurnTimerDisplay() {
   const pill = document.getElementById('btnToggleTurnTimer');
   const valEl = document.getElementById('centerTimerValue');
@@ -265,12 +292,14 @@ function updateTurnTimerDisplay() {
   if (!blitzEnabled) {
     pill?.classList.remove('is-blitz');
     valEl.textContent = t('center.timerRelax');
+    syncOptionsMenuControls();
     return;
   }
   pill?.classList.add('is-blitz');
   const sec = Math.max(0, blitzSecondsLeft);
   const formatted = `0:${String(sec).padStart(2, '0')}`;
   valEl.textContent = t('center.timerBlitz', { t: formatted });
+  syncOptionsMenuControls();
 }
 
 function resetBlitzClockForState() {
@@ -440,30 +469,17 @@ function bindGlobalEvents() {
     });
   });
 
-  // Sidebar Mini-Rail & Slide-Over Drawer Controls
-  const toggleDrawer = (force) => {
-    const leftSidebar = document.getElementById('leftSidebar');
-    if (!leftSidebar) return;
-    const next = typeof force === 'boolean' ? force : !leftSidebar.classList.contains('is-expanded');
-    ui.setSidebarExpanded(next);
-  };
-
-  document.getElementById('btnToggleSidebar')?.addEventListener('click', () => toggleDrawer());
-  document.getElementById('sidebarBackdrop')?.addEventListener('click', () => toggleDrawer(false));
-
+  // Sidebar Quick & Club Management Controls
   const openBarterHub = () => {
     if (!engine) return;
-    toggleDrawer(false);
     ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'deals');
   };
   const openPortfolioHub = () => {
     if (!engine) return;
-    toggleDrawer(false);
     ui.openPortfolioModal(engine, getActionHandlers());
   };
   const openGachaHub = () => {
     if (!engine) return;
-    toggleDrawer(false);
     ui.openTradeModal(engine, (offer) => engine.proposeTrade(offer), 'scout');
   };
   const handleBorrowLoan = () => {
@@ -481,19 +497,10 @@ function bindGlobalEvents() {
   document.getElementById('btnPayBail')?.addEventListener('click', () => engine?.payJailBail());
   document.getElementById('btnUseAppeal')?.addEventListener('click', () => engine?.useAppealCard());
   document.getElementById('btnManageClubs')?.addEventListener('click', openPortfolioHub);
-  document.getElementById('btnRailPortfolio')?.addEventListener('click', openPortfolioHub);
   document.getElementById('btnOpenBarter')?.addEventListener('click', openBarterHub);
-  document.getElementById('btnRailBarter')?.addEventListener('click', openBarterHub);
   document.getElementById('btnProposeTrade')?.addEventListener('click', openGachaHub);
-  document.getElementById('btnRailGacha')?.addEventListener('click', openGachaHub);
   document.getElementById('btnBorrowLoan')?.addEventListener('click', handleBorrowLoan);
   document.getElementById('btnRepayLoan')?.addEventListener('click', handleRepayLoan);
-  document.getElementById('btnRailLoan')?.addEventListener('click', () => {
-    const cur = engine?.getCurrentPlayer();
-    if (!cur) return;
-    if ((cur.loanLapsRemaining || 0) > 0) handleRepayLoan();
-    else handleBorrowLoan();
-  });
   document.getElementById('btnToggleTurnTimer')?.addEventListener('click', () => {
     blitzEnabled = !blitzEnabled;
     blitzSecondsLeft = 30;
@@ -510,18 +517,113 @@ function bindGlobalEvents() {
     });
   });
 
-  // Header & Lobby Navigation
-  document.getElementById('btnSaveMatch')?.addEventListener('click', () => {
-    if (engine?.state) persistMatchState('save', engine.state, true);
+  // Console Options Menu Controls (#game-options-modal)
+  const openOptionsMenu = (tab = 'general') => {
+    document.getElementById('optionsSaveStatusBadge')?.classList.add('hidden');
+    syncOptionsMenuControls();
+    ui.openOptionsModal(tab);
+  };
+
+  document.getElementById('btnOpenOptionsMenu')?.addEventListener('click', () => openOptionsMenu('general'));
+  document.getElementById('btnOptionsBack')?.addEventListener('click', () => ui.closeOptionsModal());
+  document.getElementById('game-options-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'game-options-modal') ui.closeOptionsModal();
+  });
+
+  document.querySelectorAll('.options-tab-btn[data-options-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => ui.setOptionsTab(btn.dataset.optionsTab));
+  });
+
+  document.querySelectorAll('[data-opt-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => setLang(btn.dataset.optLang));
+  });
+
+  document.querySelectorAll('[data-opt-timer]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      blitzEnabled = btn.dataset.optTimer === 'blitz';
+      blitzSecondsLeft = 30;
+      updateTurnTimerDisplay();
+    });
+  });
+
+  document.getElementById('btnOptToggleSfx')?.addEventListener('click', () => {
+    const next = !soundFX.isEnabled();
+    soundFX.setEnabled(next);
+    if (lobbySoundToggle) lobbySoundToggle.checked = next;
+    ui.updateSoundButton(next);
+    syncOptionsMenuControls();
+  });
+
+  document.getElementById('btnOptToggleAmbience')?.addEventListener('click', () => {
+    soundFX.setAmbienceEnabled(!soundFX.isAmbienceEnabled());
+    syncOptionsMenuControls();
+  });
+
+  document.getElementById('btnSaveMatch')?.addEventListener('click', async () => {
+    if (!engine?.state) return;
+    await persistMatchState('save', engine.state, true);
+    const badge = document.getElementById('optionsSaveStatusBadge');
+    if (badge) {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      badge.textContent = t('options.savedNowBadge', { time: now });
+      badge.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('btnCopyMatchCode')?.addEventListener('click', async () => {
+    const code = engine?.state?.matchCode || 'LOCAL';
+    try {
+      await navigator.clipboard?.writeText(code);
+    } catch {
+      // Clipboard API unavailable in restricted contexts; toast still confirms
+    }
+    ui.showToast(t('options.copiedToast', { code }));
   });
 
   document.getElementById('btnBackToLobby')?.addEventListener('click', () => {
+    document.getElementById('optionsExitConfirmBox')?.classList.remove('hidden');
+  });
+
+  document.getElementById('btnCancelBackToLobby')?.addEventListener('click', () => {
+    document.getElementById('optionsExitConfirmBox')?.classList.add('hidden');
+  });
+
+  document.getElementById('btnConfirmBackToLobby')?.addEventListener('click', () => {
+    ui.closeOptionsModal();
     if (engine?.state) {
       persistMatchState('save', engine.state, false);
       engine.destroy();
     }
     ui.showView('lobby');
     refreshSavedMatchesList();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const gameView = document.getElementById('gameView');
+    if (!gameView || gameView.classList.contains('hidden')) return;
+
+    if (ui.isOptionsModalOpen()) {
+      ui.closeOptionsModal();
+      return;
+    }
+
+    for (const id of ['certificateModal', 'tradeModal', 'leaderboardModal', 'matchHistoryModal']) {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+        return;
+      }
+    }
+
+    const hasBlockingModal = ['auctionModal', 'eventCardModal', 'penaltyModal', 'miniGameModal', 'victoryModal', 'passDeviceCurtain']
+      .some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    if (!hasBlockingModal) {
+      openOptionsMenu('general');
+    }
   });
 
   document.getElementById('btnRefreshMatches')?.addEventListener('click', refreshSavedMatchesList);
@@ -549,6 +651,7 @@ function bindGlobalEvents() {
       ui.renderGameState(engine, getActionHandlers());
     }
     updateTurnTimerDisplay();
+    syncOptionsMenuControls();
   });
 }
 
