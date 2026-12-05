@@ -570,6 +570,14 @@
   text-overflow: ellipsis;
 }
 
+.tile-name-full {
+  display: inline;
+}
+
+.tile-name-abbr {
+  display: none;
+}
+
 .tile-icon {
   font-size: clamp(18px, 2.5vh, 30px);
   line-height: 1;
@@ -788,5 +796,245 @@
   }
   .center-action-banner {
     padding: 4px 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  .board-stage {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .monopoly-board {
+    --board-size: min(calc(100dvh - 235px), calc(100vw - 12px));
+    flex: 0 0 auto;
+  }
+
+  .tile-name-full {
+    display: none;
+  }
+
+  .tile-name-abbr {
+    display: inline;
+    font-family: 'Oswald', var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .tile-band {
+    height: 11px;
+    padding: 0 1px;
+  }
+
+  .board-tile.edge-left .tile-band,
+  .board-tile.edge-right .tile-band {
+    width: 12px;
+    padding: 1px 0;
+  }
+
+  .tile-band-label {
+    font-size: 7.5px;
+    letter-spacing: 0;
+  }
+
+  .tile-top-badges,
+  .tile-bottom-meta {
+    min-height: 0;
+  }
+
+  .board-tile.edge-top .tile-content,
+  .board-tile.edge-bottom .tile-content {
+    justify-content: center;
+    gap: 1px;
+    padding: 1px;
+  }
+
+  .board-tile.edge-top .tile-top-badges,
+  .board-tile.edge-bottom .tile-top-badges {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: auto;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .board-tile.edge-top .tile-bottom-meta,
+  .board-tile.edge-bottom .tile-bottom-meta {
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+    width: auto;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .club-crest-svg {
+    width: clamp(16px, 4.8vw, 24px);
+    height: clamp(16px, 4.8vw, 24px);
+  }
+
+  .tile-icon {
+    font-size: clamp(13px, 4vw, 18px);
+  }
+
+  .tile-name {
+    font-size: clamp(8px, 2.3vw, 10.5px);
+    line-height: 1;
+  }
+
+  .board-tile.edge-left .tile-content,
+  .board-tile.edge-right .tile-content {
+    gap: 2px;
+    padding: 1px 2px;
+  }
+
+  .board-tile.edge-left .club-crest-svg,
+  .board-tile.edge-right .club-crest-svg {
+    width: clamp(15px, 4.2vw, 22px);
+    height: clamp(15px, 4.2vw, 22px);
+  }
+
+  .board-tile.edge-left .tile-icon,
+  .board-tile.edge-right .tile-icon {
+    font-size: clamp(12px, 3.6vw, 17px);
+  }
+
+  .board-tile.edge-left .tile-name,
+  .board-tile.edge-right .tile-name {
+    font-size: clamp(8px, 2.2vw, 10px);
+    line-height: 1;
+    -webkit-line-clamp: 1;
+    text-align: left;
+  }
+
+  .board-tile.corner-tile .tile-name {
+    font-size: clamp(8.5px, 2.4vw, 11px);
+  }
+
+  .tile-owner-initial-badge {
+    width: 10px;
+    height: 10px;
+    font-size: 0.34rem;
+    border-width: 1px;
+  }
+
+  .tile-derby-badge,
+  .tile-marquee-badge {
+    font-size: 0.32rem;
+    padding: 0 2px;
+  }
+
+  .tile-building-wrap svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  .tile-facility-stars {
+    font-size: 0.36rem;
+    padding: 0 2px;
+  }
+
+  /* Compact 2.5D Standing Pawns on narrow mobile tiles */
+  .pawn-figurine {
+    width: 24px;
+    height: 28px;
+  }
+
+  .pawn-body-stand {
+    margin-bottom: -4px;
+  }
+
+  .pawn-body-stand svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .pawn-base-disc {
+    width: 20px;
+    height: 6px;
+    border-width: 1.5px;
+    box-shadow: 0 2px 0 #1E293B, 0 0 8px var(--pawn-color, #2563EB);
+  }
+
+  .pawn-base-shadow {
+    width: 22px;
+    height: 5px;
+  }
+
+  .pawn-active-marker {
+    top: -11px;
+    font-size: 6.5px;
+    padding: 0 4px;
+  }
+
+  /* Decluttered 9x9 Mobile Center Pitch */
+  .board-center {
+    padding: 5px 6px;
+    gap: 4px;
+    justify-content: space-between;
+  }
+
+  .center-top-strip {
+    gap: 4px;
+  }
+
+  .center-round-pill {
+    padding: 2px 7px;
+    font-size: 0.6rem;
+  }
+
+  .jackpot-box {
+    padding: 2px 7px;
+    gap: 4px;
+  }
+
+  .jackpot-label {
+    font-size: 0.52rem;
+  }
+
+  .jackpot-value {
+    font-size: 0.68rem;
+  }
+
+  .center-dice-actions {
+    gap: 4px;
+  }
+
+  .dice-pair {
+    transform: scale(0.76);
+    transform-origin: center center;
+    margin: -9px 0;
+  }
+
+  .dice-result-badge {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+  }
+
+  .center-primary-actions {
+    min-height: 28px;
+    gap: 5px;
+  }
+
+  .center-primary-actions .btn-lg,
+  .center-primary-actions .btn,
+  .center-decision-buttons .btn {
+    padding: 6px 12px;
+    font-size: 0.74rem;
+    border-radius: 11px;
+  }
+
+  .center-action-banner {
+    padding: 4px 7px;
+    border-radius: 9px;
+  }
+
+  .center-action-banner p {
+    font-size: 0.63rem;
+    line-height: 1.22;
   }
 }

@@ -4,7 +4,7 @@
  * On-Board Ownership & Derby +25% Badges, Floating Cash Deltas & Gold Confetti.
  */
 
-import { getTileGridPosition, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
+import { getTileAbbreviation, getTileGridPosition, TEAM_COLORS, TOKEN_CATALOG } from './boardData.js';
 import {
   renderCartoonAvatarSvg,
   renderCartoonBuildingSvg,
@@ -176,6 +176,10 @@ export class UIRenderer {
       liveCommentaryOneLine: document.getElementById('liveCommentaryOneLine'),
       matchHistoryModal: document.getElementById('matchHistoryModal'),
       matchLogFeed: document.getElementById('matchLogFeed'),
+      boardCenter: document.querySelector('.board-center'),
+      centerCommentaryBox: document.getElementById('centerCommentaryBox'),
+      centerActionBanner: document.getElementById('centerActionBanner'),
+      mobileCommentaryDock: document.getElementById('mobileCommentaryDock'),
       passDeviceCurtain: document.getElementById('passDeviceCurtain'),
       curtainTokenBadge: document.getElementById('curtainTokenBadge'),
       curtainManagerName: document.getElementById('curtainManagerName'),
@@ -209,6 +213,43 @@ export class UIRenderer {
     this.renderBrandLogos();
     this.renderLangToggles();
     this.renderStaticGlossyIcons();
+    this.initResponsiveLayoutSync();
+  }
+
+  initResponsiveLayoutSync() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    this._mobilePortraitQuery = window.matchMedia('(max-width: 768px)');
+    const sync = () => this.syncResponsiveCommentaryPlacement();
+    if (typeof this._mobilePortraitQuery.addEventListener === 'function') {
+      this._mobilePortraitQuery.addEventListener('change', sync);
+    } else if (typeof this._mobilePortraitQuery.addListener === 'function') {
+      this._mobilePortraitQuery.addListener(sync);
+    }
+    sync();
+  }
+
+  syncResponsiveCommentaryPlacement() {
+    const box = this.el.centerCommentaryBox;
+    const mobileDock = this.el.mobileCommentaryDock;
+    const center = this.el.boardCenter;
+    const banner = this.el.centerActionBanner;
+    if (!box || !mobileDock || !center) return;
+
+    const isMobilePortrait = this._mobilePortraitQuery
+      ? this._mobilePortraitQuery.matches
+      : (typeof window !== 'undefined' && window.innerWidth <= 768);
+
+    if (isMobilePortrait) {
+      if (box.parentElement !== mobileDock) {
+        mobileDock.appendChild(box);
+      }
+    } else if (box.parentElement !== center) {
+      if (banner && banner.parentElement === center) {
+        center.insertBefore(box, banner);
+      } else {
+        center.appendChild(box);
+      }
+    }
   }
 
   renderStaticGlossyIcons() {
@@ -298,7 +339,9 @@ export class UIRenderer {
     this.el.titleScreen?.classList.toggle('hidden', viewName !== 'title');
     this.el.lobbyView?.classList.toggle('hidden', viewName !== 'lobby');
     this.el.gameView?.classList.toggle('hidden', viewName !== 'game');
-    if (viewName !== 'game') {
+    if (viewName === 'game') {
+      this.syncResponsiveCommentaryPlacement();
+    } else {
       this.closeOptionsModal();
     }
   }
@@ -696,12 +739,13 @@ export class UIRenderer {
           ? `-€${tile.rent_base}M`
           : '';
 
+      const abbr = getTileAbbreviation(tile, getLang());
       tileEl.innerHTML = `
         ${isOwnable ? `<div class="tile-band" style="background:${tile.badge_color};"><span class="tile-band-label">${escapeHtml(priceText)}</span></div>` : ''}
         <div class="tile-content">
           <div class="tile-top-badges"></div>
           ${visualHtml}
-          <span class="tile-name">${escapeHtml(tile.short_name)}</span>
+          <span class="tile-name"><span class="tile-name-full">${escapeHtml(tile.short_name)}</span><span class="tile-name-abbr">${escapeHtml(abbr)}</span></span>
           <div class="tile-bottom-meta">
             ${!isOwnable && priceText ? `<span class="tile-facility-stars">${escapeHtml(priceText)}</span>` : ''}
           </div>

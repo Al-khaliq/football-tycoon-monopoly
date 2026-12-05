@@ -334,11 +334,22 @@ html, body {
    ========================================================================== */
 .title-screen {
   position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 20px 32px 24px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.title-screen::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: #0A0E1A;
   background-image:
     linear-gradient(90deg, rgba(10, 14, 26, 0.95) 0%, rgba(10, 14, 26, 0.78) 45%, rgba(10, 14, 26, 0.25) 100%),
@@ -349,7 +360,8 @@ html, body {
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;
-  overflow: hidden;
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .title-top-bar {
@@ -366,13 +378,12 @@ html, body {
   gap: 8px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.88);
   border: 1.5px solid rgba(96, 165, 250, 0.5);
   color: #E0F2FE;
   font-family: var(--font-ui);
   font-size: 0.74rem;
   font-weight: 700;
-  backdrop-filter: blur(6px);
 }
 
 .title-content-wrap {
@@ -434,7 +445,7 @@ html, body {
   padding: 13px 18px;
   border-radius: 14px;
   border: 1.5px solid rgba(148, 163, 184, 0.3);
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.88) 0%, rgba(30, 41, 59, 0.72) 100%);
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.88) 100%);
   color: #E2E8F0;
   font-family: var(--font-display);
   font-size: 1.04rem;
@@ -442,7 +453,6 @@ html, body {
   letter-spacing: 0.04em;
   text-align: left;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
   transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -518,10 +528,21 @@ html, body {
    Lobby View: Glossy Royal Blue Frames & Fanned-Out Vibrant Cards
    ========================================================================== */
 .lobby-view {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   min-height: 100dvh;
   margin: 0;
   padding: 18px clamp(16px, 3vw, 48px) 56px;
+  background: transparent;
+}
+
+.lobby-view::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: #090D18;
   background-image:
     linear-gradient(180deg, rgba(9, 13, 24, 0.62) 0%, rgba(9, 13, 24, 0.78) 100%),
@@ -531,7 +552,8 @@ html, body {
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .lobby-navbar,
@@ -959,6 +981,8 @@ html, body {
    GAMEPLAY VIEW: FULL-HEIGHT 100dvh OPOLYX LAYOUT (ZERO CLIPPING ON ALL SCREENS)
    ========================================================================== */
 .game-view {
+  position: relative;
+  isolation: isolate;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -966,6 +990,16 @@ html, body {
   flex-direction: column;
   padding: 0;
   gap: 0;
+  background: transparent;
+  color: #FFFFFF;
+}
+
+.game-view::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: #060C18;
   background-image:
     linear-gradient(180deg, rgba(6, 12, 24, 0.48) 0%, rgba(6, 12, 24, 0.62) 100%),
@@ -975,7 +1009,20 @@ html, body {
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  color: #FFFFFF;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.hud-top-strip {
+  display: contents;
+}
+
+.hud-label-short {
+  display: none;
+}
+
+.mobile-commentary-dock {
+  display: none;
 }
 
 .arena-layout {
@@ -1129,7 +1176,12 @@ html, body {
     gap: 8px;
   }
 
+  .arena-sidebar--left .sidebar-brand-card {
+    order: 1;
+  }
+
   .arena-sidebar--left > .players-dock-card {
+    order: 2;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -1148,8 +1200,13 @@ html, body {
     gap: 6px;
   }
 
-  .arena-sidebar--left .action-dock,
+  .arena-sidebar--left .action-dock {
+    order: 3;
+    flex-shrink: 0;
+  }
+
   .arena-sidebar--left .loan-dock-card {
+    order: 4;
     flex-shrink: 0;
   }
 }
@@ -1635,8 +1692,7 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(11, 17, 32, 0.78);
-  backdrop-filter: blur(7px);
+  background: rgba(11, 17, 32, 0.88);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2333,6 +2389,8 @@ html, body {
 @media (max-width: 900px) {
   .title-screen {
     padding: 16px 18px 20px;
+  }
+  .title-screen::before {
     background-position: center center;
   }
   .game-view:not(.hidden) {
@@ -2464,6 +2522,227 @@ html, body {
   }
   .trade-columns {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   MOBILE PORTRAIT GAMEPLAY UI (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .arena-layout {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    padding: 5px 6px;
+    gap: 5px;
+  }
+
+  .arena-sidebar--left {
+    display: contents;
+  }
+
+  /* Row 1: Unclipped Compact Top Bar + Scrollable Quick Action Chips */
+  .hud-top-strip {
+    grid-row: 1 / 2;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-height: fit-content;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hud-top-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-label-full {
+    display: none;
+  }
+
+  .hud-label-short {
+    display: inline;
+  }
+
+  .sidebar-brand-card {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border-radius: 12px;
+    min-height: fit-content;
+    overflow: visible;
+  }
+
+  .sidebar-brand-card .hud-brand-logo,
+  .sidebar-brand-card .sidebar-meta-row {
+    display: none;
+  }
+
+  .hud-pill-capsule {
+    height: 24px;
+    padding: 0 7px 0 4px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .sidebar-quick-actions {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .sidebar-quick-actions .btn {
+    padding: 4px 7px;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .action-dock {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: 12px;
+    min-height: fit-content;
+    overflow: visible;
+  }
+
+  .action-dock .panel-header-sm {
+    display: none;
+  }
+
+  .turn-controls,
+  .action-grid-2 {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .turn-controls .btn,
+  .loan-actions-row .btn {
+    width: auto;
+    padding: 4px 8px;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .loan-dock-card {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: 12px;
+    min-height: fit-content;
+    overflow: visible;
+  }
+
+  .loan-dock-card .panel-header-sm,
+  .loan-dock-card .loan-desc {
+    display: none;
+  }
+
+  /* Row 2: Unclipped Horizontal Manager Pills */
+  .players-dock-card {
+    grid-row: 2 / 3;
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: 12px;
+    min-height: fit-content;
+    overflow: visible;
+  }
+
+  .players-dock-card .panel-header-sm {
+    display: none;
+  }
+
+  .players-panel {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: visible;
+    gap: 6px;
+    padding-bottom: 1px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .players-panel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .player-card {
+    flex: 0 0 auto;
+    min-width: 112px;
+    padding: 4px 7px;
+    border-radius: 10px;
+  }
+
+  .player-name {
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.7rem;
+  }
+
+  .player-stats-row {
+    margin-top: 2px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  /* Row 3: Board + Lower Commentary Dock filling remaining height */
+  .board-stage {
+    grid-row: 3 / 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .mobile-commentary-dock {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 1;
+    min-height: 110px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-commentary-dock .center-commentary-box {
+    flex: 1;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 9px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid #CBD5E1;
+  }
+
+  .mobile-commentary-dock .match-log-feed {
+    flex: 1;
+    min-height: 60px;
+    overflow-y: auto;
   }
 }
 

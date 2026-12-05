@@ -83,6 +83,61 @@ export const LEAGUE_GROUPS = {
 };
 
 /**
+ * Crisp 2-5 character TV scoreboard codes for narrow mobile portrait tiles (<= 768px).
+ */
+export const TILE_ABBR_BY_POS = {
+  0: { id: 'MULAI', en: 'GO' },
+  1: { id: 'PSJ', en: 'PSJ' },
+  2: { id: 'GANTI', en: 'DRESS' },
+  3: { id: 'PSB', en: 'PSB' },
+  4: { id: 'FFP', en: 'FFP' },
+  5: { id: 'WEM', en: 'WEM' },
+  6: { id: 'SCP', en: 'SCP' },
+  7: { id: 'VAR', en: 'VAR' },
+  8: { id: 'BEN', en: 'BEN' },
+  9: { id: 'AJX', en: 'AJX' },
+  10: { id: 'SKOR', en: 'BAN' },
+  11: { id: 'ROM', en: 'ROM' },
+  12: { id: 'TV', en: 'TV' },
+  13: { id: 'ACM', en: 'ACM' },
+  14: { id: 'INT', en: 'INT' },
+  15: { id: 'GBK', en: 'GBK' },
+  16: { id: 'LEV', en: 'LEV' },
+  17: { id: 'GANTI', en: 'DRESS' },
+  18: { id: 'BVB', en: 'BVB' },
+  19: { id: 'BMU', en: 'BMU' },
+  20: { id: 'TOUR', en: 'TOUR' },
+  21: { id: 'MAR', en: 'MAR' },
+  22: { id: 'VAR', en: 'VAR' },
+  23: { id: 'MON', en: 'MON' },
+  24: { id: 'PSG', en: 'PSG' },
+  25: { id: 'MRC', en: 'MRC' },
+  26: { id: 'CHE', en: 'CHE' },
+  27: { id: 'ARS', en: 'ARS' },
+  28: { id: 'KIT', en: 'KIT' },
+  29: { id: 'LFC', en: 'LFC' },
+  30: { id: 'RED', en: 'RED' },
+  31: { id: 'MCI', en: 'MCI' },
+  32: { id: 'ATM', en: 'ATM' },
+  33: { id: 'GANTI', en: 'DRESS' },
+  34: { id: 'FCB', en: 'FCB' },
+  35: { id: 'AZT', en: 'AZT' },
+  36: { id: 'VAR', en: 'VAR' },
+  37: { id: 'JUV', en: 'JUV' },
+  38: { id: 'TAX', en: 'TAX' },
+  39: { id: 'RMA', en: 'RMA' },
+};
+
+export function getTileAbbreviation(tile, lang = 'id') {
+  if (!tile) return '';
+  const entry = TILE_ABBR_BY_POS[tile.position];
+  if (entry) {
+    return lang === 'en' ? entry.en : entry.id;
+  }
+  return String(tile.short_name || tile.name || '').slice(0, 3).toUpperCase();
+}
+
+/**
  * Map board tile index (0..39) to 1-indexed 11x11 CSS Grid row/column & edge orientation.
  */
 export function getTileGridPosition(position) {

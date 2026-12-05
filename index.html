@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=14" />
-  <link rel="stylesheet" href="css/board-grid.css?v=14" />
-  <link rel="stylesheet" href="css/animations.css?v=14" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=14" />
-  <link rel="stylesheet" href="css/minigames.css?v=14" />
+  <link rel="stylesheet" href="css/theme.css?v=15" />
+  <link rel="stylesheet" href="css/board-grid.css?v=15" />
+  <link rel="stylesheet" href="css/animations.css?v=15" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=15" />
+  <link rel="stylesheet" href="css/minigames.css?v=15" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -204,27 +204,57 @@
     <section id="gameView" class="game-view hidden">
       <main class="arena-layout">
         <aside id="leftSidebar" class="arena-sidebar arena-sidebar--left" aria-label="Managers & Actions">
-          <!-- 1. Top Brand & Quick Menu Strip -->
-          <div class="panel-card compact-card sidebar-brand-card">
-            <div class="sidebar-brand-top">
-              <div id="hudBrandLogo" class="hud-brand-logo"></div>
-              <span id="hudMatchTitle" class="sr-only">Piala Tycoon Eropa &amp; Nusantara</span>
-              <span class="hud-pill-capsule">
-                <span id="hudHeaderCoinIcon" class="hud-pill-icon"></span>
-                <strong id="hudHeaderCash">&euro;1500M</strong>
-              </span>
+          <div class="hud-top-strip">
+            <!-- 1. Top Brand & Quick Menu Strip -->
+            <div class="panel-card compact-card sidebar-brand-card">
+              <div class="sidebar-brand-top">
+                <div id="hudBrandLogo" class="hud-brand-logo"></div>
+                <span id="hudMatchTitle" class="sr-only">Piala Tycoon Eropa &amp; Nusantara</span>
+                <span class="hud-pill-capsule">
+                  <span id="hudHeaderCoinIcon" class="hud-pill-icon"></span>
+                  <strong id="hudHeaderCash">&euro;1500M</strong>
+                </span>
+              </div>
+              <div class="sidebar-meta-row">
+                <span class="hud-pill-capsule hud-pill-capsule--turn">
+                  <span id="hudHeaderBoltIcon" class="hud-pill-icon"></span>
+                  <code id="hudMatchCode">LOCAL</code>
+                  <span class="hud-pill-sep">&bull;</span>
+                  <span data-i18n="hud.turn">Giliran</span>&nbsp;<strong id="hudTurnNumber">1</strong>
+                </span>
+              </div>
+              <div class="sidebar-quick-actions">
+                <button id="btnOpenOptionsMenu" type="button" class="btn btn-danger btn-sm" data-i18n="hud.menuBtn">&#9881;&#65039; MENU</button>
+                <button id="btnOpenLeaderboardGame" type="button" class="btn btn-warning btn-sm" data-i18n="hud.hofBtn">&#127942; JUARA</button>
+              </div>
             </div>
-            <div class="sidebar-meta-row">
-              <span class="hud-pill-capsule hud-pill-capsule--turn">
-                <span id="hudHeaderBoltIcon" class="hud-pill-icon"></span>
-                <code id="hudMatchCode">LOCAL</code>
-                <span class="hud-pill-sep">&bull;</span>
-                <span data-i18n="hud.turn">Giliran</span>&nbsp;<strong id="hudTurnNumber">1</strong>
-              </span>
+
+            <!-- 3. Club Management & Gacha Box (KELOLA KLUB) -->
+            <div class="panel-card compact-card action-dock">
+              <div class="panel-header-sm">
+                <h3 data-i18n="hud.controls">Kelola Klub</h3>
+                <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
+              </div>
+              <div id="turnControlsPanel" class="turn-controls">
+                <div class="action-grid-2">
+                  <button id="btnOpenBarter" type="button" class="btn btn-accent btn-sm"><span class="hud-label-full" data-i18n="hud.barterBtn">&#8644; Bursa Barter</span><span class="hud-label-short" data-i18n="hud.barterShort">&#8644; Barter</span></button>
+                  <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm"><span class="hud-label-full" data-i18n="hud.portfolio">&#127967; Portofolio</span><span class="hud-label-short" data-i18n="hud.portfolioShort">&#127967; Portofolio</span></button>
+                </div>
+                <button id="btnProposeTrade" type="button" class="btn btn-warning btn-sm btn-block"><span class="hud-label-full" data-i18n="hud.trade">&#127873; Bursa Transfer (Scout Gacha)</span><span class="hud-label-short" data-i18n="hud.tradeShort">&#127873; Gacha</span></button>
+              </div>
             </div>
-            <div class="sidebar-quick-actions">
-              <button id="btnOpenOptionsMenu" type="button" class="btn btn-danger btn-sm" data-i18n="hud.menuBtn">&#9881;&#65039; MENU</button>
-              <button id="btnOpenLeaderboardGame" type="button" class="btn btn-warning btn-sm" data-i18n="hud.hofBtn">&#127942; JUARA</button>
+
+            <!-- 4. Bottom Bank Loan Card (DANA TALANGAN FEDERASI) -->
+            <div class="panel-card compact-card loan-dock-card">
+              <div class="panel-header-sm">
+                <h3 data-i18n="loan.title">Dana Talangan Federasi</h3>
+                <span id="loanStatusBadge" class="turn-pill">Tersedia 1x</span>
+              </div>
+              <p class="loan-desc" data-i18n="loan.desc">Pinjam &euro;500M (1x/laga). Cicilan otomatis &euro;120M/lap KICK-OFF (5x) &mdash; blokir kemenangan sebelum lunas.</p>
+              <div class="loan-actions-row">
+                <button id="btnBorrowLoan" type="button" class="btn btn-warning btn-sm btn-block"><span class="hud-label-full" data-i18n="loan.borrowBtn">&#127974; Pinjam &euro;500M</span><span class="hud-label-short" data-i18n="loan.borrowShort">&#127974; Pinjam</span></button>
+                <button id="btnRepayLoan" type="button" class="btn btn-primary btn-sm btn-block hidden">&#9989; Lunasi</button>
+              </div>
             </div>
           </div>
 
@@ -235,34 +265,6 @@
               <span id="activeTurnPill" class="turn-pill">Giliran 1</span>
             </div>
             <div id="playersPanel" class="players-panel"></div>
-          </div>
-
-          <!-- 3. Club Management & Gacha Box (KELOLA KLUB) -->
-          <div class="panel-card compact-card action-dock">
-            <div class="panel-header-sm">
-              <h3 data-i18n="hud.controls">Kelola Klub</h3>
-              <span id="phaseBadge" class="phase-badge">Siap Lempar Dadu</span>
-            </div>
-            <div id="turnControlsPanel" class="turn-controls">
-              <div class="action-grid-2">
-                <button id="btnOpenBarter" type="button" class="btn btn-accent btn-sm" data-i18n="hud.barterBtn">&#8644; Bursa Barter</button>
-                <button id="btnManageClubs" type="button" class="btn btn-outline btn-sm" data-i18n="hud.portfolio">&#127967; Portofolio</button>
-              </div>
-              <button id="btnProposeTrade" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="hud.trade">&#127873; Bursa Transfer (Scout Gacha)</button>
-            </div>
-          </div>
-
-          <!-- 4. Bottom Bank Loan Card (DANA TALANGAN FEDERASI) -->
-          <div class="panel-card compact-card loan-dock-card">
-            <div class="panel-header-sm">
-              <h3 data-i18n="loan.title">Dana Talangan Federasi</h3>
-              <span id="loanStatusBadge" class="turn-pill">Tersedia 1x</span>
-            </div>
-            <p class="loan-desc" data-i18n="loan.desc">Pinjam &euro;500M (1x/laga). Cicilan otomatis &euro;120M/lap KICK-OFF (5x) &mdash; blokir kemenangan sebelum lunas.</p>
-            <div class="loan-actions-row">
-              <button id="btnBorrowLoan" type="button" class="btn btn-warning btn-sm btn-block" data-i18n="loan.borrowBtn">&#127974; Pinjam &euro;500M</button>
-              <button id="btnRepayLoan" type="button" class="btn btn-primary btn-sm btn-block hidden">&#9989; Lunasi</button>
-            </div>
           </div>
         </aside>
 
@@ -340,7 +342,7 @@
                 </div>
               </div>
 
-              <div class="center-commentary-box">
+              <div id="centerCommentaryBox" class="center-commentary-box">
                 <div class="center-commentary-bar">
                   <div class="center-comm-title">
                     <span data-i18n="hud.commentaryTitle">Komentar Laga</span>
@@ -361,6 +363,7 @@
               </div>
             </div>
           </div>
+          <div id="mobileCommentaryDock" class="mobile-commentary-dock" aria-label="Mobile Match Commentary"></div>
         </section>
       </main>
     </section>
@@ -604,9 +607,10 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=14"></script>
+  <script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>
+
 
 
 
