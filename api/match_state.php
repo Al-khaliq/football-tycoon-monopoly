@@ -93,6 +93,30 @@ if ($method === 'POST') {
     $body = readJsonBody();
     $action = (string) ($body['action'] ?? 'save');
 
+    if ($action === 'delete') {
+        $matchCode = strtoupper(trim((string) ($body['match_code'] ?? '')));
+        if ($matchCode === '' || !preg_match('/^[A-Z0-9]{4,16}$/', $matchCode)) {
+            sendError('Valid match_code is required to delete a match.', 400);
+        }
+        $stmt = $pdo->prepare('DELETE FROM matches WHERE match_code = :code');
+        $stmt->execute([':code' => $matchCode]);
+        sendJson([
+            'ok' => true,
+            'action' => 'delete',
+            'match_code' => $matchCode,
+            'deleted' => $stmt->rowCount(),
+        ]);
+    }
+
+    if ($action === 'clear_all') {
+        $deleted = $pdo->exec('DELETE FROM matches');
+        sendJson([
+            'ok' => true,
+            'action' => 'clear_all',
+            'deleted' => (int) $deleted,
+        ]);
+    }
+
     $players = $body['players'] ?? null;
     $boardState = $body['board_state'] ?? null;
     $gameLog = $body['game_log'] ?? [];
@@ -210,4 +234,39 @@ if ($method === 'POST') {
     ]);
 }
 
-sendError('Method not allowed. Use GET or POST.', 405);
+if ($method === 'DELETE') {
+    $body = [];
+    $raw = file_get_contents('php://input');
+    if (is_string($raw) && trim($raw) !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            $body = $decoded;
+        }
+    }
+    $action = (string) ($body['action'] ?? ($_GET['action'] ?? 'delete'));
+    if ($action === 'clear_all') {
+        $deleted = $pdo->exec('DELETE FROM matches');
+        sendJson([
+            'ok' => true,
+            'action' => 'clear_all',
+            'deleted' => (int) $deleted,
+        ]);
+    }
+
+    $matchCode = strtoupper(trim((string) ($_GET['match_code'] ?? ($body['match_code'] ?? ''))));
+    if ($matchCode === '' || !preg_match('/^[A-Z0-9]{4,16}$/', $matchCode)) {
+        sendError('Valid match_code is required to delete a match.', 400);
+    }
+
+    $stmt = $pdo->prepare('DELETE FROM matches WHERE match_code = :code');
+    $stmt->execute([':code' => $matchCode]);
+
+    sendJson([
+        'ok' => true,
+        'action' => 'delete',
+        'match_code' => $matchCode,
+        'deleted' => $stmt->rowCount(),
+    ]);
+}
+
+sendError('Method not allowed. Use GET, POST, or DELETE.', 405);

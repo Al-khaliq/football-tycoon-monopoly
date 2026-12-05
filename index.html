@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=15" />
-  <link rel="stylesheet" href="css/board-grid.css?v=15" />
-  <link rel="stylesheet" href="css/animations.css?v=15" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=15" />
-  <link rel="stylesheet" href="css/minigames.css?v=15" />
+  <link rel="stylesheet" href="css/theme.css?v=16" />
+  <link rel="stylesheet" href="css/board-grid.css?v=16" />
+  <link rel="stylesheet" href="css/animations.css?v=16" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=16" />
+  <link rel="stylesheet" href="css/minigames.css?v=16" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -596,9 +596,19 @@
           <h2 id="savedModalTitle" data-i18n="title.savedModalTitle">Lanjutkan Laga Tersimpan</h2>
         </div>
         <div id="titleSavedMatchesList" class="saved-matches-list"></div>
-        <div class="options-console-footer" style="justify-content:space-between;">
+        <div id="savedModalClearConfirm" class="options-confirm-box hidden">
+          <p id="savedModalClearConfirmText"></p>
+          <div class="options-confirm-btns">
+            <button id="btnConfirmClearAllMatches" type="button" class="btn btn-danger btn-sm" data-i18n="lobby.confirmYes">Ya, Hapus</button>
+            <button id="btnCancelClearAllMatches" type="button" class="btn btn-outline btn-sm" data-i18n="lobby.confirmCancel">Batal</button>
+          </div>
+        </div>
+        <div class="options-console-footer saved-modal-footer">
           <button id="btnSavedGoLobby" type="button" class="btn btn-outline btn-sm" data-i18n="title.openLobbySaved">Buka Ruang Ganti Lobi</button>
-          <button type="button" class="btn btn-danger btn-sm" data-close-modal="savedMatchesModal" data-i18n="options.backBtn">KEMBALI</button>
+          <div class="saved-modal-footer-right">
+            <button id="btnClearAllMatches" type="button" class="btn btn-danger-soft btn-sm hidden" data-i18n="lobby.clearAllBtn">&#128465;&#65039; Hapus Semua</button>
+            <button type="button" class="btn btn-danger btn-sm" data-close-modal="savedMatchesModal" data-i18n="options.backBtn">KEMBALI</button>
+          </div>
         </div>
       </div>
     </div>
@@ -607,9 +617,10 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=15"></script>
+  <script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>
+
 
 
 

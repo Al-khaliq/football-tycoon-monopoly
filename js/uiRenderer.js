@@ -124,6 +124,9 @@ export class UIRenderer {
       titleSavedBadge: document.getElementById('titleSavedBadge'),
       titleSavedMatchesList: document.getElementById('titleSavedMatchesList'),
       savedMatchesModal: document.getElementById('savedMatchesModal'),
+      btnClearAllMatches: document.getElementById('btnClearAllMatches'),
+      savedModalClearConfirm: document.getElementById('savedModalClearConfirm'),
+      savedModalClearConfirmText: document.getElementById('savedModalClearConfirmText'),
       dataSourcePill: document.getElementById('dataSourcePill'),
       lobbyPlayerSlots: document.getElementById('lobbyPlayerSlots'),
       savedMatchesList: document.getElementById('savedMatchesList'),
@@ -673,26 +676,49 @@ export class UIRenderer {
     });
   }
 
-  renderSavedMatches(matches, onLoadMatch) {
+  renderSavedMatches(matches, onLoadMatch, onDeleteMatch) {
     const count = Array.isArray(matches) ? matches.length : 0;
+    this._savedMatchesCount = count;
+
     if (this.el.titleSavedBadge) {
       this.el.titleSavedBadge.textContent = String(count);
       this.el.titleSavedBadge.classList.toggle('hidden', count === 0);
     }
+
+    if (this.el.btnClearAllMatches) {
+      this.el.btnClearAllMatches.classList.toggle('hidden', count === 0);
+    }
+    this.el.savedModalClearConfirm?.classList.add('hidden');
 
     const html = !matches || matches.length === 0
       ? `<p class="muted-empty">${escapeHtml(t('lobby.noSaved'))}</p>`
       : matches
           .map(
             (m) => `
-            <div class="saved-match-item">
+            <div class="saved-match-item" data-code="${escapeHtml(m.match_code)}">
               <div class="saved-match-meta">
                 <strong>${escapeHtml(m.match_name)}</strong>
                 <span>${escapeHtml(t('hud.code'))} <code>${escapeHtml(m.match_code)}</code> &bull; ${escapeHtml(t('lobby.turnLabel', { n: m.turn_number }))} &bull; ${escapeHtml(m.status)}</span>
               </div>
-              <button type="button" class="btn btn-outline btn-sm btn-resume-match" data-code="${escapeHtml(m.match_code)}">
-                ${escapeHtml(t('lobby.resumeBtn'))}
-              </button>
+              <div class="saved-match-actions">
+                <button type="button" class="btn btn-outline btn-sm btn-resume-match" data-code="${escapeHtml(m.match_code)}">
+                  ${escapeHtml(t('lobby.resumeBtn'))}
+                </button>
+                <button type="button" class="btn btn-danger btn-sm btn-delete-match" data-code="${escapeHtml(m.match_code)}" aria-label="${escapeHtml(t('lobby.deleteBtn'))}">
+                  ${escapeHtml(t('lobby.deleteBtn'))}
+                </button>
+              </div>
+              <div class="saved-match-confirm hidden">
+                <span>${escapeHtml(t('lobby.confirmDeleteMatch', { code: m.match_code }))}</span>
+                <div class="saved-match-confirm-btns">
+                  <button type="button" class="btn btn-danger btn-sm btn-confirm-delete" data-code="${escapeHtml(m.match_code)}">
+                    ${escapeHtml(t('lobby.confirmYes'))}
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm btn-cancel-delete">
+                    ${escapeHtml(t('lobby.confirmCancel'))}
+                  </button>
+                </div>
+              </div>
             </div>
           `
           )
@@ -707,7 +733,43 @@ export class UIRenderer {
           onLoadMatch(btn.dataset.code);
         });
       });
+      container.querySelectorAll('.btn-delete-match').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.el.savedModalClearConfirm?.classList.add('hidden');
+          container.querySelectorAll('.saved-match-confirm').forEach((box) => box.classList.add('hidden'));
+          container.querySelectorAll('.saved-match-actions').forEach((act) => act.classList.remove('hidden'));
+          const item = btn.closest('.saved-match-item');
+          item?.querySelector('.saved-match-actions')?.classList.add('hidden');
+          item?.querySelector('.saved-match-confirm')?.classList.remove('hidden');
+        });
+      });
+      container.querySelectorAll('.btn-cancel-delete').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = btn.closest('.saved-match-item');
+          item?.querySelector('.saved-match-confirm')?.classList.add('hidden');
+          item?.querySelector('.saved-match-actions')?.classList.remove('hidden');
+        });
+      });
+      container.querySelectorAll('.btn-confirm-delete').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (typeof onDeleteMatch === 'function') {
+            onDeleteMatch(btn.dataset.code);
+          }
+        });
+      });
     });
+  }
+
+  openClearAllConfirm() {
+    if (!this.el.savedModalClearConfirm || !this.el.savedModalClearConfirmText) return;
+    this.el.titleSavedMatchesList?.querySelectorAll('.saved-match-confirm').forEach((box) => box.classList.add('hidden'));
+    this.el.titleSavedMatchesList?.querySelectorAll('.saved-match-actions').forEach((act) => act.classList.remove('hidden'));
+    this.el.savedModalClearConfirmText.textContent = t('lobby.confirmClearAll', { n: this._savedMatchesCount || 0 });
+    this.el.savedModalClearConfirm.classList.remove('hidden');
+  }
+
+  closeClearAllConfirm() {
+    this.el.savedModalClearConfirm?.classList.add('hidden');
   }
 
   buildBoardTiles(tiles, onSelectTile) {

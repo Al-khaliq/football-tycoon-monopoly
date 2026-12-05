@@ -77,6 +77,26 @@ function saveLocalMatch(state) {
   }
 }
 
+function removeLocalMatch(matchCode) {
+  try {
+    const code = String(matchCode || '').trim().toUpperCase();
+    const list = getLocalMatches().filter(
+      (m) => String(m.match_code || '').trim().toUpperCase() !== code
+    );
+    localStorage.setItem(LOCAL_MATCHES_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearLocalMatches() {
+  try {
+    localStorage.removeItem(LOCAL_MATCHES_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function getLocalHof() {
   try {
     const raw = localStorage.getItem(LOCAL_HOF_KEY);
@@ -145,13 +165,60 @@ async function refreshSavedMatchesList() {
   if (apiAvailable) {
     try {
       const data = await fetchJsonWithTimeout('api/match_state.php');
-      ui.renderSavedMatches(data.matches, resumeMatchByCode);
+      ui.renderSavedMatches(data.matches, resumeMatchByCode, deleteSavedMatch);
       return;
     } catch {
       // Fallback to localStorage below
     }
   }
-  ui.renderSavedMatches(getLocalMatches(), resumeMatchByCode);
+  ui.renderSavedMatches(getLocalMatches(), resumeMatchByCode, deleteSavedMatch);
+}
+
+async function deleteSavedMatch(matchCode) {
+  const code = String(matchCode || '').trim().toUpperCase();
+  if (!code) return;
+  removeLocalMatch(code);
+
+  if (apiAvailable) {
+    try {
+      await fetchJsonWithTimeout('api/match_state.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete',
+          match_code: code,
+        }),
+      });
+    } catch {
+      // Offline / static Vercel fallback already removed locally
+    }
+  }
+
+  soundFX.playClick();
+  ui.showToast(t('lobby.deletedToast', { code }), 'info');
+  await refreshSavedMatchesList();
+}
+
+async function clearAllSavedMatches() {
+  clearLocalMatches();
+
+  if (apiAvailable) {
+    try {
+      await fetchJsonWithTimeout('api/match_state.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'clear_all',
+        }),
+      });
+    } catch {
+      // Offline / static Vercel fallback already cleared locally
+    }
+  }
+
+  soundFX.playClick();
+  ui.showToast(t('lobby.clearedToast'), 'info');
+  await refreshSavedMatchesList();
 }
 
 async function persistMatchState(action, state, showFeedback = false) {
@@ -547,8 +614,19 @@ function bindGlobalEvents() {
     document.getElementById('savedMatchesModal')?.classList.remove('hidden');
   });
   document.getElementById('btnSavedGoLobby')?.addEventListener('click', () => {
+    ui.closeClearAllConfirm();
     document.getElementById('savedMatchesModal')?.classList.add('hidden');
     ui.showView('lobby');
+  });
+  document.getElementById('btnClearAllMatches')?.addEventListener('click', () => {
+    ui.openClearAllConfirm();
+  });
+  document.getElementById('btnCancelClearAllMatches')?.addEventListener('click', () => {
+    ui.closeClearAllConfirm();
+  });
+  document.getElementById('btnConfirmClearAllMatches')?.addEventListener('click', async () => {
+    ui.closeClearAllConfirm();
+    await clearAllSavedMatches();
   });
   document.getElementById('btnTitleHowToPlay')?.addEventListener('click', () => ui.openHowToPlayModal(0));
   document.getElementById('btnTitleHof')?.addEventListener('click', openLeaderboard);
