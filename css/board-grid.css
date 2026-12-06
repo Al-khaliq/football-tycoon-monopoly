@@ -418,8 +418,8 @@
 }
 
 .board-tile.tile-owned {
-  background: linear-gradient(var(--owner-tint-soft, rgba(16, 185, 129, 0.12)), var(--owner-tint-soft, rgba(16, 185, 129, 0.12))), #FFFFFF;
-  box-shadow: inset 0 0 0 2px var(--owner-color, #10b981);
+  background: linear-gradient(var(--owner-tint-soft, rgba(16, 185, 129, 0.22)), var(--owner-tint-soft, rgba(16, 185, 129, 0.22))), #FFFFFF;
+  box-shadow: inset 0 0 0 3.5px var(--owner-color, #10b981);
 }
 
 .monopoly-board.board-hover-dim .board-tile:not(.tile-owner-highlight) {
@@ -595,18 +595,33 @@
 
 .tile-owner-initial-badge {
   margin-left: auto;
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  border: 1.5px solid #FFFFFF;
+  border: 2px solid #FFFFFF;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 0.42rem;
+  font-size: 0.46rem;
+  font-weight: 800;
   line-height: 1;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 2px 5px rgba(9, 14, 26, 0.55);
+}
+
+.tile-danger-badge {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #DC2626;
+  border: 1px solid #FEF08A;
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 0.36rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  white-space: nowrap;
 }
 
 .tile-crest-wrap {
@@ -666,14 +681,15 @@
 }
 
 .tile-facility-stars {
-  font-size: clamp(0.42rem, 0.56vw, 0.52rem);
+  font-size: clamp(0.45rem, 0.6vw, 0.56rem);
   font-weight: 800;
-  color: #15803D;
-  background: #DCFCE7;
-  border: 1px solid #86EFAC;
+  color: #FEF08A;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #F59E0B;
   border-radius: 4px;
-  padding: 0 3px;
+  padding: 0 4px;
   line-height: 1.15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
 }
 
 .tile-derby-badge {

@@ -493,11 +493,20 @@ export function openBigMatchBettingModal({ engine, weekNumber, homeClub, awayClu
 // ============================================================================
 // D. ADU PENALTI SUDDEN DEATH (Rent >= €100M)
 // ============================================================================
-export function openSuddenDeathPenaltyModal({ shooter, owner, tile, rent, passCurtainEnabled }) {
+export function openSuddenDeathPenaltyModal({
+  shooter,
+  owner,
+  tile,
+  rent,
+  isRevenge = false,
+  revengeBonus = 0,
+  passCurtainEnabled,
+}) {
   return new Promise((resolve) => {
     const { backdrop, body } = getModalNodes();
     const penaltyAmt = Math.round(rent * 1.5);
     const tileName = getLocalizedTile(tile).name;
+    const modalHeading = isRevenge ? t('sdPenalty.revengeTitle') : t('sdPenalty.title');
     const dirs = [
       { id: 'left', label: t('sdPenalty.dir.left'), pos: '18%' },
       { id: 'center', label: t('sdPenalty.dir.center'), pos: '50%' },
@@ -510,7 +519,7 @@ export function openSuddenDeathPenaltyModal({ shooter, owner, tile, rent, passCu
       const ballLeft = dirs.find((d) => d.id === shotDir)?.pos || '50%';
 
       body.innerHTML = `
-        <h2 style="margin:0 0 8px; font-family:var(--font-display); text-align:center;">${escapeHtml(t('sdPenalty.title'))}</h2>
+        <h2 style="margin:0 0 8px; font-family:var(--font-display); text-align:center;">${escapeHtml(modalHeading)}</h2>
         <div class="penalty-pitch">
           <div class="sd-goal-lanes">
             <div style="grid-column:1 / -1; position:relative; display:flex; align-items:center; justify-content:center;">
@@ -520,7 +529,11 @@ export function openSuddenDeathPenaltyModal({ shooter, owner, tile, rent, passCu
           <div class="penalty-keeper" style="left:${keeperLeft}; bottom:18px;">${renderCartoonKeeperSvg(52)}</div>
         </div>
         <div class="dice-result-badge" style="text-align:center;">
-          ${escapeHtml(scored ? t('sdPenalty.goalResult') : t('sdPenalty.savedResult', { amt: penaltyAmt, owner: owner.name }))}
+          ${escapeHtml(
+            scored
+              ? (isRevenge ? t('sdPenalty.revengeGoalResult', { bonus: revengeBonus }) : t('sdPenalty.goalResult'))
+              : t('sdPenalty.savedResult', { amt: penaltyAmt, owner: owner.name })
+          )}
         </div>
       `;
 
@@ -587,13 +600,21 @@ export function openSuddenDeathPenaltyModal({ shooter, owner, tile, rent, passCu
     };
 
     body.innerHTML = `
-      <h2 style="margin:0 0 8px; font-family:var(--font-display); text-align:center;">${escapeHtml(t('sdPenalty.title'))}</h2>
+      <h2 style="margin:0 0 8px; font-family:var(--font-display); text-align:center;">${escapeHtml(modalHeading)}</h2>
       <p style="margin:0 0 16px; color:var(--text-secondary); text-align:center;">
-        ${escapeHtml(t('sdPenalty.prompt', { tile: tileName, owner: owner.name, rent }))}
+        ${escapeHtml(
+          isRevenge
+            ? t('sdPenalty.revengePrompt', { tile: tileName, owner: owner.name, rent, bonus: revengeBonus })
+            : t('sdPenalty.prompt', { tile: tileName, owner: owner.name, rent })
+        )}
       </p>
       <div class="center-decision-buttons">
         <button type="button" class="btn btn-outline" id="btnSdPayNormal">${escapeHtml(t('sdPenalty.payNormal', { rent }))}</button>
-        <button type="button" class="btn btn-warning" id="btnSdChallenge">${escapeHtml(t('sdPenalty.challengeBtn', { pen: penaltyAmt }))}</button>
+        <button type="button" class="btn ${isRevenge ? 'btn-danger' : 'btn-warning'}" id="btnSdChallenge">${escapeHtml(
+          isRevenge
+            ? t('sdPenalty.revengeBtn', { bonus: revengeBonus, pen: penaltyAmt })
+            : t('sdPenalty.challengeBtn', { pen: penaltyAmt })
+        )}</button>
       </div>
     `;
 

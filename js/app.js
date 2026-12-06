@@ -475,6 +475,7 @@ function createEngine() {
         resetBlitzClockForState();
       },
       onCashDelta: ({ playerId, amount }) => ui.showCashDelta(playerId, amount),
+      onBigPayout: (payload) => ui.triggerBigPayoutJuice(payload),
       onAnimateDice: (dice) => ui.animateDice(dice),
       onStepHop: ({ position }) => ui.pulseTileHop(position),
       onSpeechBubble: ({ playerId, key }) => ui.triggerSpeechBubble(playerId, key),

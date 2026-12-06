@@ -166,6 +166,8 @@ export class UIRenderer {
       btnToggleTurnTimer: document.getElementById('btnToggleTurnTimer'),
       boardStage: document.getElementById('boardStage'),
       monopolyBoard: document.getElementById('monopolyBoard'),
+      boardPayoutLayer: document.getElementById('boardPayoutLayer'),
+      fergieTimeBanner: document.getElementById('fergieTimeBanner'),
       jackpotAmount: document.getElementById('jackpotAmount'),
       diceArena: document.getElementById('diceArena'),
       diceVfxLayer: document.getElementById('diceVfxLayer'),
@@ -1119,8 +1121,59 @@ export class UIRenderer {
     tileEl.classList.add('tile-landing-flash');
     tileEl.querySelectorAll('.board-token').forEach((tok) => {
       tok.classList.add('token-hop');
-      setTimeout(() => tok.classList.remove('token-hop'), 240);
+      setTimeout(() => tok.classList.remove('token-hop'), 270);
     });
+
+    if (typeof document !== 'undefined') {
+      const tray = tileEl.querySelector('.tile-tokens-tray');
+      if (tray) {
+        const dust = document.createElement('span');
+        dust.className = 'pawn-turf-dust';
+        tray.appendChild(dust);
+        setTimeout(() => dust.remove(), 380);
+      }
+    }
+  }
+
+  triggerBigPayoutJuice({ amount = 0, source = 'payout' } = {}) {
+    soundFX.playCrowdCheer();
+
+    if (this.el.monopolyBoard) {
+      this.el.monopolyBoard.classList.remove('board-payout-shake');
+      void this.el.monopolyBoard.offsetWidth;
+      this.el.monopolyBoard.classList.add('board-payout-shake');
+      setTimeout(() => this.el.monopolyBoard?.classList.remove('board-payout-shake'), 270);
+    }
+
+    const layer = this.el.boardPayoutLayer;
+    if (!layer || typeof document === 'undefined') return;
+    const coinTrajectories = [
+      { cx: -110, cy: -135, cr: -140, delay: 0 },
+      { cx: -78, cy: -165, cr: -90, delay: 30 },
+      { cx: -46, cy: -185, cr: 110, delay: 60 },
+      { cx: -16, cy: -195, cr: -60, delay: 20 },
+      { cx: 18, cy: -190, cr: 85, delay: 50 },
+      { cx: 52, cy: -172, cr: 135, delay: 15 },
+      { cx: 88, cy: -150, cr: -120, delay: 45 },
+      { cx: 115, cy: -125, cr: 160, delay: 75 },
+      { cx: -92, cy: -95, cr: 70, delay: 90 },
+      { cx: -32, cy: -125, cr: -110, delay: 110 },
+      { cx: 34, cy: -122, cr: 95, delay: 80 },
+      { cx: 96, cy: -92, cr: -80, delay: 105 },
+      { cx: -6, cy: -148, cr: 180, delay: 40 },
+      { cx: 64, cy: -132, cr: -155, delay: 65 },
+    ];
+    for (const traj of coinTrajectories) {
+      const coin = document.createElement('span');
+      coin.className = 'payout-coin-particle';
+      coin.textContent = '🪙';
+      coin.style.setProperty('--cx', `${traj.cx}px`);
+      coin.style.setProperty('--cy', `${traj.cy}px`);
+      coin.style.setProperty('--cr', `${traj.cr}deg`);
+      coin.style.animationDelay = `${traj.delay}ms`;
+      layer.appendChild(coin);
+      setTimeout(() => coin.remove(), 1150 + traj.delay);
+    }
   }
 
   renderGameState(engine, handlers) {
@@ -1151,8 +1204,12 @@ export class UIRenderer {
     }
 
     this.el.phaseBadge.textContent = t(`phase.${state.phase}`);
+    const isFergie = typeof engine.isFergieTime === 'function' ? engine.isFergieTime() : false;
+    if (this.el.fergieTimeBanner) {
+      this.el.fergieTimeBanner.classList.toggle('hidden', !isFergie);
+    }
 
-    // Render Players Sidebar Cards with Buffs & Loan Installment Pills
+    // Render Players Sidebar Cards with Buffs, ON FIRE, RIVAL & Loan Installment Pills
     const nowMs = Date.now();
     this.el.playersPanel.innerHTML = state.players
       .map((p, idx) => {
@@ -1176,6 +1233,17 @@ export class UIRenderer {
               `<span class="buff-pill ${cls}" title="${escapeHtml(t(tipKey))}">${escapeHtml(t(`buff.${b}`))}</span>`
             );
           }
+        }
+        if (p.onFire) {
+          buffPillsHtml.push(
+            `<span class="buff-pill buff-pill--fire" title="${escapeHtml(t('buff.onFireTip'))}">${escapeHtml(t('buff.onFire'))}</span>`
+          );
+        }
+        if (p.rivalId !== null && p.rivalId !== undefined && (p.rivalTurnsLeft || 0) > 0 && state.players[p.rivalId]) {
+          const rivalName = state.players[p.rivalId].name;
+          buffPillsHtml.push(
+            `<span class="buff-pill buff-pill--rival" title="${escapeHtml(t('buff.rivalTip', { name: rivalName, left: p.rivalTurnsLeft }))}">${escapeHtml(t('buff.rival', { name: rivalName, left: p.rivalTurnsLeft }))}</span>`
+          );
         }
         if (p.loanLapsRemaining > 0) {
           const debtTotal = p.loanLapsRemaining * 120;
@@ -1293,17 +1361,40 @@ export class UIRenderer {
     this.el.btnPayBail.disabled = !(showJailRow && currentPlayer.cash >= 50);
     this.el.btnUseAppeal.classList.toggle('hidden', !(showJailRow && currentPlayer.appealCards > 0));
 
-    // Sync Board Tiles (Owner border & tint, initials badge, Derby +25%, gold ★ stars, dynamic rent)
+    // Scan 1..6 tiles ahead for Danger Zone highlight during human player's roll_ready phase
+    const dangerPositions = new Set();
+    if (isHumanTurn && !state.isMoving && (state.phase === 'awaiting_roll' || state.turnPhase === 'roll_ready')) {
+      for (let step = 1; step <= 6; step += 1) {
+        const aheadPos = (currentPlayer.position + step) % 40;
+        const aheadTile = engine.tiles[aheadPos];
+        const aheadAsset = state.boardState[aheadPos];
+        const aheadOwner = aheadAsset && aheadAsset.ownerId !== null ? state.players[aheadAsset.ownerId] : null;
+        if (
+          aheadTile?.tile_type === 'club' &&
+          aheadOwner &&
+          aheadOwner.id !== currentPlayer.id &&
+          !aheadOwner.bankrupt &&
+          !aheadAsset.mortgaged &&
+          (aheadAsset.upgrades || 0) >= 2
+        ) {
+          dangerPositions.add(aheadPos);
+        }
+      }
+    }
+
+    // Sync Board Tiles (3.5px Owner border & 22% tint, circular initial badge, Derby +25%, gold ★ stars, Danger Zone)
     for (const tile of engine.tiles) {
       const tileEl = this.tileElements.get(tile.position);
       if (!tileEl) continue;
 
       const asset = state.boardState[tile.position];
+      const isDangerTile = dangerPositions.has(tile.position);
       tileEl.classList.toggle('tile-selected', state.selectedTilePos === tile.position);
       tileEl.classList.toggle(
         'tile-current-turn',
         Boolean(currentPlayer && !currentPlayer.bankrupt && tile.position === currentPlayer.position)
       );
+      tileEl.classList.toggle('tile-danger-zone', isDangerTile);
       tileEl.classList.toggle('tile-mortgaged', Boolean(asset?.mortgaged));
       tileEl.dataset.mortgagedLabel = t('board.mortgaged');
 
@@ -1320,9 +1411,17 @@ export class UIRenderer {
         tileEl.classList.add('tile-owned');
         tileEl.dataset.ownerId = String(owner.id);
         tileEl.style.setProperty('--owner-color', owner.color);
-        tileEl.style.setProperty('--owner-tint-soft', hexToRgba(owner.color, 0.12));
+        tileEl.style.setProperty('--owner-tint-soft', hexToRgba(owner.color, 0.22));
 
         if (topBadges) {
+          if (isDangerTile) {
+            const dangerBadge = document.createElement('span');
+            dangerBadge.className = 'tile-danger-badge';
+            dangerBadge.textContent = t('board.dangerZone');
+            dangerBadge.title = t('board.dangerZoneTip');
+            topBadges.appendChild(dangerBadge);
+          }
+
           if (tile.tile_type === 'club' && engine.isDerbyActive(owner.id, tile.league_group)) {
             const derbyBadge = document.createElement('span');
             derbyBadge.className = 'tile-derby-badge';
@@ -1395,8 +1494,9 @@ export class UIRenderer {
             ? `<span class="pawn-active-marker">${escapeHtml(t('board.activePawn'))}</span>`
             : '';
           return `
-            <span class="pawn-figurine board-token ${isCurrent ? 'is-active' : ''}" style="--pawn-color:${p.color};" title="${escapeHtml(p.name)}">
+            <span class="pawn-figurine board-token ${isCurrent ? 'is-active' : ''} ${p.onFire ? 'is-on-fire' : ''}" style="--pawn-color:${p.color};" title="${escapeHtml(p.name)}">
               ${bubbleHtml || activeMarkerHtml}
+              ${p.onFire ? '<span class="pawn-fire-tag" aria-hidden="true">🔥</span>' : ''}
               <span class="pawn-body-stand">${renderChibiPawnSvg(p.token, p.color, 44)}</span>
               <span class="pawn-base-disc"></span>
               <span class="pawn-base-shadow"></span>
@@ -2122,14 +2222,14 @@ export class UIRenderer {
           soundFX.playCardFlip();
         }, flyDuration + varScanDuration));
 
-        // Step 4: Bot 1.6s auto-close countdown after flip completes
+        // Step 4: Bot 4.2s auto-close countdown after flip completes (Humans stay open until clicked)
         if (isBot) {
           const flipFinishDelay = flyDuration + varScanDuration + 420;
           timers.push(setTimeout(() => {
             this.el.eventCardModalBody.querySelector('#botCountdownFill')?.classList.add('is-running');
           }, flipFinishDelay));
 
-          timers.push(setTimeout(close, flipFinishDelay + 1600));
+          timers.push(setTimeout(close, flipFinishDelay + 4200));
         }
       } catch (err) {
         console.error('[showEventCardModal]', err);

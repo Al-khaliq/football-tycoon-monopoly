@@ -388,7 +388,7 @@ export function decideBotFreeKickMarker(bot) {
 /**
  * Safety watchdog for bot turns so transient modal/timer failures never stall play.
  */
-export function createBotTurnWatchdog(onTimeout, timeoutMs = 8000) {
+export function createBotTurnWatchdog(onTimeout, timeoutMs = 15000) {
   let timerId = null;
   let cleared = false;
 
