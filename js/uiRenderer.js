@@ -57,7 +57,7 @@ export function getManagerInitials(name) {
   return words[0].slice(0, 2).toUpperCase();
 }
 
-export function renderTokenSvg(tokenId, size = 16, jerseyColor = '#2563EB') {
+export function renderTokenSvg(tokenId, size = 16, jerseyColor = '#60519B') {
   return renderChibiPawnSvg(tokenId, jerseyColor, size);
 }
 
@@ -105,6 +105,7 @@ export class UIRenderer {
       customizeLangToggle: document.getElementById('customizeLangToggle'),
       hudLangToggle: document.getElementById('hudLangToggle'),
       boardThemeGrid: document.getElementById('boardThemeGrid'),
+      themeShowcaseCounter: document.getElementById('themeShowcaseCounter'),
       diceSkinGrid: document.getElementById('diceSkinGrid'),
       showcaseDiceArena: document.getElementById('showcaseDiceArena'),
       showcaseDiceVfxLayer: document.getElementById('showcaseDiceVfxLayer'),
@@ -446,6 +447,12 @@ export class UIRenderer {
   }
 
   renderCustomizeScreen({ selectedBoardTheme = 'standard', selectedDiceSkin = 'classic', selectedEventMode = 'standard' } = {}) {
+    const themeOrder = ['standard', 'madrid', 'mu'];
+    const activeTheme = themeOrder.includes(selectedBoardTheme) ? selectedBoardTheme : 'standard';
+    const activeThemeIdx = themeOrder.indexOf(activeTheme);
+    const prevTheme = themeOrder[(activeThemeIdx - 1 + themeOrder.length) % themeOrder.length];
+    const nextTheme = themeOrder[(activeThemeIdx + 1) % themeOrder.length];
+
     const diceMetaMap = {
       classic: { index: 1, titleKey: 'custom.diceClassic', descKey: 'custom.diceClassicSub' },
       skull: { index: 2, titleKey: 'custom.diceSkull', descKey: 'custom.diceSkullSub' },
@@ -455,10 +462,18 @@ export class UIRenderer {
     const meta = diceMetaMap[activeDice];
 
     document.querySelectorAll('[data-board-theme-choice]').forEach((card) => {
-      const selected = card.dataset.boardThemeChoice === selectedBoardTheme;
+      const choice = card.dataset.boardThemeChoice;
+      const selected = choice === activeTheme;
       card.classList.toggle('is-selected', selected);
+      card.classList.toggle('is-active', selected);
+      card.classList.toggle('is-prev', choice === prevTheme);
+      card.classList.toggle('is-next', choice === nextTheme);
       card.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
+
+    if (this.el.themeShowcaseCounter) {
+      this.el.themeShowcaseCounter.textContent = `${activeThemeIdx + 1} / ${themeOrder.length}`;
+    }
 
     document.querySelectorAll('[data-dice-skin-choice]').forEach((card) => {
       const selected = card.dataset.diceSkinChoice === activeDice;
@@ -813,117 +828,244 @@ export class UIRenderer {
     this._confettiRaf = requestAnimationFrame(tick);
   }
 
-  renderLobbySlots(slots, onChange) {
-    this.el.lobbyPlayerSlots.innerHTML = slots
-      .map((slot, idx) => {
-        const activePawn = normalizePawnId(slot.token);
-        const pawnButtons = PAWN_CATALOG.map((tok) => {
-          const label = t(`avatar.${tok.id}`);
-          return `
-            <button
-              type="button"
-              class="pawn-pick-btn ${activePawn === tok.id ? 'active' : ''}"
-              data-slot="${idx}"
-              data-pawn="${tok.id}"
-              title="${escapeHtml(label)}"
-              aria-label="${escapeHtml(label)}"
-            >
-              ${renderChibiPawnSvg(tok.id, slot.color, 26)}
-            </button>
-          `;
-        }).join('');
+  renderLobbySlots(slots, activeSlotIdx = 0, onChange, onSelectSlot) {
+    if (typeof activeSlotIdx === 'function') {
+      onSelectSlot = onChange;
+      onChange = activeSlotIdx;
+      activeSlotIdx = 0;
+    }
+    if (!this.el.lobbyPlayerSlots || !Array.isArray(slots) || slots.length === 0) return;
 
-        const swatches = TEAM_COLORS.map(
-          (color) => `
-            <button
-              type="button"
-              class="color-swatch ${slot.color === color ? 'active' : ''}"
-              style="background:${color}"
-              data-slot="${idx}"
-              data-color="${color}"
-              aria-label="Color ${color}"
-            ></button>
-          `
-        ).join('');
+    const activeIdx = Math.max(0, Math.min(slots.length - 1, Number(activeSlotIdx) || 0));
+    const slot = slots[activeIdx];
+    const isEn = getLang() === 'en';
+    const activeCharId = normalizePawnId(slot.token);
+    let activeCharIdx = PAWN_CATALOG.findIndex((c) => c.id === activeCharId);
+    if (activeCharIdx < 0) activeCharIdx = 0;
+    const totalChars = PAWN_CATALOG.length;
+    const prevCharIdx = (activeCharIdx - 1 + totalChars) % totalChars;
+    const nextCharIdx = (activeCharIdx + 1) % totalChars;
+    const activeCharObj = PAWN_CATALOG[activeCharIdx];
 
-        const roleTierBadge = slot.type === 'bot'
-          ? (slot.difficulty === 'Agak Jago' ? t('lobby.diffJago') : t('lobby.diffNormal'))
+    const roleTierBadge = slot.type === 'bot'
+      ? (slot.difficulty === 'Agak Jago' ? t('lobby.diffJago') : t('lobby.diffNormal'))
+      : t('lobby.typeHuman');
+
+    const slotTabsHtml = slots
+      .map((s, idx) => {
+        const isCurrent = idx === activeIdx;
+        const sRole = s.type === 'bot'
+          ? (s.difficulty === 'Agak Jago' ? t('lobby.diffJago') : t('lobby.diffNormal'))
           : t('lobby.typeHuman');
-
+        const charLabel = PAWN_CATALOG.find((c) => c.id === normalizePawnId(s.token))?.label || 'TELLER';
         return `
-          <div class="player-slot-card player-slot-card--${idx}" style="--slot-jersey:${slot.color}; --slot-jersey-soft:${hexToRgba(slot.color, 0.28)};">
-            <div class="slot-fut-header">
-              <span class="slot-badge-label">${escapeHtml(t('lobby.slotLabel', { n: idx + 1 }))}</span>
-              <span class="slot-tier-tag">${escapeHtml(roleTierBadge)}</span>
-            </div>
-
-            <div class="slot-avatar-frame">
-              <div class="slot-avatar-pop" style="background:${slot.color};">
-                ${renderChibiPawnSvg(slot.token, slot.color, 64)}
-              </div>
-            </div>
-
-            <input
-              type="text"
-              class="text-input slot-name-input"
-              maxlength="24"
-              data-slot="${idx}"
-              value="${escapeHtml(slot.name)}"
-              placeholder="${escapeHtml(t('lobby.managerPlaceholder'))}"
-            />
-
-            <div class="slot-controls-grid">
-              <select class="select-input slot-type-select" data-slot="${idx}">
-                <option value="human" ${slot.type === 'human' ? 'selected' : ''}>${escapeHtml(t('lobby.typeHuman'))}</option>
-                <option value="bot" ${slot.type === 'bot' ? 'selected' : ''}>${escapeHtml(t('lobby.typeBot'))}</option>
-              </select>
-
-              <select class="select-input slot-diff-select" data-slot="${idx}" ${slot.type !== 'bot' ? 'disabled' : ''}>
-                <option value="Normal" ${slot.difficulty === 'Normal' ? 'selected' : ''}>${escapeHtml(t('lobby.diffNormal'))}</option>
-                <option value="Agak Jago" ${slot.difficulty === 'Agak Jago' ? 'selected' : ''}>${escapeHtml(t('lobby.diffJago'))}</option>
-              </select>
-            </div>
-
-            <div class="pawn-picker-grid" role="group" aria-label="Choose Chibi Pawn">
-              ${pawnButtons}
-            </div>
-
-            <div class="slot-swatches">${swatches}</div>
-          </div>
+          <button
+            type="button"
+            class="lobby-slot-tab ${isCurrent ? 'is-active' : ''}"
+            data-select-slot="${idx}"
+            aria-pressed="${isCurrent ? 'true' : 'false'}"
+          >
+            <span class="lobby-slot-tab-avatar" style="background:${escapeHtml(s.color)};">
+              ${renderChibiPawnSvg(s.token, s.color, 26)}
+            </span>
+            <span class="lobby-slot-tab-meta">
+              <span class="lobby-slot-tab-title">
+                <span class="lobby-slot-color-dot" style="background:${escapeHtml(s.color)};"></span>
+                <span>${escapeHtml(s.name || t('lobby.slotLabel', { n: idx + 1 }))}</span>
+              </span>
+              <span class="lobby-slot-tab-sub">${escapeHtml(charLabel)} &bull; ${escapeHtml(sRole)}</span>
+            </span>
+          </button>
         `;
       })
       .join('');
 
-    this.el.lobbyPlayerSlots.querySelectorAll('.slot-name-input').forEach((inp) => {
-      inp.addEventListener('input', (e) => {
-        onChange(Number(e.target.dataset.slot), { name: e.target.value });
+    const carouselCardsHtml = PAWN_CATALOG.map((tok, cIdx) => {
+      const slideClass = cIdx === activeCharIdx
+        ? 'is-active'
+        : cIdx === prevCharIdx
+          ? 'is-prev'
+          : cIdx === nextCharIdx
+            ? 'is-next'
+            : 'is-hidden-slide';
+      const subtitle = isEn ? tok.titleEn : tok.titleId;
+      const badgeTag = cIdx === activeCharIdx ? roleTierBadge : `#${cIdx + 1}`;
+      const pawnSize = cIdx === activeCharIdx ? 76 : 58;
+      return `
+        <button
+          type="button"
+          class="ef-carousel-card lobby-char-card ${slideClass} player-slot-card--${activeIdx}"
+          data-pick-char="${tok.id}"
+          data-char-index="${cIdx}"
+          style="--slot-jersey:${escapeHtml(slot.color)}; --slot-jersey-soft:${hexToRgba(slot.color, 0.30)};"
+          aria-pressed="${cIdx === activeCharIdx ? 'true' : 'false'}"
+          title="${escapeHtml(tok.label)} — ${escapeHtml(subtitle)}"
+        >
+          <div class="slot-fut-header">
+            <span class="slot-badge-label">${escapeHtml(tok.label)}</span>
+            <span class="slot-tier-tag">${escapeHtml(badgeTag)}</span>
+          </div>
+          <div class="slot-avatar-frame">
+            <div class="slot-avatar-pop" style="background:${escapeHtml(slot.color)};">
+              ${renderChibiPawnSvg(tok.id, slot.color, pawnSize)}
+            </div>
+          </div>
+          <span class="lobby-char-role-sub">${escapeHtml(subtitle)}</span>
+        </button>
+      `;
+    }).join('');
+
+    const modeValue = slot.type === 'bot'
+      ? (slot.difficulty === 'Agak Jago' ? 'bot_smart' : 'bot_normal')
+      : 'human';
+
+    const swatchesHtml = TEAM_COLORS.map(
+      (color) => `
+        <button
+          type="button"
+          class="color-swatch ${slot.color === color ? 'active' : ''}"
+          style="background:${color}"
+          data-slot="${activeIdx}"
+          data-color="${color}"
+          aria-label="Color ${color}"
+        ></button>
+      `
+    ).join('');
+
+    this.el.lobbyPlayerSlots.innerHTML = `
+      <div class="lobby-configurator-shell" data-active-slot="${activeIdx}" style="--slot-jersey:${escapeHtml(slot.color)}; --slot-jersey-soft:${hexToRgba(slot.color, 0.30)};">
+        <div class="lobby-slot-tabs" role="tablist" aria-label="Manager Slots">
+          ${slotTabsHtml}
+        </div>
+
+        <div class="lobby-char-carousel-head">
+          <div class="lobby-char-carousel-title">
+            <span class="slot-tier-tag">${escapeHtml(t('lobby.slotLabel', { n: activeIdx + 1 }))}</span>
+            <span>${escapeHtml(activeCharObj.label)} &bull; ${escapeHtml(isEn ? activeCharObj.titleEn : activeCharObj.titleId)}</span>
+          </div>
+          <span id="lobbyCharCounter" class="ef-carousel-counter">${activeCharIdx + 1} / ${totalChars}</span>
+        </div>
+
+        <div class="ef-carousel-stage ef-carousel-stage--lobby">
+          <button id="btnCharPrev" type="button" class="ef-carousel-arrow" aria-label="Previous Character">&#9664;</button>
+          <div id="lobbyCharViewport" class="ef-carousel-viewport">
+            <div class="ef-carousel-track ef-carousel-track--3up">
+              ${carouselCardsHtml}
+            </div>
+          </div>
+          <button id="btnCharNext" type="button" class="ef-carousel-arrow" aria-label="Next Character">&#9654;</button>
+        </div>
+
+        <div class="lobby-slot-controls-panel">
+          <div class="lobby-control-block">
+            <span class="lobby-control-label">${escapeHtml(t('lobby.managerPlaceholder'))}</span>
+            <input
+              type="text"
+              class="text-input slot-name-input"
+              maxlength="24"
+              data-slot="${activeIdx}"
+              value="${escapeHtml(slot.name)}"
+              placeholder="${escapeHtml(t('lobby.managerPlaceholder'))}"
+            />
+          </div>
+
+          <div class="lobby-control-block">
+            <span class="lobby-control-label">${escapeHtml(t('lobby.botModeLabel'))}</span>
+            <select class="select-input slot-mode-select" data-slot="${activeIdx}">
+              <option value="human" ${modeValue === 'human' ? 'selected' : ''}>${escapeHtml(t('lobby.typeHuman'))}</option>
+              <option value="bot_normal" ${modeValue === 'bot_normal' ? 'selected' : ''}>${escapeHtml(t('lobby.botNormalOpt'))}</option>
+              <option value="bot_smart" ${modeValue === 'bot_smart' ? 'selected' : ''}>${escapeHtml(t('lobby.botJagoOpt'))}</option>
+            </select>
+          </div>
+
+          <div class="lobby-control-block">
+            <span class="lobby-control-label">${escapeHtml(t('lobby.teamColorLabel'))}</span>
+            <div class="slot-swatches">${swatchesHtml}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const stepCharacter = (delta) => {
+      const nextIdx = (activeCharIdx + delta + totalChars) % totalChars;
+      onChange?.(activeIdx, { token: PAWN_CATALOG[nextIdx].id }, true);
+    };
+
+    this.el.lobbyPlayerSlots.querySelectorAll('[data-select-slot]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        soundFX.playClick?.();
+        onSelectSlot?.(Number(tabBtn.dataset.selectSlot));
       });
     });
 
-    this.el.lobbyPlayerSlots.querySelectorAll('.slot-type-select').forEach((sel) => {
-      sel.addEventListener('change', (e) => {
-        const idx = Number(e.target.dataset.slot);
-        const type = e.target.value;
-        const defaultName = type === 'bot' ? `Bot ${slots[idx].difficulty === 'Agak Jago' ? 'Jago' : 'Coach'} ${idx + 1}` : `Manager ${idx + 1}`;
-        onChange(idx, { type, name: defaultName }, true);
+    this.el.lobbyPlayerSlots.querySelector('#btnCharPrev')?.addEventListener('click', () => {
+      soundFX.playClick?.();
+      stepCharacter(-1);
+    });
+
+    this.el.lobbyPlayerSlots.querySelector('#btnCharNext')?.addEventListener('click', () => {
+      soundFX.playClick?.();
+      stepCharacter(1);
+    });
+
+    this.el.lobbyPlayerSlots.querySelectorAll('.lobby-char-card[data-pick-char]').forEach((cardBtn) => {
+      cardBtn.addEventListener('click', () => {
+        const picked = cardBtn.dataset.pickChar;
+        if (!picked || picked === activeCharId) return;
+        soundFX.playClick?.();
+        onChange?.(activeIdx, { token: picked }, true);
       });
     });
 
-    this.el.lobbyPlayerSlots.querySelectorAll('.slot-diff-select').forEach((sel) => {
-      sel.addEventListener('change', (e) => {
-        onChange(Number(e.target.dataset.slot), { difficulty: e.target.value });
-      });
+    const viewportEl = this.el.lobbyPlayerSlots.querySelector('#lobbyCharViewport');
+    if (viewportEl) {
+      let touchStartX = null;
+      viewportEl.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches?.[0]?.clientX ?? null;
+      }, { passive: true });
+      viewportEl.addEventListener('touchend', (e) => {
+        if (touchStartX === null) return;
+        const endX = e.changedTouches?.[0]?.clientX ?? touchStartX;
+        const dx = endX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) >= 36) {
+          soundFX.playClick?.();
+          stepCharacter(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
+
+    this.el.lobbyPlayerSlots.querySelector('.slot-name-input')?.addEventListener('input', (e) => {
+      const val = e.target.value;
+      onChange?.(activeIdx, { name: val });
+      const tabTitle = this.el.lobbyPlayerSlots.querySelector(`.lobby-slot-tab[data-select-slot="${activeIdx}"] .lobby-slot-tab-title span:last-child`);
+      if (tabTitle) {
+        tabTitle.textContent = val || t('lobby.slotLabel', { n: activeIdx + 1 });
+      }
     });
 
-    this.el.lobbyPlayerSlots.querySelectorAll('.pawn-pick-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        onChange(Number(e.currentTarget.dataset.slot), { token: e.currentTarget.dataset.pawn }, true);
-      });
+    this.el.lobbyPlayerSlots.querySelector('.slot-mode-select')?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      const isBotMode = val !== 'human';
+      const nextDiff = val === 'bot_smart' ? 'Agak Jago' : 'Normal';
+      const prevType = slot.type;
+      const patch = {
+        type: isBotMode ? 'bot' : 'human',
+        difficulty: nextDiff,
+      };
+      if (prevType !== patch.type) {
+        patch.name = isBotMode
+          ? `Bot ${nextDiff === 'Agak Jago' ? 'Jago' : 'Coach'} ${activeIdx + 1}`
+          : `Manajer ${activeIdx + 1}`;
+      }
+      soundFX.playClick?.();
+      onChange?.(activeIdx, patch, true);
     });
 
     this.el.lobbyPlayerSlots.querySelectorAll('.color-swatch').forEach((btn) => {
       btn.addEventListener('click', (e) => {
-        onChange(Number(e.currentTarget.dataset.slot), { color: e.currentTarget.dataset.color }, true);
+        soundFX.playClick?.();
+        onChange?.(activeIdx, { color: e.currentTarget.dataset.color }, true);
       });
     });
   }

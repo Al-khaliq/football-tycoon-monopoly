@@ -18,6 +18,7 @@ import { UIRenderer } from './uiRenderer.js';
 
 const LOCAL_MATCHES_KEY = 'football_tycoon_monopoly_matches_v1';
 const LOCAL_HOF_KEY = 'football_tycoon_monopoly_hof_v1';
+const BOARD_THEME_ORDER = ['standard', 'madrid', 'mu'];
 const DICE_SKIN_ORDER = ['classic', 'skull', 'angel_demon'];
 
 const ui = new UIRenderer();
@@ -68,13 +69,14 @@ let blitzSecondsLeft = 30;
 let blitzLastSignature = '';
 let blitzIntervalId = null;
 
-// Default 4-manager lobby lineup
+// Default 4-manager lobby lineup (12 custom stylized characters)
 let playerCount = 4;
+let activeLobbySlotIdx = 0;
 const lobbySlots = [
   { name: 'Manajer Utama', type: 'human', difficulty: 'Normal', token: TOKEN_CATALOG[0].id, color: TEAM_COLORS[0] },
   { name: 'Coach Sterling', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[1].id, color: TEAM_COLORS[1] },
-  { name: 'Taktisi Nusantara', type: 'bot', difficulty: 'Normal', token: TOKEN_CATALOG[4].id, color: TEAM_COLORS[2] },
-  { name: 'Direktur AI', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[5].id, color: TEAM_COLORS[3] },
+  { name: 'Taktisi Nusantara', type: 'bot', difficulty: 'Normal', token: TOKEN_CATALOG[5].id, color: TEAM_COLORS[2] },
+  { name: 'Direktur AI', type: 'bot', difficulty: 'Agak Jago', token: TOKEN_CATALOG[8].id, color: TEAM_COLORS[3] },
 ];
 
 function getLocalMatches() {
@@ -546,13 +548,32 @@ async function resumeMatchByCode(matchCode) {
 }
 
 function renderLobbyLineup() {
+  if (activeLobbySlotIdx >= playerCount) {
+    activeLobbySlotIdx = Math.max(0, playerCount - 1);
+  }
+  document.querySelectorAll('.count-tab').forEach((tEl) => {
+    tEl.classList.toggle('active', Number(tEl.dataset.count) === playerCount);
+  });
+  const addBtn = document.getElementById('btnLobbyAddSlot');
+  if (addBtn) addBtn.disabled = playerCount >= 4;
+  const remBtn = document.getElementById('btnLobbyRemoveSlot');
+  if (remBtn) remBtn.disabled = playerCount <= 2;
+
   const activeSlots = lobbySlots.slice(0, playerCount);
-  ui.renderLobbySlots(activeSlots, (idx, patch, rerender = false) => {
-    Object.assign(lobbySlots[idx], patch);
-    if (rerender) {
+  ui.renderLobbySlots(
+    activeSlots,
+    activeLobbySlotIdx,
+    (idx, patch, rerender = false) => {
+      Object.assign(lobbySlots[idx], patch);
+      if (rerender) {
+        renderLobbyLineup();
+      }
+    },
+    (nextSlotIdx) => {
+      activeLobbySlotIdx = Math.max(0, Math.min(playerCount - 1, Number(nextSlotIdx) || 0));
       renderLobbyLineup();
     }
-  });
+  );
 }
 
 function bindGlobalEvents() {
@@ -561,14 +582,34 @@ function bindGlobalEvents() {
     matchInput.dataset.userEdited = '1';
   });
 
-  // Player count tabs
+  // Player count tabs + Add/Remove slot controls
   document.querySelectorAll('.count-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      document.querySelectorAll('.count-tab').forEach((tEl) => tEl.classList.remove('active'));
-      tab.classList.add('active');
+      soundFX.playClick?.();
       playerCount = Number(tab.dataset.count);
+      if (activeLobbySlotIdx >= playerCount) {
+        activeLobbySlotIdx = Math.max(0, playerCount - 1);
+      }
       renderLobbyLineup();
     });
+  });
+
+  document.getElementById('btnLobbyAddSlot')?.addEventListener('click', () => {
+    if (playerCount >= 4) return;
+    soundFX.playClick?.();
+    playerCount += 1;
+    activeLobbySlotIdx = playerCount - 1;
+    renderLobbyLineup();
+  });
+
+  document.getElementById('btnLobbyRemoveSlot')?.addEventListener('click', () => {
+    if (playerCount <= 2) return;
+    soundFX.playClick?.();
+    playerCount -= 1;
+    if (activeLobbySlotIdx >= playerCount) {
+      activeLobbySlotIdx = Math.max(0, playerCount - 1);
+    }
+    renderLobbyLineup();
   });
 
   // Sound toggles
@@ -639,6 +680,13 @@ function bindGlobalEvents() {
     syncCustomizeUi();
   };
 
+  const stepBoardTheme = (delta) => {
+    const idx = BOARD_THEME_ORDER.indexOf(selectedBoardTheme);
+    const cur = idx >= 0 ? idx : 0;
+    const nextIdx = (cur + delta + BOARD_THEME_ORDER.length) % BOARD_THEME_ORDER.length;
+    selectBoardTheme(BOARD_THEME_ORDER[nextIdx]);
+  };
+
   const selectDiceSkin = (skinId) => {
     selectedDiceSkin = skinId || 'classic';
     soundFX.playClick?.();
@@ -701,6 +749,33 @@ function bindGlobalEvents() {
     });
   });
 
+  document.getElementById('btnThemePrev')?.addEventListener('click', (e) => {
+    e.__handledCustomizeClick = true;
+    stepBoardTheme(-1);
+  });
+
+  document.getElementById('btnThemeNext')?.addEventListener('click', (e) => {
+    e.__handledCustomizeClick = true;
+    stepBoardTheme(1);
+  });
+
+  const themeGridEl = document.getElementById('boardThemeGrid');
+  if (themeGridEl) {
+    let themeTouchX = null;
+    themeGridEl.addEventListener('touchstart', (e) => {
+      themeTouchX = e.changedTouches?.[0]?.clientX ?? null;
+    }, { passive: true });
+    themeGridEl.addEventListener('touchend', (e) => {
+      if (themeTouchX === null) return;
+      const endX = e.changedTouches?.[0]?.clientX ?? themeTouchX;
+      const dx = endX - themeTouchX;
+      themeTouchX = null;
+      if (Math.abs(dx) >= 36) {
+        stepBoardTheme(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
+
   document.querySelectorAll('[data-dice-skin-choice]').forEach((card) => {
     card.addEventListener('click', (e) => {
       e.__handledCustomizeClick = true;
@@ -762,6 +837,18 @@ function bindGlobalEvents() {
     if (themeCard) {
       e.__handledCustomizeClick = true;
       selectBoardTheme(themeCard.dataset.boardThemeChoice);
+      return;
+    }
+
+    if (target.closest('#btnThemePrev')) {
+      e.__handledCustomizeClick = true;
+      stepBoardTheme(-1);
+      return;
+    }
+
+    if (target.closest('#btnThemeNext')) {
+      e.__handledCustomizeClick = true;
+      stepBoardTheme(1);
       return;
     }
 

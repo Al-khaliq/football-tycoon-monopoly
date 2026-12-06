@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=25" />
-  <link rel="stylesheet" href="css/board-grid.css?v=25" />
-  <link rel="stylesheet" href="css/animations.css?v=25" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=25" />
-  <link rel="stylesheet" href="css/minigames.css?v=25" />
+  <link rel="stylesheet" href="css/theme.css?v=26" />
+  <link rel="stylesheet" href="css/board-grid.css?v=26" />
+  <link rel="stylesheet" href="css/animations.css?v=26" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=26" />
+  <link rel="stylesheet" href="css/minigames.css?v=26" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -118,7 +118,7 @@
         <div class="title-utility-strip">
           <div id="titleLangToggle" class="lang-toggle-mount"></div>
           <button id="btnTitleToggleSound" type="button" class="title-sfx-btn" aria-label="Toggle Sound Effects">
-            <span id="titleSfxIcon">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â </span>
+            <span id="titleSfxIcon">&#128266;</span>
             <span data-i18n="title.sfxLabel">SFX</span>
           </button>
           <div id="titleSyncBadge" class="title-sync-badge">
@@ -180,10 +180,16 @@
             <h2 data-i18n="lobby.lineupTitle">Ruang Ganti Manajer</h2>
             <p class="panel-sub" data-i18n="lobby.lineupSub">Pilih 2 hingga 4 pemilik klub (Manusia Lokal atau AI Bot)</p>
           </div>
-          <div class="player-count-tabs" id="playerCountSelector" role="group" aria-label="Number of managers">
-            <button type="button" class="count-tab" data-count="2">2</button>
-            <button type="button" class="count-tab" data-count="3">3</button>
-            <button type="button" class="count-tab active" data-count="4">4</button>
+          <div class="lobby-deck-actions">
+            <div class="lobby-slot-manage-btns">
+              <button id="btnLobbyAddSlot" type="button" class="btn btn-primary btn-sm" data-i18n="lobby.addSlotBtn">+ Tambah Slot</button>
+              <button id="btnLobbyRemoveSlot" type="button" class="btn btn-danger-soft btn-sm" data-i18n="lobby.removeSlotBtn">Hapus Slot</button>
+            </div>
+            <div class="player-count-tabs" id="playerCountSelector" role="group" aria-label="Number of managers">
+              <button type="button" class="count-tab" data-count="2">2</button>
+              <button type="button" class="count-tab" data-count="3">3</button>
+              <button type="button" class="count-tab active" data-count="4">4</button>
+            </div>
           </div>
         </div>
 
@@ -314,16 +320,20 @@
       </header>
 
       <div class="customize-sections-stack">
-        <!-- Section A: 3 Board & Stadium Themes -->
+        <!-- Section A: 3 Board & Stadium Themes (eFootball 2018 Horizontal Carousel) -->
         <div class="panel-card customize-card-block">
           <div class="panel-header">
             <div>
               <h2 data-i18n="custom.secATitle">A. Tema Papan &amp; Stadion</h2>
               <p class="panel-sub" data-i18n="custom.secASub">Mengubah tampilan papan, pencahayaan stadion, dan papan skor tengah</p>
             </div>
+            <span id="themeShowcaseCounter" class="ef-carousel-counter">1 / 3</span>
           </div>
-          <div id="boardThemeGrid" class="customize-theme-grid">
-            <button type="button" class="theme-choice-card is-selected" data-board-theme-choice="standard" aria-pressed="true">
+          <div class="ef-carousel-stage ef-carousel-stage--stadium">
+            <button id="btnThemePrev" type="button" class="ef-carousel-arrow" aria-label="Previous Stadium Theme">&#9664;</button>
+            <div class="ef-carousel-viewport">
+              <div id="boardThemeGrid" class="customize-theme-grid ef-carousel-track">
+                <button type="button" class="theme-choice-card ef-carousel-card is-selected is-active" data-board-theme-choice="standard" aria-pressed="true">
               <div class="theme-preview-swatch theme-preview--standard">
                 <div class="theme-preview-board" aria-hidden="true">
                   <svg viewBox="0 0 56 56" width="56" height="56" class="theme-preview-svg">
@@ -364,7 +374,7 @@
               <small data-i18n="custom.themeStandardSub">Papan putih OpolyX klasik di stadion lampu sorot zamrud.</small>
             </button>
 
-            <button type="button" class="theme-choice-card" data-board-theme-choice="madrid" aria-pressed="false">
+            <button type="button" class="theme-choice-card ef-carousel-card is-next" data-board-theme-choice="madrid" aria-pressed="false">
               <div class="theme-preview-swatch theme-preview--madrid">
                 <div class="theme-preview-board" aria-hidden="true">
                   <svg viewBox="0 0 56 56" width="56" height="56" class="theme-preview-svg">
@@ -400,7 +410,7 @@
               <small data-i18n="custom.themeMadridSub">Putih Marmer, Emas Kerajaan &amp; aura Stadion Malam Biru Navy.</small>
             </button>
 
-            <button type="button" class="theme-choice-card" data-board-theme-choice="mu" aria-pressed="false">
+            <button type="button" class="theme-choice-card ef-carousel-card is-prev" data-board-theme-choice="mu" aria-pressed="false">
               <div class="theme-preview-swatch theme-preview--mu">
                 <div class="theme-preview-board" aria-hidden="true">
                   <svg viewBox="0 0 56 56" width="56" height="56" class="theme-preview-svg">
@@ -436,6 +446,9 @@
               <strong data-i18n="custom.themeMu">Old Trafford Theatre</strong>
               <small data-i18n="custom.themeMuSub">Merah Setan Menyala, Karbon Hitam &amp; sorotan trisula emas.</small>
             </button>
+              </div>
+            </div>
+            <button id="btnThemeNext" type="button" class="ef-carousel-arrow" aria-label="Next Stadium Theme">&#9654;</button>
           </div>
         </div>
 
@@ -1029,9 +1042,10 @@
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=25"></script>
+  <script type="module" src="js/app.js?v=26"></script>
 </body>
 </html>
+
 
 
 

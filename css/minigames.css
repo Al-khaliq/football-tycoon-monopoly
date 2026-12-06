@@ -8,15 +8,15 @@
   gap: 6px;
   padding: 4px;
   border-radius: 8px;
-  background: rgba(9, 14, 26, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: #1E202C;
+  border: 1px solid rgba(191, 192, 209, 0.24);
   margin-bottom: 14px;
 }
 
 .hub-tab-btn {
   border: 0;
   background: transparent;
-  color: #94A3B8;
+  color: #BFC0D1;
   font-family: var(--font-ui);
   font-weight: 700;
   font-size: 0.84rem;
@@ -29,8 +29,8 @@
 }
 
 .hub-tab-btn.active {
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #9FD5C8 0%, #7AC4B3 100%);
+  color: #0B0B0E;
 }
 
 /* Inventory Buff Pills */
@@ -96,8 +96,8 @@
   border-radius: 10px;
   padding: 18px 14px;
   text-align: center;
-  border: 1px solid rgba(56, 189, 248, 0.42);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(191, 192, 209, 0.28);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(241, 237, 230, 0.12);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -114,18 +114,18 @@
 }
 
 .cartoon-svg {
-  filter: drop-shadow(2px 3px 0px rgba(15, 23, 42, 0.55));
+  filter: drop-shadow(2px 3px 0px rgba(11, 11, 14, 0.55));
 }
 
 .pack-card--silver {
-  background: linear-gradient(180deg, #334155 0%, #1E293B 100%);
-  border-color: #BAE6FD;
+  background: linear-gradient(180deg, #31323E 0%, #1E202C 100%);
+  border-color: #BFC0D1;
 }
 
 .pack-card--gold {
-  background: linear-gradient(180deg, #B45309 0%, #78350F 100%);
-  border-color: #FDE047;
-  box-shadow: 0 10px 26px rgba(250, 204, 21, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, #5A4519 0%, #2C210C 100%);
+  border-color: #D4AF37;
+  box-shadow: 0 10px 26px rgba(212, 175, 55, 0.24), inset 0 2px 0 rgba(241, 237, 230, 0.22);
 }
 
 .pack-emblem {
@@ -139,7 +139,7 @@
   text-align: center;
   overflow: hidden;
   border: 2px solid var(--border-strong);
-  background: #09101d;
+  background: #0B0B0E;
 }
 
 .walkout-flare {
@@ -245,8 +245,8 @@
   gap: 12px;
   padding: 14px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #132238, #0b1322);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: linear-gradient(135deg, #1E202C, #0B0B0E);
+  border: 1px solid rgba(212, 175, 55, 0.36);
   text-align: center;
   margin-bottom: 12px;
 }
@@ -262,7 +262,7 @@
   font-family: var(--font-mono);
   font-size: 1.9rem;
   font-weight: 800;
-  color: #fde047;
+  color: #D4AF37;
 }
 
 .odds-grid {
@@ -275,22 +275,22 @@
 .odds-btn {
   padding: 10px 8px;
   border-radius: 14px;
-  border: 2px solid #60A5FA;
-  background: rgba(15, 23, 42, 0.65);
-  color: #FFFFFF;
+  border: 2px solid rgba(191, 192, 209, 0.42);
+  background: #1E202C;
+  color: #F1EDE6;
   font-family: var(--font-ui);
   font-weight: 700;
   font-size: 0.82rem;
-  box-shadow: 0 3px 0 #1E3A8A;
+  box-shadow: 0 3px 0 #0B0B0E;
   cursor: pointer;
 }
 
 .odds-btn.selected {
-  border-color: #86EFAC;
-  background: linear-gradient(180deg, #4ADE80 0%, #22C55E 100%);
-  color: #FFFFFF;
-  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.55);
-  box-shadow: 0 3px 0 #15803D;
+  border-color: #9FD5C8;
+  background: linear-gradient(180deg, #9FD5C8 0%, #7AC4B3 100%);
+  color: #0B0B0E;
+  text-shadow: none;
+  box-shadow: 0 3px 0 #4A8E7F;
 }
 
 .stake-pills {
@@ -301,7 +301,7 @@
 }
 
 .match-sim-feed {
-  background: rgba(7, 13, 22, 0.8);
+  background: #0B0B0E;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   padding: 10px 12px;
@@ -410,13 +410,13 @@
   align-items: center;
   padding: 9px 12px;
   border-radius: 10px;
-  background: rgba(7, 13, 22, 0.78);
+  background: #1E202C;
   border: 1px solid var(--border-subtle);
 }
 
 .sealed-bid-row.winner-row {
-  border-color: #fbbf24;
-  background: rgba(245, 158, 11, 0.16);
+  border-color: #D4AF37;
+  background: rgba(212, 175, 55, 0.16);
 }
 
 /* On-board Marquee Star Chip */
@@ -426,8 +426,8 @@
   font-family: var(--font-display);
   font-size: 0.42rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #a855f7, #ec4899);
-  color: #ffffff;
+  background: linear-gradient(135deg, #60519B, #B76CDE);
+  color: #F1EDE6;
   line-height: 1.1;
 }
 

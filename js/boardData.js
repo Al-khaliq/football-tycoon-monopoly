@@ -12,21 +12,29 @@ export const UPGRADE_TIER_LABELS = [
 ];
 
 export const TOKEN_CATALOG = [
-  { id: 'capitan', label: 'El Capitán' },
-  { id: 'muro', label: 'El Muro' },
-  { id: 'pulga', label: 'La Pulga' },
-  { id: 'maestro', label: 'Il Maestro' },
-  { id: 'robo', label: 'Robo-Striker' },
-  { id: 'rey', label: 'El Rey' },
+  { id: 'teller', label: 'TELLER' },
+  { id: 'brutus', label: 'BRUTUS' },
+  { id: 'choker', label: 'CHOKER' },
+  { id: 'miki', label: 'MIKI' },
+  { id: 'peep', label: 'PEEP' },
+  { id: 'cole', label: 'COLE' },
+  { id: 'perish', label: 'PERISH' },
+  { id: 'cherish', label: 'CHERISH' },
+  { id: 'caesar', label: 'CAESAR' },
+  { id: 'charlie', label: 'CHARLIE' },
+  { id: 'rover', label: 'ROVER' },
+  { id: 'parry', label: 'PARRY' },
 ];
 
 export const TEAM_COLORS = [
-  '#a855f7', // Vibrant Purple
-  '#ef4444', // Crimson Red
-  '#38bdf8', // Sky Blue
-  '#10b981', // Emerald Green
-  '#f59e0b', // Amber Gold
-  '#ec4899', // Hot Pink
+  '#60519B', // Royal Dusk Violet
+  '#9FD5C8', // Sage Mint
+  '#A01F2D', // Velvet Crimson
+  '#D4AF37', // Muted Championship Gold
+  '#B76CDE', // Amethyst Glow
+  '#3B82F6', // Twilight Cobalt
+  '#E07A5F', // Terracotta Ember
+  '#7DD3FC', // Frost Mist Blue
 ];
 
 export const LEAGUE_GROUPS = {
