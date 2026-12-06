@@ -377,6 +377,13 @@ export class UIRenderer {
     } else {
       this.closeOptionsModal();
     }
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      try {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } catch {
+        window.scrollTo(0, 0);
+      }
+    }
   }
 
   openNavConfirm({ from = 'lobby', onConfirm, onCancel } = {}) {
@@ -478,7 +485,7 @@ export class UIRenderer {
   }
 
   triggerDiceLandingVfx(skin = 'classic', { vfxLayer = this.el.diceVfxLayer, triggerBoardQuake = true } = {}) {
-    if (!vfxLayer) return;
+    if (!vfxLayer || typeof document === 'undefined') return;
 
     if (skin === 'skull') {
       soundFX.playDiceImpact('skull');

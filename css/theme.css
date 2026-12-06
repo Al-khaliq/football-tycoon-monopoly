@@ -1064,6 +1064,13 @@ html, body {
   min-width: min(100%, 420px);
 }
 
+#btnLobbyToCustomize,
+#btnStartMatch {
+  position: relative;
+  z-index: 15;
+  cursor: pointer;
+}
+
 .lobby-navbar,
 .lobby-hero,
 .lobby-deck-section,

@@ -589,9 +589,42 @@ function bindGlobalEvents() {
   document.getElementById('btnTitleToggleSound')?.addEventListener('click', toggleGlobalSound);
 
   // Lobby -> Pre-Match Customization Screen (#customize-screen)
-  document.getElementById('btnLobbyToCustomize')?.addEventListener('click', () => {
-    soundFX.playClick();
-    navigateTo('customize');
+  const goToCustomizeScreen = () => {
+    try {
+      soundFX.playClick?.();
+      // Validate/read lobby config cleanly so nothing throws silently
+      const matchInput = document.getElementById('inputMatchName');
+      const startCashEl = document.getElementById('selectStartingCash');
+      const roundLimitEl = document.getElementById('selectRoundLimit');
+      void matchInput?.value;
+      void startCashEl?.value;
+      void roundLimitEl?.value;
+      if (currentScreen !== 'customize') {
+        navigateTo('customize');
+      } else {
+        ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
+        ui.showView('customize');
+      }
+    } catch (err) {
+      console.error('[goToCustomizeScreen]', err);
+      ui.showView('customize');
+    }
+  };
+
+  const toCustomizeBtn = document.getElementById('btnLobbyToCustomize');
+  toCustomizeBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    goToCustomizeScreen();
+  });
+
+  // Delegated fallback listener on Lobby container so button always fires
+  document.getElementById('lobbyView')?.addEventListener('click', (e) => {
+    const trigger = e.target?.closest?.('#btnLobbyToCustomize, [data-action="to-customize"]');
+    if (trigger) {
+      e.preventDefault();
+      goToCustomizeScreen();
+    }
   });
 
   // Pre-Match Customization Controls (Themes, Ball-Selector Dice Picker, Event Mode)
@@ -646,29 +679,33 @@ function bindGlobalEvents() {
 
   // Start Match (Kick-Off from #customize-screen)
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {
-    const matchName = document.getElementById('inputMatchName').value;
-    const startingCash = Number(document.getElementById('selectStartingCash').value);
-    const roundLimit = Number(document.getElementById('selectRoundLimit')?.value ?? 25);
-    const jackpotEnabled = document.getElementById('toggleJackpotPot').checked;
-    const penaltyEnabled = document.getElementById('togglePenaltyGame').checked;
-    const passCurtainEnabled = document.getElementById('togglePassCurtain').checked;
+    try {
+      const matchName = document.getElementById('inputMatchName')?.value || t('lobby.defaultMatchName');
+      const startingCash = Number(document.getElementById('selectStartingCash')?.value ?? 1500);
+      const roundLimit = Number(document.getElementById('selectRoundLimit')?.value ?? 25);
+      const jackpotEnabled = document.getElementById('toggleJackpotPot')?.checked ?? true;
+      const penaltyEnabled = document.getElementById('togglePenaltyGame')?.checked ?? true;
+      const passCurtainEnabled = document.getElementById('togglePassCurtain')?.checked ?? true;
 
-    createEngine();
-    navigateTo('game');
-    engine.startNewMatch({
-      matchName,
-      playerConfigs: lobbySlots.slice(0, playerCount),
-      settings: {
-        startingCash,
-        roundLimit,
-        jackpotEnabled,
-        penaltyEnabled,
-        passCurtainEnabled,
-        selectedBoardTheme,
-        selectedDiceSkin,
-        selectedEventMode,
-      },
-    });
+      createEngine();
+      navigateTo('game');
+      engine.startNewMatch({
+        matchName,
+        playerConfigs: lobbySlots.slice(0, playerCount),
+        settings: {
+          startingCash,
+          roundLimit,
+          jackpotEnabled,
+          penaltyEnabled,
+          passCurtainEnabled,
+          selectedBoardTheme,
+          selectedDiceSkin,
+          selectedEventMode,
+        },
+      });
+    } catch (err) {
+      console.error('[btnStartMatch]', err);
+    }
   });
 
   // Sidebar Quick & Club Management Controls
