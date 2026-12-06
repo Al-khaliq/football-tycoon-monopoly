@@ -450,7 +450,7 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  pointer-events: none;
+  pointer-events: none !important;
   overflow: hidden;
 }
 
@@ -459,7 +459,7 @@
   top: -18%;
   width: 38vw;
   height: 135vh;
-  pointer-events: none;
+  pointer-events: none !important;
   will-change: transform, opacity;
 }
 

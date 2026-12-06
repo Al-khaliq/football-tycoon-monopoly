@@ -632,54 +632,39 @@ function bindGlobalEvents() {
     ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
   };
 
-  document.querySelectorAll('[data-board-theme-choice]').forEach((card) => {
-    card.addEventListener('click', () => {
-      selectedBoardTheme = card.dataset.boardThemeChoice || 'standard';
-      soundFX.playClick();
-      syncCustomizeUi();
-    });
-  });
+  const selectBoardTheme = (themeId) => {
+    selectedBoardTheme = themeId || 'standard';
+    soundFX.playClick?.();
+    syncCustomizeUi();
+  };
 
-  document.querySelectorAll('[data-dice-skin-choice]').forEach((card) => {
-    card.addEventListener('click', () => {
-      selectedDiceSkin = card.dataset.diceSkinChoice || 'classic';
-      soundFX.playClick();
-      syncCustomizeUi();
-      ui.animateShowcaseDiceRoll(selectedDiceSkin);
-    });
-  });
-
-  document.getElementById('btnDicePrev')?.addEventListener('click', () => {
-    const idx = DICE_SKIN_ORDER.indexOf(selectedDiceSkin);
-    selectedDiceSkin = DICE_SKIN_ORDER[(idx - 1 + DICE_SKIN_ORDER.length) % DICE_SKIN_ORDER.length];
-    soundFX.playClick();
+  const selectDiceSkin = (skinId) => {
+    selectedDiceSkin = skinId || 'classic';
+    soundFX.playClick?.();
     syncCustomizeUi();
     ui.animateShowcaseDiceRoll(selectedDiceSkin);
-  });
+  };
 
-  document.getElementById('btnDiceNext')?.addEventListener('click', () => {
+  const stepDiceSkin = (delta) => {
     const idx = DICE_SKIN_ORDER.indexOf(selectedDiceSkin);
-    selectedDiceSkin = DICE_SKIN_ORDER[(idx + 1) % DICE_SKIN_ORDER.length];
-    soundFX.playClick();
+    const nextIdx = (idx + delta + DICE_SKIN_ORDER.length) % DICE_SKIN_ORDER.length;
+    selectDiceSkin(DICE_SKIN_ORDER[nextIdx]);
+  };
+
+  const testDiceShowcaseVfx = () => {
+    soundFX.playClick?.();
+    ui.animateShowcaseDiceRoll(selectedDiceSkin);
+  };
+
+  const selectEventMode = (modeId) => {
+    selectedEventMode = modeId || 'standard';
+    soundFX.playClick?.();
     syncCustomizeUi();
-    ui.animateShowcaseDiceRoll(selectedDiceSkin);
-  });
+  };
 
-  document.getElementById('btnTestDiceVfx')?.addEventListener('click', () => {
-    ui.animateShowcaseDiceRoll(selectedDiceSkin);
-  });
-
-  document.querySelectorAll('[data-event-mode-choice]').forEach((card) => {
-    card.addEventListener('click', () => {
-      selectedEventMode = card.dataset.eventModeChoice || 'standard';
-      soundFX.playClick();
-      syncCustomizeUi();
-    });
-  });
-
-  // Start Match (Kick-Off from #customize-screen)
-  document.getElementById('btnStartMatch')?.addEventListener('click', () => {
+  const startConfiguredMatch = () => {
     try {
+      soundFX.playClick?.();
       const matchName = document.getElementById('inputMatchName')?.value || t('lobby.defaultMatchName');
       const startingCash = Number(document.getElementById('selectStartingCash')?.value ?? 1500);
       const roundLimit = Number(document.getElementById('selectRoundLimit')?.value ?? 25);
@@ -705,6 +690,115 @@ function bindGlobalEvents() {
       });
     } catch (err) {
       console.error('[btnStartMatch]', err);
+    }
+  };
+
+  document.querySelectorAll('[data-board-theme-choice]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      e.__handledCustomizeClick = true;
+      selectBoardTheme(card.dataset.boardThemeChoice);
+    });
+  });
+
+  document.querySelectorAll('[data-dice-skin-choice]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      e.__handledCustomizeClick = true;
+      selectDiceSkin(card.dataset.diceSkinChoice);
+    });
+  });
+
+  document.getElementById('btnDicePrev')?.addEventListener('click', (e) => {
+    e.__handledCustomizeClick = true;
+    stepDiceSkin(-1);
+  });
+
+  document.getElementById('btnDiceNext')?.addEventListener('click', (e) => {
+    e.__handledCustomizeClick = true;
+    stepDiceSkin(1);
+  });
+
+  document.getElementById('btnTestDiceVfx')?.addEventListener('click', (e) => {
+    e.__handledCustomizeClick = true;
+    testDiceShowcaseVfx();
+  });
+
+  document.querySelectorAll('[data-event-mode-choice]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (card.classList.contains('is-coming-soon')) return;
+      e.__handledCustomizeClick = true;
+      selectEventMode(card.dataset.eventModeChoice);
+    });
+  });
+
+  // Start Match (Kick-Off from #customize-screen)
+  document.getElementById('btnStartMatch')?.addEventListener('click', (e) => {
+    e.__handledCustomizeClick = true;
+    startConfiguredMatch();
+  });
+
+  // Delegated fallback handler directly on #customize-screen so every control always fires
+  document.getElementById('customize-screen')?.addEventListener('click', (e) => {
+    if (e.__handledCustomizeClick) return;
+    const target = e.target;
+    if (!target || typeof target.closest !== 'function') return;
+
+    const backBtn = target.closest('#btnCustomizeBack');
+    if (backBtn) {
+      e.__handledCustomizeClick = true;
+      soundFX.playClick?.();
+      navHistory.requestBack();
+      return;
+    }
+
+    const langBtn = target.closest('[data-set-lang]');
+    if (langBtn) {
+      e.__handledCustomizeClick = true;
+      setLang(langBtn.dataset.setLang);
+      return;
+    }
+
+    const themeCard = target.closest('[data-board-theme-choice]');
+    if (themeCard) {
+      e.__handledCustomizeClick = true;
+      selectBoardTheme(themeCard.dataset.boardThemeChoice);
+      return;
+    }
+
+    if (target.closest('#btnDicePrev')) {
+      e.__handledCustomizeClick = true;
+      stepDiceSkin(-1);
+      return;
+    }
+
+    if (target.closest('#btnDiceNext')) {
+      e.__handledCustomizeClick = true;
+      stepDiceSkin(1);
+      return;
+    }
+
+    if (target.closest('#btnTestDiceVfx')) {
+      e.__handledCustomizeClick = true;
+      testDiceShowcaseVfx();
+      return;
+    }
+
+    const diceCard = target.closest('[data-dice-skin-choice]');
+    if (diceCard) {
+      e.__handledCustomizeClick = true;
+      selectDiceSkin(diceCard.dataset.diceSkinChoice);
+      return;
+    }
+
+    const eventCard = target.closest('[data-event-mode-choice]:not(.is-coming-soon)');
+    if (eventCard) {
+      e.__handledCustomizeClick = true;
+      selectEventMode(eventCard.dataset.eventModeChoice);
+      return;
+    }
+
+    if (target.closest('#btnStartMatch')) {
+      e.__handledCustomizeClick = true;
+      startConfiguredMatch();
     }
   });
 

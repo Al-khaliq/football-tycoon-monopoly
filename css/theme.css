@@ -71,6 +71,16 @@ html, body {
 
 .hidden {
   display: none !important;
+  pointer-events: none !important;
+}
+
+.title-screen.hidden,
+.lobby-view.hidden,
+.customize-screen.hidden,
+.game-view.hidden {
+  display: none !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
 }
 
 .text-gold {
@@ -798,6 +808,50 @@ html, body {
   background: transparent;
 }
 
+.customize-screen:not(.hidden) {
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.customize-screen .lobby-navbar,
+.customize-screen .lobby-hero,
+.customize-sections-stack {
+  position: relative;
+  z-index: 2;
+}
+
+.customize-screen #btnCustomizeBack,
+.customize-screen #customizeLangToggle,
+.customize-screen #customizeLangToggle .lang-pill-btn,
+.customize-screen .theme-choice-card,
+.customize-screen #btnDicePrev,
+.customize-screen #btnDiceNext,
+.customize-screen #btnTestDiceVfx,
+.customize-screen .dice-skin-card,
+.customize-screen .event-mode-card:not(.is-coming-soon),
+.customize-screen #btnStartMatch {
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.customize-screen .showcase-dice-arena,
+.customize-screen .theme-preview-swatch,
+.customize-screen .theme-preview-board,
+.customize-screen .theme-preview-svg {
+  pointer-events: none;
+}
+
+.customize-screen::before,
+.lobby-view::before,
+.game-view::before,
+.title-hero-showcase,
+.title-diagonal-backdrop,
+.title-diagonal-seam {
+  pointer-events: none !important;
+}
+
 .customize-sections-stack {
   position: relative;
   z-index: 1;
@@ -871,7 +925,7 @@ html, body {
 .theme-preview-swatch {
   position: relative;
   width: 100%;
-  height: 76px;
+  height: 86px;
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -893,23 +947,25 @@ html, body {
 }
 
 .theme-preview-board {
-  width: 50px;
-  height: 50px;
-  border-radius: 6px;
-  background: #F8FAFC;
-  border: 3px solid #38BDF8;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+
+.theme-preview-svg {
+  display: block;
+  width: 56px;
+  height: 56px;
 }
 
 .theme-preview--madrid .theme-preview-board {
-  border-color: #F59E0B;
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.65);
+  filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.55));
 }
 
 .theme-preview--mu .theme-preview-board {
-  background: #FEF2F2;
-  border-color: #DC2626;
-  box-shadow: 0 0 18px rgba(220, 38, 38, 0.65);
+  filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.6));
 }
 
 .theme-preview-pill {
