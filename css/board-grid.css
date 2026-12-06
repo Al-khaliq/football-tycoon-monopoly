@@ -67,6 +67,63 @@
   overflow: hidden;
 }
 
+/* Bernabéu Royale (Real Madrid Inspired) Board & Center Theme */
+.game-view[data-board-theme="madrid"] .monopoly-board {
+  background: #F8FAFC;
+  border: 2.5px solid #F59E0B;
+  box-shadow:
+    0 0 0 2px rgba(254, 240, 138, 0.35),
+    0 24px 60px rgba(0, 0, 0, 0.8),
+    0 0 42px rgba(245, 158, 11, 0.34);
+}
+
+.game-view[data-board-theme="madrid"] .board-center {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(250, 204, 21, 0.18) 0%, rgba(30, 58, 138, 0.14) 44%, transparent 70%),
+    linear-gradient(180deg, #16223F 0%, #0B1224 100%);
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.game-view[data-board-theme="madrid"] .center-round-pill,
+.game-view[data-board-theme="madrid"] .jackpot-box,
+.game-view[data-board-theme="madrid"] .center-action-banner {
+  border-color: rgba(250, 204, 21, 0.62);
+}
+
+.game-view[data-board-theme="madrid"] .board-tile.corner-tile {
+  background: linear-gradient(145deg, #FFFFFF 0%, #FEF3C7 100%);
+}
+
+/* Old Trafford Theatre (Manchester United Inspired) Board & Center Theme */
+.game-view[data-board-theme="mu"] .monopoly-board {
+  background: #18181B;
+  border: 2.5px solid #DC2626;
+  box-shadow:
+    0 0 0 2px rgba(245, 158, 11, 0.28),
+    0 24px 60px rgba(0, 0, 0, 0.84),
+    0 0 44px rgba(220, 38, 38, 0.38);
+}
+
+.game-view[data-board-theme="mu"] .board-center {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(220, 38, 38, 0.24) 0%, rgba(245, 158, 11, 0.08) 44%, transparent 70%),
+    linear-gradient(180deg, #18090D 0%, #09090B 100%);
+  border-color: rgba(220, 38, 38, 0.46);
+}
+
+.game-view[data-board-theme="mu"] .center-round-pill,
+.game-view[data-board-theme="mu"] .center-action-banner {
+  border-color: rgba(220, 38, 38, 0.65);
+}
+
+.game-view[data-board-theme="mu"] .jackpot-box {
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.game-view[data-board-theme="mu"] .board-tile.corner-tile {
+  background: linear-gradient(145deg, #FEF2F2 0%, #FECACA 60%, #FDE68A 100%);
+}
+
 .center-top-strip {
   display: flex;
   align-items: center;

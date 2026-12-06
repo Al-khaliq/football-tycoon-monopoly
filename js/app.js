@@ -13,12 +13,52 @@ import {
   openVarRouletteModal,
 } from './miniGames.js';
 import { soundFX } from './soundFX.js';
+import { NavHistoryManager } from './navHistory.js';
 import { UIRenderer } from './uiRenderer.js';
 
 const LOCAL_MATCHES_KEY = 'football_tycoon_monopoly_matches_v1';
 const LOCAL_HOF_KEY = 'football_tycoon_monopoly_hof_v1';
+const DICE_SKIN_ORDER = ['classic', 'skull', 'angel_demon'];
 
 const ui = new UIRenderer();
+
+let currentScreen = 'title';
+let selectedBoardTheme = 'standard';
+let selectedDiceSkin = 'classic';
+let selectedEventMode = 'standard';
+
+const navHistory = new NavHistoryManager({
+  onShowConfirm: ({ from, onConfirm, onCancel }) => {
+    ui.openNavConfirm({ from, onConfirm, onCancel });
+  },
+  onApplyScreen: (targetScreen, { from: fromScreen } = {}) => {
+    ui.closeOptionsModal();
+    ui.closeHowToPlayModal();
+    document.getElementById('savedMatchesModal')?.classList.add('hidden');
+
+    if (fromScreen === 'game' && targetScreen !== 'game' && engine?.state) {
+      persistMatchState('save', engine.state, false);
+      engine.destroy();
+    }
+
+    currentScreen = targetScreen;
+    if (targetScreen === 'customize') {
+      ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
+    } else if (targetScreen === 'lobby' || targetScreen === 'title') {
+      refreshSavedMatchesList();
+    }
+    ui.showView(targetScreen);
+  },
+});
+
+function navigateTo(screen) {
+  currentScreen = screen;
+  if (screen === 'customize') {
+    ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
+  }
+  ui.showView(screen);
+  navHistory.pushScreen(screen);
+}
 
 let boardDataset = normalizeBoardDataset(null, null);
 let apiAvailable = false;
@@ -455,12 +495,12 @@ function createEngine() {
         ui.showPostMatchModal(summary, {
           onSaveAndLobby: async () => {
             await recordHallOfFame(summary);
-            ui.showView('lobby');
+            navigateTo('lobby');
             await refreshSavedMatchesList();
           },
           onRematch: () => {
             createEngine();
-            ui.showView('game');
+            navigateTo('game');
             engine.startNewMatch({
               matchName: summary.matchName,
               playerConfigs: summary.playerConfigs,
@@ -496,8 +536,11 @@ async function resumeMatchByCode(matchCode) {
   }
 
   createEngine();
-  ui.showView('game');
+  navigateTo('game');
   engine.loadSavedMatch(saved);
+  selectedBoardTheme = engine.state?.settings?.selectedBoardTheme || 'standard';
+  selectedDiceSkin = engine.state?.settings?.selectedDiceSkin || 'classic';
+  selectedEventMode = engine.state?.settings?.selectedEventMode || 'standard';
   ui.showToast(t('log.resumed', { code: saved.match_code }));
 }
 
@@ -545,7 +588,63 @@ function bindGlobalEvents() {
   document.getElementById('btnToggleSound')?.addEventListener('click', toggleGlobalSound);
   document.getElementById('btnTitleToggleSound')?.addEventListener('click', toggleGlobalSound);
 
-  // Start Match
+  // Lobby -> Pre-Match Customization Screen (#customize-screen)
+  document.getElementById('btnLobbyToCustomize')?.addEventListener('click', () => {
+    soundFX.playClick();
+    navigateTo('customize');
+  });
+
+  // Pre-Match Customization Controls (Themes, Ball-Selector Dice Picker, Event Mode)
+  const syncCustomizeUi = () => {
+    ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
+  };
+
+  document.querySelectorAll('[data-board-theme-choice]').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedBoardTheme = card.dataset.boardThemeChoice || 'standard';
+      soundFX.playClick();
+      syncCustomizeUi();
+    });
+  });
+
+  document.querySelectorAll('[data-dice-skin-choice]').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedDiceSkin = card.dataset.diceSkinChoice || 'classic';
+      soundFX.playClick();
+      syncCustomizeUi();
+      ui.animateShowcaseDiceRoll(selectedDiceSkin);
+    });
+  });
+
+  document.getElementById('btnDicePrev')?.addEventListener('click', () => {
+    const idx = DICE_SKIN_ORDER.indexOf(selectedDiceSkin);
+    selectedDiceSkin = DICE_SKIN_ORDER[(idx - 1 + DICE_SKIN_ORDER.length) % DICE_SKIN_ORDER.length];
+    soundFX.playClick();
+    syncCustomizeUi();
+    ui.animateShowcaseDiceRoll(selectedDiceSkin);
+  });
+
+  document.getElementById('btnDiceNext')?.addEventListener('click', () => {
+    const idx = DICE_SKIN_ORDER.indexOf(selectedDiceSkin);
+    selectedDiceSkin = DICE_SKIN_ORDER[(idx + 1) % DICE_SKIN_ORDER.length];
+    soundFX.playClick();
+    syncCustomizeUi();
+    ui.animateShowcaseDiceRoll(selectedDiceSkin);
+  });
+
+  document.getElementById('btnTestDiceVfx')?.addEventListener('click', () => {
+    ui.animateShowcaseDiceRoll(selectedDiceSkin);
+  });
+
+  document.querySelectorAll('[data-event-mode-choice]').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedEventMode = card.dataset.eventModeChoice || 'standard';
+      soundFX.playClick();
+      syncCustomizeUi();
+    });
+  });
+
+  // Start Match (Kick-Off from #customize-screen)
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {
     const matchName = document.getElementById('inputMatchName').value;
     const startingCash = Number(document.getElementById('selectStartingCash').value);
@@ -555,11 +654,20 @@ function bindGlobalEvents() {
     const passCurtainEnabled = document.getElementById('togglePassCurtain').checked;
 
     createEngine();
-    ui.showView('game');
+    navigateTo('game');
     engine.startNewMatch({
       matchName,
       playerConfigs: lobbySlots.slice(0, playerCount),
-      settings: { startingCash, roundLimit, jackpotEnabled, penaltyEnabled, passCurtainEnabled },
+      settings: {
+        startingCash,
+        roundLimit,
+        jackpotEnabled,
+        penaltyEnabled,
+        passCurtainEnabled,
+        selectedBoardTheme,
+        selectedDiceSkin,
+        selectedEventMode,
+      },
     });
   });
 
@@ -625,8 +733,9 @@ function bindGlobalEvents() {
   });
 
   // Main Title Screen (#title-screen) Navigation & Hero Parallax
-  document.getElementById('btnTitleNewMatch')?.addEventListener('click', () => ui.showView('lobby'));
-  document.getElementById('btnLobbyBackToTitle')?.addEventListener('click', () => ui.showView('title'));
+  document.getElementById('btnTitleNewMatch')?.addEventListener('click', () => navigateTo('lobby'));
+  document.getElementById('btnLobbyBackToTitle')?.addEventListener('click', () => navHistory.requestBack());
+  document.getElementById('btnCustomizeBack')?.addEventListener('click', () => navHistory.requestBack());
   document.getElementById('btnTitleContinue')?.addEventListener('click', async () => {
     await refreshSavedMatchesList();
     document.getElementById('savedMatchesModal')?.classList.remove('hidden');
@@ -634,7 +743,7 @@ function bindGlobalEvents() {
   document.getElementById('btnSavedGoLobby')?.addEventListener('click', () => {
     ui.closeClearAllConfirm();
     document.getElementById('savedMatchesModal')?.classList.add('hidden');
-    ui.showView('lobby');
+    navigateTo('lobby');
   });
   document.getElementById('btnClearAllMatches')?.addEventListener('click', () => {
     ui.openClearAllConfirm();
@@ -781,12 +890,16 @@ function bindGlobalEvents() {
       persistMatchState('save', engine.state, false);
       engine.destroy();
     }
-    ui.showView('lobby');
+    navigateTo('lobby');
     refreshSavedMatchesList();
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (ui.isNavConfirmOpen()) {
+      document.getElementById('btnNavConfirmCancel')?.click();
+      return;
+    }
     const guideEl = document.getElementById('how-to-play-modal');
     if (guideEl && !guideEl.classList.contains('hidden')) {
       ui.closeHowToPlayModal();
@@ -841,6 +954,7 @@ function bindGlobalEvents() {
     ui.setDataSourceStatus(apiAvailable ? 'mysql' : 'local');
     ui.updateSoundButton(soundFX.isEnabled());
     renderLobbyLineup();
+    ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
     refreshSavedMatchesList();
 
     if (engine?.state) {
@@ -858,9 +972,11 @@ function bindGlobalEvents() {
 
 async function bootstrap() {
   ui.showView('title');
+  navHistory.init('title');
   bindGlobalEvents();
   startBlitzTicker();
   ui.applyStaticTranslations();
+  ui.renderCustomizeScreen({ selectedBoardTheme, selectedDiceSkin, selectedEventMode });
   updateTurnTimerDisplay();
   renderLobbyLineup();
   ui.updateSoundButton(soundFX.isEnabled());

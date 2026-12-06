@@ -243,7 +243,21 @@ export class FootballMonopolyEngine {
         jackpotEnabled: Boolean(settings.jackpotEnabled),
         penaltyEnabled: Boolean(settings.penaltyEnabled),
         passCurtainEnabled: Boolean(settings.passCurtainEnabled),
+        selectedBoardTheme: ['standard', 'madrid', 'mu'].includes(settings.selectedBoardTheme)
+          ? settings.selectedBoardTheme
+          : 'standard',
+        selectedDiceSkin: ['classic', 'skull', 'angel_demon'].includes(settings.selectedDiceSkin)
+          ? settings.selectedDiceSkin
+          : 'classic',
+        selectedEventMode: settings.selectedEventMode || 'standard',
       },
+      selectedBoardTheme: ['standard', 'madrid', 'mu'].includes(settings.selectedBoardTheme)
+        ? settings.selectedBoardTheme
+        : 'standard',
+      selectedDiceSkin: ['classic', 'skull', 'angel_demon'].includes(settings.selectedDiceSkin)
+        ? settings.selectedDiceSkin
+        : 'classic',
+      selectedEventMode: settings.selectedEventMode || 'standard',
       decks: {
         chance: chanceDeck,
         community: communityDeck,
@@ -327,7 +341,21 @@ export class FootballMonopolyEngine {
         jackpotEnabled: settings.jackpotEnabled !== false,
         penaltyEnabled: settings.penaltyEnabled !== false,
         passCurtainEnabled: settings.passCurtainEnabled !== false,
+        selectedBoardTheme: ['standard', 'madrid', 'mu'].includes(settings.selectedBoardTheme)
+          ? settings.selectedBoardTheme
+          : 'standard',
+        selectedDiceSkin: ['classic', 'skull', 'angel_demon'].includes(settings.selectedDiceSkin)
+          ? settings.selectedDiceSkin
+          : 'classic',
+        selectedEventMode: settings.selectedEventMode || 'standard',
       },
+      selectedBoardTheme: ['standard', 'madrid', 'mu'].includes(settings.selectedBoardTheme)
+        ? settings.selectedBoardTheme
+        : 'standard',
+      selectedDiceSkin: ['classic', 'skull', 'angel_demon'].includes(settings.selectedDiceSkin)
+        ? settings.selectedDiceSkin
+        : 'classic',
+      selectedEventMode: settings.selectedEventMode || 'standard',
       decks: settings.decks || {
         chance: shuffleArray(this.cards.filter((c) => normalizeEventDeckKey(c.deck) === 'chance').map((c) => c.id)),
         community: shuffleArray(this.cards.filter((c) => normalizeEventDeckKey(c.deck) === 'community').map((c) => c.id)),
@@ -934,7 +962,13 @@ export class FootballMonopolyEngine {
 
       this.state.lastDice = { d1, d2, total, isDoubles };
       soundFX.playDiceRattle();
-      this._emit('onAnimateDice', { d1, d2, total, isDoubles });
+      this._emit('onAnimateDice', {
+        d1,
+        d2,
+        total,
+        isDoubles,
+        diceSkin: this.state.settings?.selectedDiceSkin || 'classic',
+      });
       await this._delay(820);
 
       if (turnGen !== this._turnGeneration || !this.state || this.state.status === 'finished') return;

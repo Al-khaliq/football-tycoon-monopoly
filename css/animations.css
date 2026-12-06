@@ -603,7 +603,13 @@
   .pawn-active-marker,
   .pawn-figurine.is-active .pawn-base-disc,
   .player-card.active-turn::after,
-  .board-tile.tile-current-turn::before {
+  .board-tile.tile-current-turn::before,
+  .monopoly-board.dice-quake,
+  .dice-angel-halo,
+  .dice-wing-left,
+  .dice-wing-right,
+  .dice-demon-tail,
+  .dice-unit.is-floating .dice-scene {
     animation: none !important;
   }
   .hero-parallax-layer,

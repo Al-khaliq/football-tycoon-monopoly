@@ -93,14 +93,32 @@ export class UIRenderer {
     this.el = {
       titleScreen: document.getElementById('title-screen'),
       lobbyView: document.getElementById('lobbyView'),
+      customizeScreen: document.getElementById('customize-screen'),
       gameView: document.getElementById('gameView'),
       titleBrandLogo: document.getElementById('titleBrandLogo'),
       lobbyBrandLogo: document.getElementById('lobbyBrandLogo'),
+      customizeBrandLogo: document.getElementById('customizeBrandLogo'),
       hudBrandLogo: document.getElementById('hudBrandLogo'),
       centerBrandLogo: document.getElementById('centerBrandLogo'),
       titleLangToggle: document.getElementById('titleLangToggle'),
       lobbyLangToggle: document.getElementById('lobbyLangToggle'),
+      customizeLangToggle: document.getElementById('customizeLangToggle'),
       hudLangToggle: document.getElementById('hudLangToggle'),
+      boardThemeGrid: document.getElementById('boardThemeGrid'),
+      diceSkinGrid: document.getElementById('diceSkinGrid'),
+      showcaseDiceArena: document.getElementById('showcaseDiceArena'),
+      showcaseDiceVfxLayer: document.getElementById('showcaseDiceVfxLayer'),
+      showcaseDiceUnit1: document.getElementById('showcaseDiceUnit1'),
+      showcaseDiceUnit2: document.getElementById('showcaseDiceUnit2'),
+      showcaseDice1: document.getElementById('showcaseDice1'),
+      showcaseDice2: document.getElementById('showcaseDice2'),
+      diceShowcaseTitle: document.getElementById('diceShowcaseTitle'),
+      diceShowcaseDesc: document.getElementById('diceShowcaseDesc'),
+      diceShowcaseCounter: document.getElementById('diceShowcaseCounter'),
+      navConfirmModal: document.getElementById('navConfirmModal'),
+      navConfirmHint: document.getElementById('navConfirmHint'),
+      btnNavConfirmYes: document.getElementById('btnNavConfirmYes'),
+      btnNavConfirmCancel: document.getElementById('btnNavConfirmCancel'),
       titleSyncText: document.getElementById('titleSyncText'),
       titleFooterSync: document.getElementById('titleFooterSync'),
       titleSavedBadge: document.getElementById('titleSavedBadge'),
@@ -149,6 +167,8 @@ export class UIRenderer {
       boardStage: document.getElementById('boardStage'),
       monopolyBoard: document.getElementById('monopolyBoard'),
       jackpotAmount: document.getElementById('jackpotAmount'),
+      diceArena: document.getElementById('diceArena'),
+      diceVfxLayer: document.getElementById('diceVfxLayer'),
       diceUnit1: document.getElementById('diceUnit1'),
       diceUnit2: document.getElementById('diceUnit2'),
       dice1: document.getElementById('dice1'),
@@ -252,6 +272,9 @@ export class UIRenderer {
     if (this.el.lobbyBrandLogo) {
       this.el.lobbyBrandLogo.innerHTML = renderBrandLogoSvg({ compact: false });
     }
+    if (this.el.customizeBrandLogo) {
+      this.el.customizeBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
+    }
     if (this.el.hudBrandLogo) {
       this.el.hudBrandLogo.innerHTML = renderBrandLogoSvg({ compact: true });
     }
@@ -259,7 +282,7 @@ export class UIRenderer {
 
   renderLangToggles() {
     const html = renderLangToggleHtml();
-    [this.el.titleLangToggle, this.el.lobbyLangToggle, this.el.hudLangToggle].forEach((mount) => {
+    [this.el.titleLangToggle, this.el.lobbyLangToggle, this.el.customizeLangToggle, this.el.hudLangToggle].forEach((mount) => {
       if (!mount) return;
       mount.innerHTML = html;
       mount.querySelectorAll('[data-set-lang]').forEach((btn) => {
@@ -347,12 +370,229 @@ export class UIRenderer {
   showView(viewName) {
     this.el.titleScreen?.classList.toggle('hidden', viewName !== 'title');
     this.el.lobbyView?.classList.toggle('hidden', viewName !== 'lobby');
+    this.el.customizeScreen?.classList.toggle('hidden', viewName !== 'customize');
     this.el.gameView?.classList.toggle('hidden', viewName !== 'game');
     if (viewName === 'game') {
       this.syncResponsiveCommentaryPlacement();
     } else {
       this.closeOptionsModal();
     }
+  }
+
+  openNavConfirm({ from = 'lobby', onConfirm, onCancel } = {}) {
+    const modal = this.el.navConfirmModal;
+    if (!modal) {
+      if (typeof onConfirm === 'function') onConfirm();
+      return;
+    }
+
+    if (this.el.navConfirmHint) {
+      this.el.navConfirmHint.classList.toggle('hidden', from !== 'game');
+    }
+
+    modal.classList.remove('hidden');
+
+    const cleanup = () => {
+      if (this.el.btnNavConfirmYes) this.el.btnNavConfirmYes.onclick = null;
+      if (this.el.btnNavConfirmCancel) this.el.btnNavConfirmCancel.onclick = null;
+      modal.onclick = null;
+    };
+
+    const handleCancel = () => {
+      this.closeNavConfirm();
+      cleanup();
+      if (typeof onCancel === 'function') onCancel();
+    };
+
+    const handleConfirm = () => {
+      this.closeNavConfirm();
+      cleanup();
+      if (typeof onConfirm === 'function') onConfirm();
+    };
+
+    if (this.el.btnNavConfirmYes) this.el.btnNavConfirmYes.onclick = handleConfirm;
+    if (this.el.btnNavConfirmCancel) this.el.btnNavConfirmCancel.onclick = handleCancel;
+    modal.onclick = (e) => {
+      if (e.target === modal) handleCancel();
+    };
+  }
+
+  closeNavConfirm() {
+    this.el.navConfirmModal?.classList.add('hidden');
+  }
+
+  isNavConfirmOpen() {
+    return Boolean(this.el.navConfirmModal && !this.el.navConfirmModal.classList.contains('hidden'));
+  }
+
+  applyBoardAndDiceAppearance({ boardTheme = 'standard', diceSkin = 'classic' } = {}) {
+    const validTheme = ['standard', 'madrid', 'mu'].includes(boardTheme) ? boardTheme : 'standard';
+    const validDice = ['classic', 'skull', 'angel_demon'].includes(diceSkin) ? diceSkin : 'classic';
+    if (this.el.gameView) {
+      this.el.gameView.dataset.boardTheme = validTheme;
+    }
+    if (this.el.diceArena) {
+      this.el.diceArena.dataset.diceSkin = validDice;
+    }
+  }
+
+  renderCustomizeScreen({ selectedBoardTheme = 'standard', selectedDiceSkin = 'classic', selectedEventMode = 'standard' } = {}) {
+    const diceMetaMap = {
+      classic: { index: 1, titleKey: 'custom.diceClassic', descKey: 'custom.diceClassicSub' },
+      skull: { index: 2, titleKey: 'custom.diceSkull', descKey: 'custom.diceSkullSub' },
+      angel_demon: { index: 3, titleKey: 'custom.diceAngelDemon', descKey: 'custom.diceAngelDemonSub' },
+    };
+    const activeDice = diceMetaMap[selectedDiceSkin] ? selectedDiceSkin : 'classic';
+    const meta = diceMetaMap[activeDice];
+
+    document.querySelectorAll('[data-board-theme-choice]').forEach((card) => {
+      const selected = card.dataset.boardThemeChoice === selectedBoardTheme;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-dice-skin-choice]').forEach((card) => {
+      const selected = card.dataset.diceSkinChoice === activeDice;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-event-mode-choice]').forEach((card) => {
+      const selected = card.dataset.eventModeChoice === selectedEventMode;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+
+    if (this.el.showcaseDiceArena) {
+      this.el.showcaseDiceArena.dataset.diceSkin = activeDice;
+    }
+    if (this.el.diceShowcaseTitle) {
+      this.el.diceShowcaseTitle.textContent = t(meta.titleKey);
+    }
+    if (this.el.diceShowcaseDesc) {
+      this.el.diceShowcaseDesc.textContent = t(meta.descKey);
+    }
+    if (this.el.diceShowcaseCounter) {
+      this.el.diceShowcaseCounter.textContent = `${meta.index} / 3`;
+    }
+  }
+
+  triggerDiceLandingVfx(skin = 'classic', { vfxLayer = this.el.diceVfxLayer, triggerBoardQuake = true } = {}) {
+    if (!vfxLayer) return;
+
+    if (skin === 'skull') {
+      soundFX.playDiceImpact('skull');
+      if (triggerBoardQuake && this.el.monopolyBoard) {
+        this.el.monopolyBoard.classList.remove('dice-quake');
+        void this.el.monopolyBoard.offsetWidth;
+        this.el.monopolyBoard.classList.add('dice-quake');
+        setTimeout(() => this.el.monopolyBoard?.classList.remove('dice-quake'), 560);
+      }
+
+      const ring = document.createElement('span');
+      ring.className = 'dice-shockwave-ring';
+      ring.style.left = '50%';
+      ring.style.top = '52%';
+      vfxLayer.appendChild(ring);
+      setTimeout(() => ring.remove(), 660);
+
+      const smokeOffsets = [
+        { x: -34, y: -12 }, { x: -18, y: -22 }, { x: 0, y: -26 },
+        { x: 20, y: -20 }, { x: 34, y: -10 }, { x: -8, y: 12 },
+      ];
+      smokeOffsets.forEach(({ x, y }) => {
+        const puff = document.createElement('span');
+        puff.className = 'dice-smoke-puff';
+        puff.style.left = '50%';
+        puff.style.top = '52%';
+        puff.style.setProperty('--vx', `${x}px`);
+        puff.style.setProperty('--vy', `${y}px`);
+        vfxLayer.appendChild(puff);
+        setTimeout(() => puff.remove(), 820);
+      });
+      return;
+    }
+
+    if (skin === 'angel_demon') {
+      soundFX.playDiceImpact('angel_demon');
+      const angelOffsets = [
+        { left: '28%', dx: -24, dy: -26 },
+        { left: '32%', dx: -10, dy: -34 },
+        { left: '36%', dx: 8, dy: -30 },
+        { left: '26%', dx: -28, dy: -14 },
+        { left: '34%', dx: -16, dy: -20 },
+        { left: '38%', dx: 12, dy: -16 },
+      ];
+      angelOffsets.forEach(({ left, dx, dy }) => {
+        const feather = document.createElement('span');
+        feather.className = 'dice-feather-particle';
+        feather.style.left = left;
+        feather.style.top = '48%';
+        feather.style.setProperty('--vx', `${dx}px`);
+        feather.style.setProperty('--vy', `${dy}px`);
+        vfxLayer.appendChild(feather);
+        setTimeout(() => feather.remove(), 920);
+      });
+
+      const demonOffsets = [
+        { left: '64%', dx: -8, dy: -28 },
+        { left: '68%', dx: 14, dy: -34 },
+        { left: '72%', dx: 26, dy: -24 },
+        { left: '62%', dx: -14, dy: -16 },
+        { left: '70%', dx: 18, dy: -18 },
+        { left: '74%', dx: 28, dy: -10 },
+      ];
+      demonOffsets.forEach(({ left, dx, dy }) => {
+        const ember = document.createElement('span');
+        ember.className = 'dice-ember-particle';
+        ember.style.left = left;
+        ember.style.top = '52%';
+        ember.style.setProperty('--vx', `${dx}px`);
+        ember.style.setProperty('--vy', `${dy}px`);
+        vfxLayer.appendChild(ember);
+        setTimeout(() => ember.remove(), 820);
+      });
+    }
+  }
+
+  animateShowcaseDiceRoll(diceSkin = 'classic') {
+    const { showcaseDiceUnit1, showcaseDiceUnit2, showcaseDice1, showcaseDice2, showcaseDiceArena, showcaseDiceVfxLayer } = this.el;
+    if (showcaseDiceArena) {
+      showcaseDiceArena.dataset.diceSkin = diceSkin;
+    }
+    const units = [showcaseDiceUnit1, showcaseDiceUnit2].filter(Boolean);
+    const d1 = Math.floor(Math.random() * 6) + 1;
+    const d2 = Math.floor(Math.random() * 6) + 1;
+
+    units.forEach((u) => {
+      u.classList.remove('is-floating', 'is-bouncing', 'is-settling');
+      void u.offsetWidth;
+      u.classList.add('is-tumbling');
+    });
+
+    setTimeout(() => {
+      if (showcaseDice1) showcaseDice1.dataset.face = String(d1);
+      if (showcaseDice2) showcaseDice2.dataset.face = String(d2);
+      units.forEach((u) => {
+        u.classList.remove('is-tumbling');
+        u.classList.add('is-bouncing');
+      });
+    }, 280);
+
+    setTimeout(() => {
+      units.forEach((u) => {
+        u.classList.remove('is-bouncing');
+        u.classList.add('is-settling');
+      });
+      this.triggerDiceLandingVfx(diceSkin, { vfxLayer: showcaseDiceVfxLayer, triggerBoardQuake: false });
+    }, 560);
+
+    setTimeout(() => {
+      units.forEach((u) => {
+        u.classList.remove('is-settling');
+        u.classList.add('is-floating');
+      });
+    }, 840);
   }
 
   _renderGuideVisualSvg(idx) {
@@ -824,9 +1064,13 @@ export class UIRenderer {
     }
   }
 
-  animateDice({ d1, d2, total, isDoubles }) {
-    const { diceUnit1, diceUnit2, dice1, dice2, diceResultBadge } = this.el;
+  animateDice({ d1, d2, total, isDoubles, diceSkin }) {
+    const { diceUnit1, diceUnit2, dice1, dice2, diceResultBadge, diceArena } = this.el;
     const units = [diceUnit1, diceUnit2].filter(Boolean);
+    const activeSkin = diceSkin || diceArena?.dataset.diceSkin || 'classic';
+    if (diceArena) {
+      diceArena.dataset.diceSkin = activeSkin;
+    }
 
     diceResultBadge.textContent = t('center.rollingDice');
     units.forEach((u) => {
@@ -845,13 +1089,14 @@ export class UIRenderer {
       });
     }, 320);
 
-    // Stage 3: Crisp 2.5D orthographic settle
+    // Stage 3: Crisp 2.5D orthographic settle + Skin Impact VFX
     setTimeout(() => {
       units.forEach((u) => {
         u.classList.remove('is-bouncing');
         u.classList.add('is-settling');
       });
       diceResultBadge.textContent = `${d1} + ${d2} = ${total}${isDoubles ? ` • ${t('center.doubles')}` : ''}`;
+      this.triggerDiceLandingVfx(activeSkin, { vfxLayer: this.el.diceVfxLayer, triggerBoardQuake: true });
     }, 620);
 
     setTimeout(() => {
@@ -874,6 +1119,11 @@ export class UIRenderer {
   renderGameState(engine, handlers) {
     const state = engine.state;
     if (!state) return;
+
+    this.applyBoardAndDiceAppearance({
+      boardTheme: state.settings?.selectedBoardTheme || state.selectedBoardTheme || 'standard',
+      diceSkin: state.settings?.selectedDiceSkin || state.selectedDiceSkin || 'classic',
+    });
 
     const currentPlayer = engine.getCurrentPlayer();
 

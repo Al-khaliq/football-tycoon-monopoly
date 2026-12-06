@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=21" />
-  <link rel="stylesheet" href="css/board-grid.css?v=21" />
-  <link rel="stylesheet" href="css/animations.css?v=21" />
-  <link rel="stylesheet" href="css/dice-25d.css?v=21" />
-  <link rel="stylesheet" href="css/minigames.css?v=21" />
+  <link rel="stylesheet" href="css/theme.css?v=22" />
+  <link rel="stylesheet" href="css/board-grid.css?v=22" />
+  <link rel="stylesheet" href="css/animations.css?v=22" />
+  <link rel="stylesheet" href="css/dice-25d.css?v=22" />
+  <link rel="stylesheet" href="css/minigames.css?v=22" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
@@ -118,7 +118,7 @@
         <div class="title-utility-strip">
           <div id="titleLangToggle" class="lang-toggle-mount"></div>
           <button id="btnTitleToggleSound" type="button" class="title-sfx-btn" aria-label="Toggle Sound Effects">
-            <span id="titleSfxIcon">ðŸ”Š</span>
+            <span id="titleSfxIcon">Ã°Å¸â€Å </span>
             <span data-i18n="title.sfxLabel">SFX</span>
           </button>
           <div id="titleSyncBadge" class="title-sync-badge">
@@ -258,8 +258,8 @@
               <input id="toggleLobbySound" type="checkbox" checked />
             </label>
 
-            <button id="btnStartMatch" type="button" class="btn btn-hero-gold btn-sheen btn-xl btn-block" data-i18n="lobby.startBtn">
-              &#9917; MULAI PERTANDINGAN
+            <button id="btnLobbyToCustomize" type="button" class="btn btn-hero-gold btn-sheen btn-xl btn-block" data-i18n="lobby.nextCustomizeBtn">
+              LANJUT KE KUSTOMISASI &#8594;
             </button>
           </div>
         </div>
@@ -280,9 +280,215 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- VIEW 1.5: PRE-MATCH CUSTOMIZATION SCREEN (#customize-screen)        -->
+    <!-- =================================================================== -->
+    <section id="customize-screen" class="customize-screen hidden" aria-label="Pre-Match Customization">
+      <div class="ambient-stadium-fx" aria-hidden="true">
+        <div class="floodlight-beam floodlight-beam--left"></div>
+        <div class="floodlight-beam floodlight-beam--right"></div>
+        <span class="stadium-mote" style="--mx:14%; --md:15s; --mdelay:-1s;"></span>
+        <span class="stadium-mote" style="--mx:35%; --md:19s; --mdelay:-5s;"></span>
+        <span class="stadium-mote" style="--mx:58%; --md:16s; --mdelay:-8s;"></span>
+        <span class="stadium-mote" style="--mx:81%; --md:18s; --mdelay:-3s;"></span>
+      </div>
+
+      <nav class="lobby-navbar">
+        <div class="lobby-nav-left">
+          <button id="btnCustomizeBack" class="btn btn-ghost btn-sm" type="button" data-i18n="nav.backBtn">&#8592; KEMBALI</button>
+          <div id="customizeBrandLogo" class="lobby-brand-logo"></div>
+          <span class="lobby-badge-pill">
+            <span class="pulse-dot"></span>
+            <span data-i18n="custom.badge">PERSIAPAN ARENA &bull; KUSTOMISASI PRA-LAGA</span>
+          </span>
+        </div>
+        <div class="lobby-nav-right">
+          <div id="customizeLangToggle" class="lang-toggle-mount"></div>
+        </div>
+      </nav>
+
+      <header class="lobby-hero">
+        <h1 class="lobby-title" data-i18n="custom.title">ARENA &amp; DADU MATCHDAY</h1>
+        <p class="lobby-subtitle" data-i18n="custom.subtitle">
+          Pilih tema stadion imperium, kulit dadu 2.5D berserta efek pendaratan, dan mode event sebelum kick-off.
+        </p>
+      </header>
+
+      <div class="customize-sections-stack">
+        <!-- Section A: 3 Board & Stadium Themes -->
+        <div class="panel-card customize-card-block">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="custom.secATitle">A. Tema Papan &amp; Stadion</h2>
+              <p class="panel-sub" data-i18n="custom.secASub">Mengubah tampilan papan, pencahayaan stadion, dan papan skor tengah</p>
+            </div>
+          </div>
+          <div id="boardThemeGrid" class="customize-theme-grid">
+            <button type="button" class="theme-choice-card is-selected" data-board-theme-choice="standard" aria-pressed="true">
+              <div class="theme-preview-swatch theme-preview--standard">
+                <span class="theme-preview-board"></span>
+                <span class="theme-preview-pill">STANDARD</span>
+              </div>
+              <strong data-i18n="custom.themeStandard">Standar Broadcast</strong>
+              <small data-i18n="custom.themeStandardSub">Papan putih OpolyX klasik di stadion lampu sorot zamrud.</small>
+            </button>
+
+            <button type="button" class="theme-choice-card" data-board-theme-choice="madrid" aria-pressed="false">
+              <div class="theme-preview-swatch theme-preview--madrid">
+                <span class="theme-preview-board"></span>
+                <span class="theme-preview-pill">ROYALE GOLD</span>
+              </div>
+              <strong data-i18n="custom.themeMadrid">Bernab&eacute;u Royale</strong>
+              <small data-i18n="custom.themeMadridSub">Putih Marmer, Emas Kerajaan &amp; aura Stadion Malam Biru Navy.</small>
+            </button>
+
+            <button type="button" class="theme-choice-card" data-board-theme-choice="mu" aria-pressed="false">
+              <div class="theme-preview-swatch theme-preview--mu">
+                <span class="theme-preview-board"></span>
+                <span class="theme-preview-pill">RED DEVILS</span>
+              </div>
+              <strong data-i18n="custom.themeMu">Old Trafford Theatre</strong>
+              <small data-i18n="custom.themeMuSub">Merah Setan Menyala, Karbon Hitam &amp; sorotan trisula emas.</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Section B: Football "Ball-Selector" Style Dice Picker -->
+        <div class="panel-card customize-card-block">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="custom.secBTitle">B. Pemilih Dadu 2.5D &amp; Efek Mendarat</h2>
+              <p class="panel-sub" data-i18n="custom.secBSub">Klik &#9664; / &#9654; atau kartu pratinjau untuk menguji tampilan &amp; efek VFX dadu</p>
+            </div>
+            <button id="btnTestDiceVfx" type="button" class="btn btn-accent btn-sm" data-i18n="custom.diceTestBtn">&#127922; Uji Lempar VFX</button>
+          </div>
+
+          <div class="ball-selector-stage">
+            <div class="ball-selector-top">
+              <div>
+                <h3 id="diceShowcaseTitle" data-i18n="custom.diceClassic">Dadu Klasik</h3>
+                <p id="diceShowcaseDesc" class="panel-sub" data-i18n="custom.diceClassicSub">Dadu gading 2.5D ikonik dengan pantulan presisi.</p>
+              </div>
+              <span id="diceShowcaseCounter" class="status-pill">1 / 3</span>
+            </div>
+
+            <div class="ball-selector-arena-row">
+              <button id="btnDicePrev" type="button" class="ball-arrow-btn" aria-label="Previous Dice Skin">&#9664;</button>
+
+              <div id="showcaseDiceArena" class="showcase-dice-arena" data-dice-skin="classic">
+                <div id="showcaseDiceVfxLayer" class="dice-vfx-layer" aria-hidden="true"></div>
+                <div class="dice-pair showcase-dice-pair">
+                  <div id="showcaseDiceUnit1" class="dice-unit dice-unit--left is-floating">
+                    <div class="dice-angel-halo" aria-hidden="true"></div>
+                    <svg class="dice-wing dice-wing-left" viewBox="0 0 36 44" aria-hidden="true"><path d="M34 32C22 30 12 20 4 6C12 8 20 14 26 20C18 14 10 14 3 16C11 21 19 25 26 26C16 25 9 27 4 31C14 33 24 34 34 34Z" fill="#F8FAFC" stroke="#BAE6FD" stroke-width="1.4"/></svg>
+                    <svg class="dice-wing dice-wing-right" viewBox="0 0 36 44" aria-hidden="true"><path d="M2 32C14 30 24 20 32 6C24 8 16 14 10 20C18 14 26 14 33 16C25 21 17 25 10 26C20 25 27 27 32 31C22 33 12 34 2 34Z" fill="#F8FAFC" stroke="#BAE6FD" stroke-width="1.4"/></svg>
+                    <div class="dice-shadow"></div>
+                    <div class="dice-scene">
+                      <div class="dice-ortho-tilt">
+                        <div id="showcaseDice1" class="dice-cube" data-face="1">
+                          <div class="cube-face face-1"><span class="pip"></span><svg class="dice-skull-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.6 3 4 6.2 4 10.2C4 12.6 5.2 14.7 7 16V19.5C7 20.3 7.7 21 8.5 21H15.5C16.3 21 17 20.3 17 19.5V16C18.8 14.7 20 12.6 20 10.2C20 6.2 16.4 3 12 3Z" fill="#09090B"/><circle cx="9.2" cy="10.4" r="1.8" fill="#F8FAFC"/><circle cx="14.8" cy="10.4" r="1.8" fill="#F8FAFC"/><path d="M10.8 14L12 12.2L13.2 14H10.8Z" fill="#F8FAFC"/><path d="M9.5 17.5V20M12 17.5V20M14.5 17.5V20" stroke="#F8FAFC" stroke-width="1.2"/></svg></div>
+                          <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="showcaseDiceUnit2" class="dice-unit dice-unit--right is-floating">
+                    <svg class="dice-demon-horns" viewBox="0 0 46 22" aria-hidden="true"><path d="M12 20C5 15 3 7 8 2C8 8 11 12 17 17Z" fill="#09090B" stroke="#EF4444" stroke-width="1.3"/><path d="M34 20C41 15 43 7 38 2C38 8 35 12 29 17Z" fill="#09090B" stroke="#EF4444" stroke-width="1.3"/></svg>
+                    <svg class="dice-demon-tail" viewBox="0 0 36 32" aria-hidden="true"><path d="M2 24C14 28 24 20 26 10" fill="none" stroke="#09090B" stroke-width="3" stroke-linecap="round"/><polygon points="27,3 33,12 22,12" fill="#EF4444" stroke="#09090B" stroke-width="1.2"/></svg>
+                    <div class="dice-shadow"></div>
+                    <div class="dice-scene">
+                      <div class="dice-ortho-tilt">
+                        <div id="showcaseDice2" class="dice-cube" data-face="1">
+                          <div class="cube-face face-1"><span class="pip"></span><svg class="dice-skull-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.6 3 4 6.2 4 10.2C4 12.6 5.2 14.7 7 16V19.5C7 20.3 7.7 21 8.5 21H15.5C16.3 21 17 20.3 17 19.5V16C18.8 14.7 20 12.6 20 10.2C20 6.2 16.4 3 12 3Z" fill="#09090B"/><circle cx="9.2" cy="10.4" r="1.8" fill="#F8FAFC"/><circle cx="14.8" cy="10.4" r="1.8" fill="#F8FAFC"/><path d="M10.8 14L12 12.2L13.2 14H10.8Z" fill="#F8FAFC"/><path d="M9.5 17.5V20M12 17.5V20M14.5 17.5V20" stroke="#F8FAFC" stroke-width="1.2"/></svg><svg class="dice-heart-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C12 20.5 4 14.8 4 9.2C4 6.3 6.2 4.2 8.8 4.2C10.4 4.2 11.4 5 12 6.1C12.6 5 13.6 4.2 15.2 4.2C17.8 4.2 20 6.3 20 9.2C20 14.8 12 20.5 12 20.5Z" fill="#09090B" stroke="#EF4444" stroke-width="1.3"/></svg></div>
+                          <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                          <div class="cube-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button id="btnDiceNext" type="button" class="ball-arrow-btn" aria-label="Next Dice Skin">&#9654;</button>
+            </div>
+
+            <div id="diceSkinGrid" class="customize-dice-grid">
+              <button type="button" class="dice-skin-card is-selected" data-dice-skin-choice="classic" aria-pressed="true">
+                <span class="dice-card-badge">CLASSIC</span>
+                <strong data-i18n="custom.diceClassic">Dadu Klasik</strong>
+                <small data-i18n="custom.diceClassicSub">Dadu gading 2.5D ikonik dengan pantulan presisi.</small>
+              </button>
+
+              <button type="button" class="dice-skin-card" data-dice-skin-choice="skull" aria-pressed="false">
+                <span class="dice-card-badge dice-card-badge--skull">CURSED INK</span>
+                <strong data-i18n="custom.diceSkull">Dadu Tengkorak</strong>
+                <small data-i18n="custom.diceSkullSub">Tengkorak tinta terkutuk &mdash; memicu gempa papan &amp; asap ungu-hitam!</small>
+              </button>
+
+              <button type="button" class="dice-skin-card" data-dice-skin-choice="angel_demon" aria-pressed="false">
+                <span class="dice-card-badge dice-card-badge--duality">DUALITY VFX</span>
+                <strong data-i18n="custom.diceAngelDemon">Dadu Malaikat &amp; Iblis</strong>
+                <small data-i18n="custom.diceAngelDemonSub">Sayap halo emas (kiri) + tanduk ekor iblis berapi (kanan)!</small>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section C: Match Event Mode Selector -->
+        <div class="panel-card customize-card-block">
+          <div class="panel-header">
+            <div>
+              <h2 data-i18n="custom.secCTitle">C. Mode Event Pertandingan</h2>
+              <p class="panel-sub" data-i18n="custom.secCSub">Tentukan aturan dinamika laga yang aktif sepanjang pertandingan</p>
+            </div>
+          </div>
+
+          <div class="customize-event-grid">
+            <button type="button" class="event-mode-card is-selected" data-event-mode-choice="standard" aria-pressed="true">
+              <div class="event-mode-top">
+                <strong data-i18n="custom.eventStandard">Event Standar</strong>
+                <span class="event-pill event-pill--active" data-i18n="custom.activeBadge">AKTIF</span>
+              </div>
+              <small data-i18n="custom.eventStandardSub">20 Kartu VAR &amp; Ruang Ganti klasik beserta 6 mini-game interaktif penuh.</small>
+            </button>
+
+            <div class="event-mode-card is-coming-soon" aria-disabled="true">
+              <div class="event-mode-top">
+                <strong data-i18n="custom.eventWeather">Sistem Cuaca Dinamis</strong>
+                <span class="event-pill event-pill--soon" data-i18n="custom.comingSoonBadge">SEGERA HADIR</span>
+              </div>
+              <small data-i18n="custom.eventWeatherSub">Hujan deras &amp; badai angin yang memengaruhi pergerakan serta biaya sewa stadion.</small>
+            </div>
+
+            <div class="event-mode-card is-coming-soon" aria-disabled="true">
+              <div class="event-mode-top">
+                <strong data-i18n="custom.eventHell">Mode Neraka &mdash; Turn 5 Chaos</strong>
+                <span class="event-pill event-pill--soon" data-i18n="custom.comingSoonBadge">SEGERA HADIR</span>
+              </div>
+              <small data-i18n="custom.eventHellSub">Setiap ronde ke-5 memicu pajak ganda, kartu merah mendadak &amp; lelang cepat.</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="customize-kickoff-bar">
+          <button id="btnStartMatch" type="button" class="btn btn-hero-gold btn-sheen btn-xl customize-kickoff-btn" data-i18n="custom.startMatchBtn">
+            &#9917; MULAI PERTANDINGAN (KICK-OFF)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- VIEW 2: FULL-HEIGHT 100vh OPOLYX STADIUM ARENA                      -->
     <!-- =================================================================== -->
-    <section id="gameView" class="game-view hidden">
+    <section id="gameView" class="game-view hidden" data-board-theme="standard">
       <div class="ambient-stadium-fx" aria-hidden="true">
         <div class="floodlight-beam floodlight-beam--left"></div>
         <div class="floodlight-beam floodlight-beam--right"></div>
@@ -372,9 +578,13 @@
               </div>
 
               <div class="center-dice-actions">
-                <div class="dice-arena">
+                <div id="diceArena" class="dice-arena" data-dice-skin="classic">
+                  <div id="diceVfxLayer" class="dice-vfx-layer" aria-hidden="true"></div>
                   <div class="dice-pair">
-                    <div id="diceUnit1" class="dice-unit">
+                    <div id="diceUnit1" class="dice-unit dice-unit--left">
+                      <div class="dice-angel-halo" aria-hidden="true"></div>
+                      <svg class="dice-wing dice-wing-left" viewBox="0 0 36 44" aria-hidden="true"><path d="M34 32C22 30 12 20 4 6C12 8 20 14 26 20C18 14 10 14 3 16C11 21 19 25 26 26C16 25 9 27 4 31C14 33 24 34 34 34Z" fill="#F8FAFC" stroke="#BAE6FD" stroke-width="1.4"/></svg>
+                      <svg class="dice-wing dice-wing-right" viewBox="0 0 36 44" aria-hidden="true"><path d="M2 32C14 30 24 20 32 6C24 8 16 14 10 20C18 14 26 14 33 16C25 21 17 25 10 26C20 25 27 27 32 31C22 33 12 34 2 34Z" fill="#F8FAFC" stroke="#BAE6FD" stroke-width="1.4"/></svg>
                       <div class="dice-shadow"></div>
                       <svg class="dice-swoosh" viewBox="0 0 72 72" aria-hidden="true">
                         <path d="M10 42 Q8 16 32 10" fill="none" stroke="#FEF08A" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
@@ -383,7 +593,7 @@
                       <div class="dice-scene">
                         <div class="dice-ortho-tilt">
                           <div id="dice1" class="dice-cube" data-face="1">
-                            <div class="cube-face face-1"><span class="pip"></span></div>
+                            <div class="cube-face face-1"><span class="pip"></span><svg class="dice-skull-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.6 3 4 6.2 4 10.2C4 12.6 5.2 14.7 7 16V19.5C7 20.3 7.7 21 8.5 21H15.5C16.3 21 17 20.3 17 19.5V16C18.8 14.7 20 12.6 20 10.2C20 6.2 16.4 3 12 3Z" fill="#09090B"/><circle cx="9.2" cy="10.4" r="1.8" fill="#F8FAFC"/><circle cx="14.8" cy="10.4" r="1.8" fill="#F8FAFC"/><path d="M10.8 14L12 12.2L13.2 14H10.8Z" fill="#F8FAFC"/><path d="M9.5 17.5V20M12 17.5V20M14.5 17.5V20" stroke="#F8FAFC" stroke-width="1.2"/></svg></div>
                             <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
                             <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
                             <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
@@ -394,7 +604,9 @@
                       </div>
                     </div>
 
-                    <div id="diceUnit2" class="dice-unit">
+                    <div id="diceUnit2" class="dice-unit dice-unit--right">
+                      <svg class="dice-demon-horns" viewBox="0 0 46 22" aria-hidden="true"><path d="M12 20C5 15 3 7 8 2C8 8 11 12 17 17Z" fill="#09090B" stroke="#EF4444" stroke-width="1.3"/><path d="M34 20C41 15 43 7 38 2C38 8 35 12 29 17Z" fill="#09090B" stroke="#EF4444" stroke-width="1.3"/></svg>
+                      <svg class="dice-demon-tail" viewBox="0 0 36 32" aria-hidden="true"><path d="M2 24C14 28 24 20 26 10" fill="none" stroke="#09090B" stroke-width="3" stroke-linecap="round"/><polygon points="27,3 33,12 22,12" fill="#EF4444" stroke="#09090B" stroke-width="1.2"/></svg>
                       <div class="dice-shadow"></div>
                       <svg class="dice-swoosh" viewBox="0 0 72 72" aria-hidden="true">
                         <path d="M12 28 Q16 8 42 12" fill="none" stroke="#FEF08A" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6"/>
@@ -403,7 +615,7 @@
                       <div class="dice-scene">
                         <div class="dice-ortho-tilt">
                           <div id="dice2" class="dice-cube" data-face="1">
-                            <div class="cube-face face-1"><span class="pip"></span></div>
+                            <div class="cube-face face-1"><span class="pip"></span><svg class="dice-skull-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.6 3 4 6.2 4 10.2C4 12.6 5.2 14.7 7 16V19.5C7 20.3 7.7 21 8.5 21H15.5C16.3 21 17 20.3 17 19.5V16C18.8 14.7 20 12.6 20 10.2C20 6.2 16.4 3 12 3Z" fill="#09090B"/><circle cx="9.2" cy="10.4" r="1.8" fill="#F8FAFC"/><circle cx="14.8" cy="10.4" r="1.8" fill="#F8FAFC"/><path d="M10.8 14L12 12.2L13.2 14H10.8Z" fill="#F8FAFC"/><path d="M9.5 17.5V20M12 17.5V20M14.5 17.5V20" stroke="#F8FAFC" stroke-width="1.2"/></svg><svg class="dice-heart-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C12 20.5 4 14.8 4 9.2C4 6.3 6.2 4.2 8.8 4.2C10.4 4.2 11.4 5 12 6.1C12.6 5 13.6 4.2 15.2 4.2C17.8 4.2 20 6.3 20 9.2C20 14.8 12 20.5 12 20.5Z" fill="#09090B" stroke="#EF4444" stroke-width="1.3"/></svg></div>
                             <div class="cube-face face-2"><span class="pip"></span><span class="pip"></span></div>
                             <div class="cube-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
                             <div class="cube-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
@@ -703,13 +915,33 @@
       </div>
     </div>
 
+    <!-- MODAL: ACCIDENTAL-EXIT NAVIGATION CONFIRMATION -->
+    <div id="navConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="navConfirmTitle">
+      <div class="modal-dialog modal-sm options-console-dialog">
+        <div class="modal-header-bar">
+          <h2 id="navConfirmTitle" data-i18n="nav.confirmTitle">Konfirmasi Kembali</h2>
+        </div>
+        <p id="navConfirmPrompt" style="margin:0 0 8px; color:#F8FAFC; font-size:0.94rem; font-weight:600;" data-i18n="nav.confirmPrompt">
+          Yakin ingin kembali ke halaman sebelumnya?
+        </p>
+        <p id="navConfirmHint" class="hidden" style="margin:0 0 12px; color:#FACC15; font-size:0.8rem;" data-i18n="nav.confirmGameHint">
+          Progres pertandingan aktif akan otomatis disimpan sebelum keluar.
+        </p>
+        <div class="options-confirm-btns" style="margin-top:14px; justify-content:flex-end;">
+          <button id="btnNavConfirmCancel" type="button" class="btn btn-outline btn-sm" data-i18n="nav.confirmCancel">Batal</button>
+          <button id="btnNavConfirmYes" type="button" class="btn btn-danger btn-sm" data-i18n="nav.confirmYes">Ya, Kembali</button>
+        </div>
+      </div>
+    </div>
+
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
     <canvas id="confettiCanvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
   </div>
 
-  <script type="module" src="js/app.js?v=21"></script>
+  <script type="module" src="js/app.js?v=22"></script>
 </body>
 </html>
+
 
 
 
