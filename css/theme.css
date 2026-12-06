@@ -117,6 +117,7 @@ html, body {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
+  overflow: hidden;
   text-decoration: none;
   color: #F8FAFC;
   text-shadow: 0 1px 2px rgba(2, 6, 23, 0.72);
@@ -353,7 +354,7 @@ html, body {
 }
 
 /* ==========================================================================
-   Stadium Broadcast Hub & Curved Console Dock (#title-screen)
+   Diagonal Split-Screen Console Title Menu (#title-screen)
    ========================================================================== */
 .title-screen {
   position: relative;
@@ -362,101 +363,134 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px clamp(16px, 3vw, 40px) 0;
-  background: transparent;
+  padding: 22px clamp(18px, 3.2vw, 44px) 18px;
+  background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 55%, #CBD5E1 100%);
   overflow: hidden;
 }
 
-.title-screen::before {
-  content: '';
-  position: fixed;
+/* Right Bright Stadium-Mist Showcase & Animated Hero Footballer */
+.title-hero-showcase {
+  position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 55%, #CBD5E1 100%);
+}
+
+.hero-light-rays {
+  position: absolute;
+  inset: -15% -10%;
+  background:
+    linear-gradient(118deg, transparent 36%, rgba(255, 255, 255, 0.72) 48%, rgba(56, 189, 248, 0.16) 54%, transparent 64%),
+    linear-gradient(130deg, transparent 58%, rgba(250, 204, 21, 0.16) 66%, transparent 74%);
+  opacity: 0.85;
+}
+
+.hero-pitch-lines {
+  position: absolute;
+  right: -4%;
+  top: 8%;
+  width: 58vw;
+  height: 84vh;
+  border: 2px solid rgba(15, 23, 42, 0.06);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 42px rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(56, 189, 248, 0.08);
+  transform: rotate(-12deg);
+}
+
+.hero-spotlight-sweep {
+  position: absolute;
+  right: 8%;
+  top: -12%;
+  width: 44vw;
+  height: 120%;
+  background: radial-gradient(ellipse at 50% 42%, rgba(56, 189, 248, 0.24) 0%, rgba(255, 255, 255, 0.52) 34%, transparent 70%);
+  transform-origin: center top;
+  animation: heroSpotlightSweep 7.5s ease-in-out infinite alternate;
+}
+
+.hero-parallax-layer {
+  position: absolute;
+  right: clamp(0%, 3.5vw, 6%);
+  bottom: 0;
+  width: min(52vw, 680px);
+  height: min(92dvh, 780px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  will-change: transform;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-hero-figure-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.hero-alive-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image: radial-gradient(ellipse 76% 86% at 50% 48%, #000000 62%, rgba(0, 0, 0, 0.65) 80%, transparent 98%);
+  mask-image: radial-gradient(ellipse 76% 86% at 50% 48%, #000000 62%, rgba(0, 0, 0, 0.65) 80%, transparent 98%);
+  filter: drop-shadow(-14px 20px 32px rgba(15, 23, 42, 0.24));
+  transform-origin: center bottom;
+  will-change: transform;
+  animation: hero-alive 4s ease-in-out infinite;
+}
+
+/* Left Diagonal Dark Carbon Backdrop (Desktop 44% -> 60% Diagonal Cut) */
+.title-diagonal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   pointer-events: none;
   background-color: #090E1A;
   background-image:
-    linear-gradient(180deg, rgba(9, 14, 26, 0.86) 0%, rgba(9, 14, 26, 0.42) 44%, rgba(9, 14, 26, 0.92) 100%),
-    linear-gradient(90deg, rgba(9, 14, 26, 0.82) 0%, rgba(9, 14, 26, 0.25) 55%, rgba(9, 14, 26, 0.65) 100%),
-    url('../assets/bg-legends.jpeg'),
-    url('../assets/bg-legends.jpg'),
-    radial-gradient(circle at 50% 32%, rgba(6, 182, 212, 0.24), transparent 60%);
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
+    linear-gradient(155deg, rgba(9, 14, 26, 0.94) 0%, rgba(15, 23, 42, 0.90) 68%, rgba(9, 14, 26, 0.96) 100%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 10px),
+    url('../assets/bg-legends.jpeg');
+  background-size: cover, auto, cover;
+  background-position: center left;
+  clip-path: polygon(0 0, 44% 0, 60% 100%, 0 100%);
   will-change: transform;
   transform: translateZ(0);
 }
 
-.title-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+.title-diagonal-seam {
+  position: absolute;
+  inset: 0;
   z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.85) 0%, rgba(56, 189, 248, 0.9) 55%, rgba(16, 185, 129, 0.8) 100%);
+  clip-path: polygon(43.8% 0, 44.35% 0, 60.35% 100%, 59.8% 100%);
 }
 
-.title-brand-wrap,
-.title-top-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.title-sync-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(56, 189, 248, 0.36);
-  color: #E2E8F0;
-  font-family: var(--font-ui);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.title-content-wrap {
+/* Left Foreground Column: Brand + Stepped Cascading Menu Stack */
+.title-left-zone {
+  position: relative;
+  z-index: 4;
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  text-align: center;
-  gap: 22px;
-  max-width: 1120px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 20px 0 26px;
-  z-index: 2;
+  justify-content: center;
+  gap: 24px;
+  max-width: 520px;
+  padding: 6px 0 18px;
 }
 
-.title-hero-block {
+.title-brand-header {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-}
-
-.title-crest-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 14px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.82);
-  border: 1px solid rgba(250, 204, 21, 0.35);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.title-pitch-crest {
-  width: 28px;
-  height: 28px;
-  display: block;
 }
 
 .title-brand-logo {
@@ -464,188 +498,258 @@ html, body {
   align-items: center;
 }
 
-.title-main-heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.4rem, 5.2vw, 4.1rem);
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: 0.03em;
+.title-season-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-version-chip {
+  padding: 4px 11px;
+  border-radius: 4px;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #38BDF8;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #F8FAFC;
-  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.85);
 }
 
 .title-tagline {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: clamp(0.74rem, 1.2vw, 0.92rem);
+  font-size: clamp(0.76rem, 1.1vw, 0.88rem);
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #38BDF8;
+  color: #94A3B8;
+  max-width: 390px;
 }
 
-/* 5 Interactive Stadium Shield Emblems Row */
-.title-emblem-row {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
-  width: 100%;
-  max-width: 860px;
-}
-
-.title-emblem-card {
-  position: relative;
+/* Cascading Diagonal Menu Stack: 5 Stepped Parallelogram Bars */
+.title-menu-nav {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 10px;
-  padding: 14px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: linear-gradient(170deg, rgba(15, 23, 42, 0.90) 0%, rgba(9, 14, 26, 0.94) 100%);
-  color: #E2E8F0;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  width: min(100%, 380px);
 }
 
-.title-emblem-ring {
+.title-menu-btn {
   position: relative;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-left: calc(var(--step, 0) * 14px);
+  padding: 12px 22px 12px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-left: 4px solid rgba(56, 189, 248, 0.65);
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: linear-gradient(95deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.92) 100%);
+  color: #E2E8F0;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.title-btn-diamond {
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(9, 14, 26, 0.92) 72%);
-  border: 1.5px solid rgba(148, 163, 184, 0.28);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  flex-shrink: 0;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38BDF8;
+  transform: skewX(-12deg);
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
-.title-emblem-bg {
-  width: 50px;
-  height: 56px;
-  display: block;
-  opacity: 0.95;
+.title-btn-diamond svg {
+  transform: skewX(12deg);
 }
 
-.title-emblem-icon {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
-}
-
-.title-emblem-label {
-  font-family: var(--font-display);
-  font-size: 0.96rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.1;
+.title-btn-text {
+  flex: 1;
 }
 
 .title-saved-count {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  padding: 2px 7px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
   background: #FACC15;
   color: #090E1A;
-  border: 1px solid #FEF08A;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
-.title-emblem-card--primary,
 .title-menu-btn--primary {
-  border-color: rgba(250, 204, 21, 0.55);
-  background: linear-gradient(170deg, rgba(30, 41, 59, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
-  color: #FEF08A;
-}
-
-.title-emblem-card--primary .title-emblem-ring,
-.title-menu-btn--primary .title-emblem-ring {
   border-color: rgba(250, 204, 21, 0.75);
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+  border-left: 5px solid #38BDF8;
+  background: linear-gradient(95deg, #FEF08A 0%, #FACC15 38%, #F59E0B 100%);
+  color: #090E1A;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 0 24px rgba(250, 204, 21, 0.35), 0 10px 24px rgba(0, 0, 0, 0.52);
 }
 
-.title-emblem-card:hover,
-.title-emblem-card:focus-visible {
+.title-menu-btn--primary .title-btn-diamond {
+  background: #090E1A;
+  border-color: #090E1A;
+  color: #FACC15;
+}
+
+.title-menu-btn:hover,
+.title-menu-btn:focus-visible {
   outline: none;
-  transform: translateY(-4px);
+  transform: translateX(10px);
   border-color: #38BDF8;
   color: #FFFFFF;
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.68), 0 0 22px rgba(6, 182, 212, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  background: linear-gradient(95deg, #0E7490 0%, #0284C7 75%, #06B6D4 100%);
+  box-shadow: 0 12px 26px rgba(6, 182, 212, 0.36);
 }
 
-.title-emblem-card:hover .title-emblem-ring,
-.title-emblem-card:focus-visible .title-emblem-ring {
-  border-color: #38BDF8;
-  transform: scale(1.06);
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.55);
-}
-
-/* Bottom Curved Metallic Console Dock */
-.title-console-dock {
-  position: relative;
-  margin: 0 calc(-1 * clamp(16px, 3vw, 40px));
-  padding: 14px 20px 12px;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, #060A14 100%);
-  border-top: 2px solid rgba(56, 189, 248, 0.42);
-  border-radius: 36px 36px 0 0;
-  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.78), inset 0 2px 0 rgba(255, 255, 255, 0.14);
-  z-index: 3;
-}
-
-.console-dock-inner {
-  max-width: 760px;
-  margin: 0 auto 8px;
-  display: grid;
-  grid-template-columns: 1fr 1.45fr 1fr;
-  align-items: center;
-  gap: 12px;
-}
-
-.console-dock-tab {
-  font-size: 0.84rem;
-  padding: 9px 14px;
-}
-
-.console-dock-primary {
-  font-size: 1.15rem;
-  padding: 12px 24px;
+.title-menu-btn--primary:hover,
+.title-menu-btn--primary:focus-visible {
+  color: #090E1A;
   border-color: #FEF08A;
+  background: linear-gradient(95deg, #FEF9C3 0%, #FACC15 48%, #F59E0B 100%);
+  box-shadow: 0 0 32px rgba(250, 204, 21, 0.55), 0 12px 26px rgba(0, 0, 0, 0.52);
 }
 
-.title-footer-bar {
+.title-menu-btn:hover .title-btn-diamond {
+  transform: skewX(-12deg) scale(1.08);
+}
+
+/* Bottom Split Bar: 3 Slanted Feature Cards (Left) + Dark Utility Strip (Right) */
+.title-bottom-split {
+  position: relative;
+  z-index: 4;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   flex-wrap: wrap;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #94A3B8;
 }
 
-.title-version-chip {
+.title-feature-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex: 1 1 540px;
+  max-width: 720px;
+}
+
+.title-feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 18px 10px 16px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background: linear-gradient(155deg, #FFFFFF 0%, #E2E8F0 100%);
+  border-bottom: 3px solid #06B6D4;
+  color: #090E1A;
+  box-shadow: 0 10px 22px rgba(9, 14, 26, 0.32);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.title-feature-card:hover {
+  transform: translateY(-4px);
+  border-bottom-color: #F59E0B;
+  box-shadow: 0 14px 26px rgba(9, 14, 26, 0.44);
+}
+
+.feature-card-tag {
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0284C7;
+}
+
+.feature-card-title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: #090E1A;
+}
+
+.feature-card-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #475569;
+}
+
+.title-utility-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 16px 8px 20px;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+  background: rgba(9, 14, 26, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.title-sfx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(15, 23, 42, 0.9);
+  color: #E2E8F0;
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.title-sfx-btn:hover {
+  border-color: #38BDF8;
+  color: #FFFFFF;
+}
+
+.title-sfx-btn.is-muted {
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #FCA5A5;
+  opacity: 0.78;
+}
+
+.title-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 4px 10px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.85);
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.3);
   color: #CBD5E1;
   font-family: var(--font-ui);
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -684,6 +788,8 @@ html, body {
 .lobby-hero,
 .lobby-deck-section,
 .lobby-bottom-grid {
+  position: relative;
+  z-index: 1;
   max-width: 1240px;
   margin-left: auto;
   margin-right: auto;
@@ -1239,6 +1345,8 @@ html, body {
 }
 
 .arena-layout {
+  position: relative;
+  z-index: 1;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -2958,10 +3066,43 @@ html, body {
 
 @media (max-width: 900px) {
   .title-screen {
-    padding: 16px 18px 20px;
+    padding: 16px 16px 18px;
   }
-  .title-screen::before {
-    background-position: center center;
+  .title-diagonal-backdrop {
+    clip-path: none;
+    background-image:
+      linear-gradient(180deg, rgba(9, 14, 26, 0.90) 0%, rgba(15, 23, 42, 0.84) 55%, rgba(9, 14, 26, 0.96) 100%),
+      url('../assets/bg-legends.jpeg');
+  }
+  .title-diagonal-seam {
+    display: none;
+  }
+  .hero-parallax-layer {
+    right: -8%;
+    width: 66vw;
+    height: 54dvh;
+    opacity: 0.35;
+  }
+  .title-left-zone {
+    max-width: none;
+    gap: 16px;
+  }
+  .title-menu-nav {
+    width: 100%;
+    max-width: 380px;
+  }
+  .title-menu-btn {
+    margin-left: 0;
+  }
+  .title-feature-cards {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+  .title-utility-strip {
+    width: 100%;
+    justify-content: space-between;
+    clip-path: none;
+    border-radius: 8px;
   }
   .game-view:not(.hidden) {
     height: 100dvh;
@@ -3316,37 +3457,6 @@ html, body {
     flex: 1;
     min-height: 60px;
     overflow-y: auto;
-  }
-
-  .title-emblem-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .title-emblem-card:nth-child(4),
-  .title-emblem-card:nth-child(5) {
-    grid-column: span 1;
-  }
-
-  .title-emblem-ring {
-    width: 54px;
-    height: 54px;
-  }
-
-  .title-emblem-bg {
-    width: 40px;
-    height: 46px;
-  }
-
-  .console-dock-inner {
-    grid-template-columns: 1fr 1.25fr 1fr;
-    gap: 6px;
-  }
-
-  .console-dock-tab,
-  .console-dock-primary {
-    padding: 8px 10px;
-    font-size: 0.72rem;
   }
 
   .fut-hof-grid {

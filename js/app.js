@@ -534,12 +534,16 @@ function bindGlobalEvents() {
     ui.updateSoundButton(soundFX.isEnabled());
   });
 
-  document.getElementById('btnToggleSound')?.addEventListener('click', () => {
+  const toggleGlobalSound = () => {
     const next = !soundFX.isEnabled();
     soundFX.setEnabled(next);
     if (lobbySoundToggle) lobbySoundToggle.checked = next;
     ui.updateSoundButton(next);
-  });
+    syncOptionsMenuControls();
+  };
+
+  document.getElementById('btnToggleSound')?.addEventListener('click', toggleGlobalSound);
+  document.getElementById('btnTitleToggleSound')?.addEventListener('click', toggleGlobalSound);
 
   // Start Match
   document.getElementById('btnStartMatch')?.addEventListener('click', () => {
@@ -620,9 +624,8 @@ function bindGlobalEvents() {
     ui.openHowToPlayModal(0);
   });
 
-  // Main Title Screen (#title-screen) Navigation & Bottom Console Dock
+  // Main Title Screen (#title-screen) Navigation & Hero Parallax
   document.getElementById('btnTitleNewMatch')?.addEventListener('click', () => ui.showView('lobby'));
-  document.getElementById('btnDockKickoff')?.addEventListener('click', () => ui.showView('lobby'));
   document.getElementById('btnLobbyBackToTitle')?.addEventListener('click', () => ui.showView('title'));
   document.getElementById('btnTitleContinue')?.addEventListener('click', async () => {
     await refreshSavedMatchesList();
@@ -644,10 +647,41 @@ function bindGlobalEvents() {
     await clearAllSavedMatches();
   });
   document.getElementById('btnTitleHowToPlay')?.addEventListener('click', () => ui.openHowToPlayModal(0));
-  document.getElementById('btnDockGuide')?.addEventListener('click', () => ui.openHowToPlayModal(0));
   document.getElementById('btnTitleHof')?.addEventListener('click', openLeaderboard);
-  document.getElementById('btnDockHof')?.addEventListener('click', openLeaderboard);
   document.getElementById('btnTitleOptions')?.addEventListener('click', () => openOptionsMenu('general'));
+
+  // Subtle GPU mouse-cursor parallax for Title Hero Footballer
+  const titleScreenEl = document.getElementById('title-screen');
+  const heroParallaxEl = document.getElementById('titleHeroParallax');
+  if (titleScreenEl && heroParallaxEl) {
+    let parallaxRaf = 0;
+    let targetX = 0;
+    let targetY = 0;
+    const applyParallax = () => {
+      parallaxRaf = 0;
+      heroParallaxEl.style.transform = `translate3d(${targetX.toFixed(1)}px, ${targetY.toFixed(1)}px, 0)`;
+    };
+    titleScreenEl.addEventListener('mousemove', (e) => {
+      if (titleScreenEl.classList.contains('hidden')) return;
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const rect = titleScreenEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      targetX = nx * -18;
+      targetY = ny * -12;
+      if (!parallaxRaf) {
+        parallaxRaf = requestAnimationFrame(applyParallax);
+      }
+    });
+    titleScreenEl.addEventListener('mouseleave', () => {
+      targetX = 0;
+      targetY = 0;
+      if (!parallaxRaf) {
+        parallaxRaf = requestAnimationFrame(applyParallax);
+      }
+    });
+  }
 
   // Career Mode Top Tabs highlight switcher
   document.querySelectorAll('.lobby-career-tabs .career-tab').forEach((tab) => {

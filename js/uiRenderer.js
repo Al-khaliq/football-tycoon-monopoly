@@ -104,6 +104,9 @@ export class UIRenderer {
       titleSyncText: document.getElementById('titleSyncText'),
       titleFooterSync: document.getElementById('titleFooterSync'),
       titleSavedBadge: document.getElementById('titleSavedBadge'),
+      titleHeroParallax: document.getElementById('titleHeroParallax'),
+      btnTitleToggleSound: document.getElementById('btnTitleToggleSound'),
+      titleSfxIcon: document.getElementById('titleSfxIcon'),
       titleSavedMatchesList: document.getElementById('titleSavedMatchesList'),
       savedMatchesModal: document.getElementById('savedMatchesModal'),
       btnClearAllMatches: document.getElementById('btnClearAllMatches'),
@@ -483,10 +486,18 @@ export class UIRenderer {
   }
 
   updateSoundButton(enabled) {
-    if (!this.el.btnToggleSound) return;
-    this.el.btnToggleSound.innerHTML = renderGlossyIconSvg(enabled ? 'soundOn' : 'soundOff', 18);
-    this.el.btnToggleSound.title = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
-    this.el.btnToggleSound.classList.toggle('is-muted', !enabled);
+    if (this.el.btnToggleSound) {
+      this.el.btnToggleSound.innerHTML = renderGlossyIconSvg(enabled ? 'soundOn' : 'soundOff', 18);
+      this.el.btnToggleSound.title = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
+      this.el.btnToggleSound.classList.toggle('is-muted', !enabled);
+    }
+    if (this.el.btnTitleToggleSound) {
+      this.el.btnTitleToggleSound.classList.toggle('is-muted', !enabled);
+      this.el.btnTitleToggleSound.title = enabled ? t('hud.sfxOn') : t('hud.sfxOff');
+    }
+    if (this.el.titleSfxIcon) {
+      this.el.titleSfxIcon.textContent = enabled ? '🔊' : '🔇';
+    }
   }
 
   showToast(message, kind = 'info') {
@@ -1032,6 +1043,10 @@ export class UIRenderer {
 
       const asset = state.boardState[tile.position];
       tileEl.classList.toggle('tile-selected', state.selectedTilePos === tile.position);
+      tileEl.classList.toggle(
+        'tile-current-turn',
+        Boolean(currentPlayer && !currentPlayer.bankrupt && tile.position === currentPlayer.position)
+      );
       tileEl.classList.toggle('tile-mortgaged', Boolean(asset?.mortgaged));
       tileEl.dataset.mortgagedLabel = t('board.mortgaged');
 
